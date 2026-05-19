@@ -1,21 +1,23 @@
 import Foundation
+import os
 @testable import Refrigate
 
 final class MockHTTPSession: HTTPSession, @unchecked Sendable {
     typealias Responder = @Sendable (URLRequest) throws -> (Data, HTTPURLResponse)
 
     private let responder: Responder
-    private(set) var requests: [URLRequest] = []
-    private let lock = NSLock()
+    private let state = OSAllocatedUnfairLock(initialState: [URLRequest]())
+
+    var requests: [URLRequest] {
+        state.withLock { $0 }
+    }
 
     init(responder: @escaping Responder) {
         self.responder = responder
     }
 
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {
-        lock.lock()
-        requests.append(request)
-        lock.unlock()
+        state.withLock { $0.append(request) }
         let (data, response) = try responder(request)
         return (data, response)
     }
