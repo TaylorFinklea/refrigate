@@ -69,8 +69,8 @@ final class ConnectionViewModel {
                 try keychain.save(.basic(username: username, password: password), for: id)
             case .jwt:
                 let login = FrigateHTTPClient(baseURL: url, session: session)
-                let result = try await FrigateClient(http: login).login(username: username, password: password)
-                try keychain.save(.bearer(result.accessToken), for: id)
+                try await FrigateClient(http: login).login(username: username, password: password)
+                try keychain.save(.frigateLogin(username: username, password: password), for: id)
             case .none:
                 break
             }

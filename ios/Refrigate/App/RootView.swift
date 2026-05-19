@@ -46,6 +46,10 @@ struct RootView: View {
                 http.authorization = .bearer(token)
             case .basic(let user, let pass):
                 http.authorization = .basic(username: user, password: pass)
+            case .frigateLogin:
+                // No Authorization header needed — the frigate_token cookie set during
+                // /api/login is automatically attached by URLSession's HTTPCookieStorage.
+                break
             }
         }
         return FrigateClient(http: http)

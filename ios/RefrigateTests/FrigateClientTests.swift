@@ -24,21 +24,37 @@ import Foundation
         #expect(cameras.map(\.name).sorted() == ["backyard", "front_door"])
     }
 
-    @Test func loginReturnsToken() async throws {
+    @Test func loginSucceedsForCookieBasedResponse() async throws {
+        // Frigate's /api/login returns 200 with an empty body and a Set-Cookie header
+        // containing the JWT. We don't parse the body — success is signaled by the status.
         let session = MockHTTPSession { request in
             #expect(request.url?.path == "/api/login")
             #expect(request.httpMethod == "POST")
-            let data = #"{"access_token":"jwt-xyz","expires_in":3600}"#.data(using: .utf8)!
-            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/2", headerFields: nil)!
-            return (data, response)
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/2",
+                headerFields: ["Set-Cookie": "frigate_token=jwt-xyz; HttpOnly; Path=/"]
+            )!
+            return (Data("{}".utf8), response)
         }
         let client = FrigateClient(
             http: FrigateHTTPClient(baseURL: URL(string: "https://frigate.local")!, session: session)
         )
 
-        let result = try await client.login(username: "admin", password: "hunter2")
-        #expect(result.accessToken == "jwt-xyz")
-        #expect(result.expiresIn == 3600)
+        try await client.login(username: "admin", password: "hunter2")
+        #expect(session.requests.count == 1)
+    }
+
+    @Test func loginRejectsBadCredentials() async throws {
+        let session = MockHTTPSession.status(401, body: "bad credentials")
+        let client = FrigateClient(
+            http: FrigateHTTPClient(baseURL: URL(string: "https://frigate.local")!, session: session)
+        )
+
+        await #expect(throws: FrigateError.unauthorized) {
+            try await client.login(username: "admin", password: "wrong")
+        }
     }
 }
 

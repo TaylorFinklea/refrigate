@@ -26,18 +26,32 @@ struct FrigateHTTPClient: Sendable {
     var defaultTimeout: TimeInterval = 10
 
     func get<T: Decodable>(_ path: String) async throws -> T {
-        try await perform(method: "GET", path: path)
+        let data = try await performRaw(method: "GET", path: path)
+        return try decode(data)
     }
 
     func post<T: Decodable, Body: Encodable>(_ path: String, body: Body) async throws -> T {
-        try await perform(method: "POST", path: path, body: body)
+        let data = try await performRaw(method: "POST", path: path, body: body)
+        return try decode(data)
     }
 
-    private func perform<T: Decodable>(
+    func post<Body: Encodable>(_ path: String, body: Body) async throws {
+        _ = try await performRaw(method: "POST", path: path, body: body)
+    }
+
+    private func decode<T: Decodable>(_ data: Data) throws -> T {
+        do {
+            return try JSONDecoder().decode(T.self, from: data)
+        } catch {
+            throw FrigateError.decoding(String(describing: error))
+        }
+    }
+
+    private func performRaw(
         method: String,
         path: String,
         body: Encodable? = nil
-    ) async throws -> T {
+    ) async throws -> Data {
         guard let url = URL(string: path, relativeTo: baseURL) else {
             throw FrigateError.invalidURL
         }
@@ -66,19 +80,13 @@ struct FrigateHTTPClient: Sendable {
 
         switch http.statusCode {
         case 200..<300:
-            break
+            return data
         case 401, 403:
             throw FrigateError.unauthorized
         case 404:
             throw FrigateError.notFound
         default:
             throw FrigateError.http(status: http.statusCode, body: String(data: data, encoding: .utf8))
-        }
-
-        do {
-            return try JSONDecoder().decode(T.self, from: data)
-        } catch {
-            throw FrigateError.decoding(String(describing: error))
         }
     }
 }

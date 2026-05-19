@@ -52,6 +52,49 @@ import Foundation
         #expect(store.active?.authMode == "none")
     }
 
+    @Test func jwtLoginCallsApiLoginAndStoresFrigateLoginCredential() async {
+        // /api/config -> 401 (auth required), /api/login -> 200 with Set-Cookie.
+        let session = MockHTTPSession { request in
+            switch request.url?.path {
+            case "/api/config":
+                let response = HTTPURLResponse(
+                    url: request.url!,
+                    statusCode: 401,
+                    httpVersion: "HTTP/2",
+                    headerFields: nil
+                )!
+                return (Data(), response)
+            case "/api/login":
+                let response = HTTPURLResponse(
+                    url: request.url!,
+                    statusCode: 200,
+                    httpVersion: "HTTP/2",
+                    headerFields: ["Set-Cookie": "frigate_token=jwt-xyz; HttpOnly"]
+                )!
+                return (Data("{}".utf8), response)
+            default:
+                let response = HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: "HTTP/2", headerFields: nil)!
+                return (Data(), response)
+            }
+        }
+        let store = ServerProfileStore(defaults: ephemeralDefaults())
+        let keychain = KeychainStore(service: "test.\(UUID().uuidString)")
+        let vm = ConnectionViewModel(session: session, profileStore: store, keychain: keychain)
+        vm.serverURLText = "https://frigate.lan"
+
+        await vm.probe()
+        #expect(vm.step == .credentials(.jwt))
+
+        vm.username = "taylor"
+        vm.password = "secret"
+        await vm.submitCredentials()
+
+        #expect(vm.step == .done)
+        #expect(vm.errorMessage == nil)
+        let stored = try? keychain.load(for: "https://frigate.lan")
+        #expect(stored == .frigateLogin(username: "taylor", password: "secret"))
+    }
+
     @Test func basicAuthCredentialsAreVerifiedBeforePersisting() async {
         let session = MockHTTPSession { request in
             if request.value(forHTTPHeaderField: "Authorization") == nil {

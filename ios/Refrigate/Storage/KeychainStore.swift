@@ -5,6 +5,9 @@ struct KeychainStore: @unchecked Sendable {
     enum StoredCredential: Equatable, Sendable {
         case bearer(String)
         case basic(username: String, password: String)
+        /// Frigate's JWT login flow: the server returns a session cookie. We persist the
+        /// user/password so we can re-establish the cookie if it expires.
+        case frigateLogin(username: String, password: String)
     }
 
     private let keychain: Keychain
@@ -42,6 +45,9 @@ private struct PersistedCredential: Codable {
         case "basic":
             guard let username, let password else { return nil }
             return .basic(username: username, password: password)
+        case "frigateLogin":
+            guard let username, let password else { return nil }
+            return .frigateLogin(username: username, password: password)
         default:
             return nil
         }
@@ -55,6 +61,8 @@ private extension KeychainStore.StoredCredential {
             return PersistedCredential(kind: "bearer", token: token, username: nil, password: nil)
         case .basic(let username, let password):
             return PersistedCredential(kind: "basic", token: nil, username: username, password: password)
+        case .frigateLogin(let username, let password):
+            return PersistedCredential(kind: "frigateLogin", token: nil, username: username, password: password)
         }
     }
 }
