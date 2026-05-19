@@ -38,6 +38,14 @@ struct RootView: View {
             .tabItem { Label("Cameras", systemImage: "list.bullet") }
 
             NavigationStack {
+                GridScreen(
+                    viewModel: CamerasViewModel(client: client),
+                    thumbnails: thumbnails
+                )
+            }
+            .tabItem { Label("Grid", systemImage: "square.grid.2x2") }
+
+            NavigationStack {
                 SettingsScreen(profile: profile, onSignOut: signOut)
             }
             .tabItem { Label("Settings", systemImage: "gear") }
