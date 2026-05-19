@@ -29,19 +29,12 @@ struct RootView: View {
 
         TabView {
             NavigationStack {
-                CamerasListScreen(
-                    viewModel: CamerasViewModel(client: client),
-                    thumbnails: thumbnails,
-                    onSignOut: signOut
-                )
+                ConnectedCamerasList(client: client, thumbnails: thumbnails, onSignOut: signOut)
             }
             .tabItem { Label("Cameras", systemImage: "list.bullet") }
 
             NavigationStack {
-                GridScreen(
-                    viewModel: CamerasViewModel(client: client),
-                    thumbnails: thumbnails
-                )
+                ConnectedGrid(client: client, thumbnails: thumbnails)
             }
             .tabItem { Label("Grid", systemImage: "square.grid.2x2") }
 
@@ -72,5 +65,55 @@ struct RootView: View {
             try? keychain.clear(for: profile.id)
         }
         profileStore.clear()
+    }
+}
+
+private struct ConnectedCamerasList: View {
+    let client: FrigateClient
+    let thumbnails: ThumbnailService
+    var onSignOut: () -> Void
+    @State private var selected: Camera?
+
+    var body: some View {
+        CamerasListScreen(
+            viewModel: CamerasViewModel(client: client),
+            thumbnails: thumbnails,
+            onSignOut: onSignOut,
+            onSelectCamera: { selected = $0 }
+        )
+        .navigationDestination(item: $selected) { camera in
+            CameraDetailScreen(viewModel: detailViewModel(for: camera))
+        }
+    }
+
+    @MainActor
+    private func detailViewModel(for camera: Camera) -> CameraDetailViewModel {
+        let url = client.hlsURL(camera: camera.name)
+        let player = HLSPlayer(url: url)
+        return CameraDetailViewModel(camera: camera, player: player)
+    }
+}
+
+private struct ConnectedGrid: View {
+    let client: FrigateClient
+    let thumbnails: ThumbnailService
+    @State private var selected: Camera?
+
+    var body: some View {
+        GridScreen(
+            viewModel: CamerasViewModel(client: client),
+            thumbnails: thumbnails,
+            onSelectCamera: { selected = $0 }
+        )
+        .navigationDestination(item: $selected) { camera in
+            CameraDetailScreen(viewModel: detailViewModel(for: camera))
+        }
+    }
+
+    @MainActor
+    private func detailViewModel(for camera: Camera) -> CameraDetailViewModel {
+        let url = client.hlsURL(camera: camera.name)
+        let player = HLSPlayer(url: url)
+        return CameraDetailViewModel(camera: camera, player: player)
     }
 }

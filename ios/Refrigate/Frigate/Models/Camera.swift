@@ -1,6 +1,6 @@
 import Foundation
 
-struct Camera: Equatable, Identifiable, Sendable {
+struct Camera: Equatable, Hashable, Identifiable, Sendable {
     var id: String { name }
     let name: String
     let enabled: Bool
