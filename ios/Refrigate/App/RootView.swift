@@ -24,17 +24,28 @@ struct RootView: View {
 
     @ViewBuilder
     private func connectedView(for profile: ServerProfile) -> some View {
-        let client = makeClient(for: profile)
+        let http = makeHTTPClient(for: profile)
+        let client = FrigateClient(http: http)
+        let interceptor = makeInterceptor(http: http, profile: profile)
         let thumbnails = ThumbnailService(session: session, baseURL: profile.serverURL)
 
         TabView {
             NavigationStack {
-                ConnectedCamerasList(client: client, thumbnails: thumbnails, onSignOut: signOut)
+                ConnectedCamerasList(
+                    interceptor: interceptor,
+                    client: client,
+                    thumbnails: thumbnails,
+                    onSignOut: signOut
+                )
             }
             .tabItem { Label("Cameras", systemImage: "list.bullet") }
 
             NavigationStack {
-                ConnectedGrid(client: client, thumbnails: thumbnails)
+                ConnectedGrid(
+                    interceptor: interceptor,
+                    client: client,
+                    thumbnails: thumbnails
+                )
             }
             .tabItem { Label("Grid", systemImage: "square.grid.2x2") }
 
@@ -45,19 +56,22 @@ struct RootView: View {
         }
     }
 
-    private func makeClient(for profile: ServerProfile) -> FrigateClient {
+    private func makeHTTPClient(for profile: ServerProfile) -> FrigateHTTPClient {
         var http = FrigateHTTPClient(baseURL: profile.serverURL, session: session)
         if let credential = try? keychain.load(for: profile.id) {
             switch credential {
-            case .bearer(let token):
-                http.authorization = .bearer(token)
-            case .basic(let user, let pass):
-                http.authorization = .basic(username: user, password: pass)
-            case .frigateLogin:
-                break
+            case .bearer(let token): http.authorization = .bearer(token)
+            case .basic(let user, let pass): http.authorization = .basic(username: user, password: pass)
+            case .frigateLogin: break
             }
         }
-        return FrigateClient(http: http)
+        return http
+    }
+
+    private func makeInterceptor(http: FrigateHTTPClient, profile: ServerProfile) -> ReloginInterceptor {
+        let keychain = self.keychain
+        let id = profile.id
+        return ReloginInterceptor(http: http, credential: { try? keychain.load(for: id) })
     }
 
     private func signOut() {
@@ -69,6 +83,7 @@ struct RootView: View {
 }
 
 private struct ConnectedCamerasList: View {
+    let interceptor: ReloginInterceptor
     let client: FrigateClient
     let thumbnails: ThumbnailService
     var onSignOut: () -> Void
@@ -76,7 +91,7 @@ private struct ConnectedCamerasList: View {
 
     var body: some View {
         CamerasListScreen(
-            viewModel: CamerasViewModel(client: client),
+            viewModel: CamerasViewModel(interceptor: interceptor),
             thumbnails: thumbnails,
             onSignOut: onSignOut,
             onSelectCamera: { selected = $0 }
@@ -96,13 +111,14 @@ private struct ConnectedCamerasList: View {
 }
 
 private struct ConnectedGrid: View {
+    let interceptor: ReloginInterceptor
     let client: FrigateClient
     let thumbnails: ThumbnailService
     @State private var selected: Camera?
 
     var body: some View {
         GridScreen(
-            viewModel: CamerasViewModel(client: client),
+            viewModel: CamerasViewModel(interceptor: interceptor),
             thumbnails: thumbnails,
             onSelectCamera: { selected = $0 }
         )

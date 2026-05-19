@@ -11,16 +11,18 @@ final class CamerasViewModel {
     }
 
     var state: State = .idle
-    private let client: FrigateClient
+    private let interceptor: ReloginInterceptor
 
-    init(client: FrigateClient) {
-        self.client = client
+    init(interceptor: ReloginInterceptor) {
+        self.interceptor = interceptor
     }
 
     func load() async {
         state = .loading
         do {
-            let cameras = try await client.cameras()
+            let cameras = try await interceptor.execute { client in
+                try await client.cameras()
+            }
             state = .loaded(cameras)
         } catch {
             state = .failed(String(describing: error))
