@@ -15,10 +15,17 @@ struct CameraDetailScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    viewModel.toggleMute()
-                } label: {
-                    Image(systemName: viewModel.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                HStack(spacing: Spacing.refS) {
+                    Button {
+                        viewModel.togglePreference()
+                    } label: {
+                        Image(systemName: viewModel.preferWebRTC ? "bolt.fill" : "bolt.slash")
+                    }
+                    Button {
+                        viewModel.toggleMute()
+                    } label: {
+                        Image(systemName: viewModel.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    }
                 }
             }
         }
@@ -28,7 +35,7 @@ struct CameraDetailScreen: View {
 
     private var videoSurface: some View {
         ZStack {
-            VideoSurface(viewProvider: { viewModel.player.view })
+            VideoSurface(viewProvider: { viewModel.playerView })
                 .aspectRatio(16.0/9.0, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             if case .connecting = viewModel.streamState {

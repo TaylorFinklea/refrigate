@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 @MainActor
 @Observable
@@ -9,28 +10,42 @@ final class CameraDetailViewModel {
     var muted: Bool = true
     var preferWebRTC: Bool = true
 
-    let player: any StreamPlayer
+    private let coordinator: StreamCoordinator
+    var playerView: UIView { coordinator.active?.view ?? placeholder }
+    private let placeholder = UIView()
 
-    init(camera: Camera, player: any StreamPlayer) {
+    init(camera: Camera, coordinator: StreamCoordinator) {
         self.camera = camera
-        self.player = player
+        self.coordinator = coordinator
     }
 
     func start() {
-        player.start()
-        Task { [player] in
-            for await state in player.states {
-                await MainActor.run { self.streamState = state }
-            }
-        }
+        coordinator.start(preferring: preferWebRTC ? .webrtc : .hls)
+        observeState()
     }
 
     func stop() {
-        player.stop()
+        coordinator.stop()
     }
 
     func toggleMute() {
         muted.toggle()
-        player.setMuted(muted)
+        coordinator.setMuted(muted)
+    }
+
+    func togglePreference() {
+        preferWebRTC.toggle()
+        coordinator.stop()
+        coordinator.start(preferring: preferWebRTC ? .webrtc : .hls)
+        observeState()
+    }
+
+    private func observeState() {
+        guard let player = coordinator.active else { return }
+        Task { [player] in
+            for await state in player.states {
+                self.streamState = state
+            }
+        }
     }
 }
