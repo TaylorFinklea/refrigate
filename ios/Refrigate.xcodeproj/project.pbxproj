@@ -19,6 +19,7 @@
 		BC721F6E791251B0DA57E6C5 /* FrigateClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B708F9A296498665BB63607 /* FrigateClient.swift */; };
 		BFC2B5619A3367B8E684E293 /* FrigateConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7452B5B52794D348ECDE9E52 /* FrigateConfig.swift */; };
 		C5DDAFEC83B633B95084AFEE /* HTTPSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7ECA3ACCCF7B4F97671082D /* HTTPSession.swift */; };
+		CD4234D36E7C5BC41C1101B3 /* ServerProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A92E3E97B733A37DAE7B6C0 /* ServerProfile.swift */; };
 		E4E84A728F8F91F00062DA3E /* FrigateAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F7DAC4A36AA3FC6D2A8FDA /* FrigateAuth.swift */; };
 		E6178FA3402949F085BEC2D2 /* RefrigateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C51C73579ACE14AB904BB3 /* RefrigateApp.swift */; };
 		E806D4EE265A371CFBFF2945 /* MockHTTPSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5061BF618FE932B14AE55AA /* MockHTTPSession.swift */; };
@@ -54,6 +55,7 @@
 		015330A82F7103C6966D5FB1 /* FrigateAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateAuthTests.swift; sourceTree = "<group>"; };
 		07F7DAC4A36AA3FC6D2A8FDA /* FrigateAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateAuth.swift; sourceTree = "<group>"; };
 		2CEA6794170FF93451F91578 /* FrigateError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateError.swift; sourceTree = "<group>"; };
+		4A92E3E97B733A37DAE7B6C0 /* ServerProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerProfile.swift; sourceTree = "<group>"; };
 		52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeTest.swift; sourceTree = "<group>"; };
 		6C77C76362FCF5F3F2DC2DF2 /* Refrigate.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Refrigate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateModelTests.swift; sourceTree = "<group>"; };
@@ -110,6 +112,7 @@
 			isa = PBXGroup;
 			children = (
 				97507D162F867C49152B2508 /* KeychainStore.swift */,
+				4A92E3E97B733A37DAE7B6C0 /* ServerProfile.swift */,
 			);
 			path = Storage;
 			sourceTree = "<group>";
@@ -280,6 +283,7 @@
 				C5DDAFEC83B633B95084AFEE /* HTTPSession.swift in Sources */,
 				F990997B5D27C8E156691BA5 /* KeychainStore.swift in Sources */,
 				E6178FA3402949F085BEC2D2 /* RefrigateApp.swift in Sources */,
+				CD4234D36E7C5BC41C1101B3 /* ServerProfile.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
