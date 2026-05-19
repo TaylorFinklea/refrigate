@@ -45,7 +45,7 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
             do {
                 try await self?.connect()
             } catch {
-                self?.stateContinuation.yield(.failed(reason: error.localizedDescription))
+                self?.stateContinuation.yield(.failed(reason: "WebRTC: \(describe(error))"))
             }
         }
     }
@@ -72,7 +72,7 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
 
         let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
         guard let connection = factory.peerConnection(with: config, constraints: constraints, delegate: nil) else {
-            throw FrigateError.http(status: -1, body: "peer connection init failed")
+            throw WebRTCError.factoryReturnedNil
         }
 
         let videoInit = RTCRtpTransceiverInit()
@@ -88,7 +88,7 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
             connection.offer(for: offerConstraints) { sdp, error in
                 if let error { cont.resume(throwing: error); return }
                 if let sdp { cont.resume(returning: sdp); return }
-                cont.resume(throwing: FrigateError.http(status: -1, body: "no offer"))
+                cont.resume(throwing: WebRTCError.offerCreationReturnedNoSDP)
             }
         }
 
@@ -102,14 +102,31 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         request.httpMethod = "POST"
         request.setValue("application/sdp", forHTTPHeaderField: "Content-Type")
         request.setValue("application/sdp", forHTTPHeaderField: "Accept")
+        // URLSession.shared shares HTTPCookieStorage so the frigate_token cookie
+        // is included automatically. We also belt-and-suspender the header in
+        // case the session was constructed without shared storage.
+        if let cookies = HTTPCookieStorage.shared.cookies(for: offerURL), !cookies.isEmpty {
+            let header = cookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
+            request.setValue(header, forHTTPHeaderField: "Cookie")
+        }
         request.httpBody = offer.sdp.data(using: .utf8)
 
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw FrigateError.http(status: (response as? HTTPURLResponse)?.statusCode ?? -1, body: String(data: data, encoding: .utf8))
+        let (data, response): (Data, URLResponse)
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let error as URLError {
+            throw WebRTCError.offerPostFailed(urlError: error)
+        }
+
+        guard let http = response as? HTTPURLResponse else {
+            throw WebRTCError.nonHTTPResponse
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            let bodyExcerpt = String(data: data, encoding: .utf8).map { String($0.prefix(200)) }
+            throw WebRTCError.offerPostStatus(code: http.statusCode, body: bodyExcerpt)
         }
         guard let answerSDP = String(data: data, encoding: .utf8) else {
-            throw FrigateError.decoding("answer not utf8")
+            throw WebRTCError.answerNotUTF8
         }
 
         let answer = RTCSessionDescription(type: .answer, sdp: answerSDP)
@@ -130,6 +147,36 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
             }
         }
 
-        stateContinuation.yield(.failed(reason: "no video track in answer"))
+        stateContinuation.yield(.failed(reason: "WebRTC: answer contained no video track"))
     }
+}
+
+private enum WebRTCError: Error {
+    case factoryReturnedNil
+    case offerCreationReturnedNoSDP
+    case offerPostFailed(urlError: URLError)
+    case nonHTTPResponse
+    case offerPostStatus(code: Int, body: String?)
+    case answerNotUTF8
+}
+
+private func describe(_ error: Error) -> String {
+    if let webrtc = error as? WebRTCError {
+        switch webrtc {
+        case .factoryReturnedNil:
+            return "peer-connection factory returned nil"
+        case .offerCreationReturnedNoSDP:
+            return "createOffer returned no SDP"
+        case .offerPostFailed(let urlError):
+            return "offer POST transport failed: \(urlError.localizedDescription) [code \(urlError.code.rawValue)]"
+        case .nonHTTPResponse:
+            return "offer POST returned non-HTTP response"
+        case .offerPostStatus(let code, let body):
+            return "offer POST returned HTTP \(code)\(body.map { ": \($0)" } ?? "")"
+        case .answerNotUTF8:
+            return "answer SDP was not UTF-8"
+        }
+    }
+    let ns = error as NSError
+    return "\(ns.localizedDescription) [\(ns.domain) \(ns.code)]"
 }

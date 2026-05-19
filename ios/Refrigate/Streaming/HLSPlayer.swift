@@ -1,4 +1,5 @@
 import AVFoundation
+import Foundation
 import UIKit
 
 @MainActor
@@ -30,7 +31,23 @@ final class HLSPlayer: NSObject, StreamPlayer {
 
     func start() {
         stateContinuation?.yield(.connecting)
-        let item = AVPlayerItem(url: url)
+
+        // AVPlayer doesn't share HTTPCookieStorage.shared by default. Pull any
+        // cookies registered for this host and forward them as a Cookie header
+        // so Frigate's auth gate accepts the playlist + segment requests.
+        let cookieHeader = HTTPCookieStorage.shared.cookies(for: url)?
+            .map { "\($0.name)=\($0.value)" }
+            .joined(separator: "; ")
+        var headers: [String: String] = [:]
+        if let cookieHeader, !cookieHeader.isEmpty {
+            headers["Cookie"] = cookieHeader
+        }
+        let asset = AVURLAsset(
+            url: url,
+            options: ["AVURLAssetHTTPHeaderFieldsKey": headers]
+        )
+        let item = AVPlayerItem(asset: asset)
+
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             Task { @MainActor in
                 guard let self else { return }
@@ -38,7 +55,8 @@ final class HLSPlayer: NSObject, StreamPlayer {
                 case .readyToPlay:
                     self.stateContinuation?.yield(.playing)
                 case .failed:
-                    self.stateContinuation?.yield(.failed(reason: item.error?.localizedDescription ?? "playback failed"))
+                    let reason = item.error.map { describeAVError($0) } ?? "HLS playback failed"
+                    self.stateContinuation?.yield(.failed(reason: "HLS: \(reason)"))
                 default:
                     break
                 }
@@ -60,4 +78,13 @@ final class HLSPlayer: NSObject, StreamPlayer {
     func setMuted(_ muted: Bool) {
         player.isMuted = muted
     }
+}
+
+private func describeAVError(_ error: Error) -> String {
+    let ns = error as NSError
+    // Surface the meaningful bits instead of NSError's default "(Domain error N.)" template.
+    if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError {
+        return "\(ns.localizedDescription) [\(underlying.domain) \(underlying.code)]"
+    }
+    return "\(ns.localizedDescription) [\(ns.domain) \(ns.code)]"
 }

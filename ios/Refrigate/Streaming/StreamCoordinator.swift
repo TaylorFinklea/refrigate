@@ -16,42 +16,35 @@ final class StreamCoordinator {
     private var fallbackTask: Task<Void, Never>?
     private var stateBridgeTask: Task<Void, Never>?
 
+    /// Combined state stream — yields the active player's state plus transition
+    /// events when the coordinator swaps players. Consumers observe this single
+    /// stream and never need to know which underlying player is active.
+    let states: AsyncStream<StreamState>
+    private let stateContinuation: AsyncStream<StreamState>.Continuation
+
     init(webrtc: any StreamPlayer, hls: any StreamPlayer, fallbackAfter: Duration = .seconds(4)) {
         self.webrtc = webrtc
         self.hls = hls
         self.fallbackAfter = fallbackAfter
+        var continuation: AsyncStream<StreamState>.Continuation!
+        self.states = AsyncStream { continuation = $0 }
+        self.stateContinuation = continuation
     }
 
     func start(preferring preference: Preference) {
         let chosen: any StreamPlayer = preference == .webrtc ? webrtc : hls
         let alternate: any StreamPlayer = preference == .webrtc ? hls : webrtc
         active = chosen
+        stateContinuation.yield(.connecting)
         chosen.start()
-
-        stateBridgeTask?.cancel()
-        stateBridgeTask = Task { [weak self, chosen, alternate] in
-            for await state in chosen.states {
-                guard let self else { return }
-                switch state {
-                case .failed:
-                    await MainActor.run { self.swap(to: alternate) }
-                    return
-                case .playing:
-                    await MainActor.run { self.fallbackTask?.cancel() }
-                default:
-                    break
-                }
-            }
-        }
+        bridgeStates(of: chosen, alternate: alternate)
 
         fallbackTask?.cancel()
         fallbackTask = Task { [weak self, alternate] in
             try? await Task.sleep(for: self?.fallbackAfter ?? .seconds(4))
             guard let self, !Task.isCancelled else { return }
-            await MainActor.run {
-                if self.active !== alternate {
-                    self.swap(to: alternate)
-                }
+            if self.active !== alternate {
+                self.swap(to: alternate, alternate: nil)
             }
         }
     }
@@ -67,9 +60,35 @@ final class StreamCoordinator {
         active?.setMuted(muted)
     }
 
-    private func swap(to alternate: any StreamPlayer) {
+    /// Stream the chosen player's states to the coordinator's combined stream.
+    /// On `.failed` swap to the alternate (if any); on `.playing` cancel the
+    /// fallback timer.
+    private func bridgeStates(of chosen: any StreamPlayer, alternate: (any StreamPlayer)?) {
+        stateBridgeTask?.cancel()
+        stateBridgeTask = Task { [weak self, chosen, alternate] in
+            for await state in chosen.states {
+                guard let self else { return }
+                self.stateContinuation.yield(state)
+                switch state {
+                case .failed:
+                    if let alternate {
+                        self.swap(to: alternate, alternate: nil)
+                    }
+                    return
+                case .playing:
+                    self.fallbackTask?.cancel()
+                default:
+                    break
+                }
+            }
+        }
+    }
+
+    private func swap(to next: any StreamPlayer, alternate: (any StreamPlayer)?) {
         active?.stop()
-        active = alternate
-        alternate.start()
+        active = next
+        stateContinuation.yield(.connecting)
+        next.start()
+        bridgeStates(of: next, alternate: alternate)
     }
 }

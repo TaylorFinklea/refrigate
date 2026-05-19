@@ -14,6 +14,8 @@ final class CameraDetailViewModel {
     var playerView: UIView { coordinator.active?.view ?? placeholder }
     private let placeholder = UIView()
 
+    private var stateObservationTask: Task<Void, Never>?
+
     init(camera: Camera, coordinator: StreamCoordinator) {
         self.camera = camera
         self.coordinator = coordinator
@@ -21,10 +23,11 @@ final class CameraDetailViewModel {
 
     func start() {
         coordinator.start(preferring: preferWebRTC ? .webrtc : .hls)
-        observeState()
+        observeCoordinator()
     }
 
     func stop() {
+        stateObservationTask?.cancel()
         coordinator.stop()
     }
 
@@ -37,13 +40,13 @@ final class CameraDetailViewModel {
         preferWebRTC.toggle()
         coordinator.stop()
         coordinator.start(preferring: preferWebRTC ? .webrtc : .hls)
-        observeState()
+        observeCoordinator()
     }
 
-    private func observeState() {
-        guard let player = coordinator.active else { return }
-        Task { [player] in
-            for await state in player.states {
+    private func observeCoordinator() {
+        stateObservationTask?.cancel()
+        stateObservationTask = Task { [coordinator] in
+            for await state in coordinator.states {
                 self.streamState = state
             }
         }
