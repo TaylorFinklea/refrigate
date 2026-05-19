@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		047A009969DE2FACD015970E /* ConnectionViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D9E4A1552BBCA69A5F97F64 /* ConnectionViewModelTests.swift */; };
+		056B1DDDE4ECD419C8F36E16 /* CamerasListScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE40592FE68AA2D03A515C9D /* CamerasListScreen.swift */; };
 		0A763F5ACFFF5AC1B51914B6 /* FrigateAuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 015330A82F7103C6966D5FB1 /* FrigateAuthTests.swift */; };
 		16DAEBE63D60C21B4F7056D5 /* KeychainAccess in Frameworks */ = {isa = PBXBuildFile; productRef = A7072CB63A654D1DA5C228A4 /* KeychainAccess */; };
 		17903296888A59DE806BE4E2 /* FrigateClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89EC38794D5EF65A57B1DA9E /* FrigateClientTests.swift */; };
@@ -77,6 +78,7 @@
 		B0C3645C32B8BB5A64F58D48 /* Camera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
 		BFA97D8FA1194100B8C7CE92 /* FrigateHTTPClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateHTTPClientTests.swift; sourceTree = "<group>"; };
 		C5061BF618FE932B14AE55AA /* MockHTTPSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockHTTPSession.swift; sourceTree = "<group>"; };
+		DE40592FE68AA2D03A515C9D /* CamerasListScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamerasListScreen.swift; sourceTree = "<group>"; };
 		E7739055E597C356543C6C1B /* ConnectionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionViewModel.swift; sourceTree = "<group>"; };
 		F1D431561F9731ECAD915271 /* KeychainStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -103,6 +105,14 @@
 				6184143B3F8E23EE446026A1 /* Models */,
 			);
 			path = Frigate;
+			sourceTree = "<group>";
+		};
+		2311BA222CFB70FBADA2DA42 /* Cameras */ = {
+			isa = PBXGroup;
+			children = (
+				DE40592FE68AA2D03A515C9D /* CamerasListScreen.swift */,
+			);
+			path = Cameras;
 			sourceTree = "<group>";
 		};
 		2EB3ADB37F7D37EF891C3036 /* Support */ = {
@@ -136,6 +146,7 @@
 		6A729D85A560AEE608DACCFA /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				2311BA222CFB70FBADA2DA42 /* Cameras */,
 				C5C0EADF7E12006A0C45CB9D /* Connection */,
 			);
 			path = Features;
@@ -300,6 +311,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				EAF7152E88DE8F3AAD8D8FB0 /* Camera.swift in Sources */,
+				056B1DDDE4ECD419C8F36E16 /* CamerasListScreen.swift in Sources */,
 				1F8FD224617143F957ADDAC0 /* ConnectionScreen.swift in Sources */,
 				D55F60C6FF74643541A572F0 /* ConnectionViewModel.swift in Sources */,
 				E4E84A728F8F91F00062DA3E /* FrigateAuth.swift in Sources */,
