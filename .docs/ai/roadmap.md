@@ -12,24 +12,27 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] User reviews the v1 design spec at `docs/superpowers/specs/2026-05-18-refrigate-design.md`
 - [x] Produce Phase 1A implementation plan
 - [x] Implement Plan 1A — server connection + cameras list
-- [x] Smoke-test Plan 1A against a real Frigate server (verified 2026-05-18: 11+ cameras load)
-- [ ] Merge `phase-1a` to `main`
-- [ ] Brainstorm and spec Phase 1B (design system + live thumbnails + HLS/WebRTC)
+- [x] Smoke-test Plan 1A against a real Frigate server (verified 2026-05-18)
+- [x] Brainstorm and spec Phase 1B
+- [x] Implement Plan 1B — design system + live view + Grid + auto-relogin
+- [ ] Smoke-test Plan 1B against a real Frigate server (WebRTC + HLS + cookie expiry)
+- [ ] Decide on merge cadence (per-plan vs accumulate)
+- [ ] Brainstorm and spec Phase 1C (events feed + filters + CoreData cache + cold-start prefetch)
 
 ### Next
-- [ ] Spec & plan Phase 1B — design system, thumbnails, HLS/WebRTC live view, multi-camera grid
-- [ ] Spec & plan Phase 1C — events feed, filters, CoreData cache, cold-start prefetch
+- [ ] iPad landscape 4-column grid polish
+- [ ] AVAudioSession setup at app launch (for live audio routing)
 
 ### Later
 - [ ] Phase 2 spec — notifier service + APNs
 - [ ] Phase 3 spec — recordings timeline + scrubber
-- [ ] Phase 4 spec — two-way audio + PTZ + multi-server
+- [ ] Phase 4 spec — two-way audio + PTZ + multi-server + per-camera display name override
 - [ ] Phase 5 spec — native config screens (motion masks, zones)
 
 ## Milestones
 
 ### M1: v0.1 "Daily Driver" — TestFlight
-Phase 1A done; 1B and 1C remain. Once all three ship the milestone is met.
+Phase 1A + 1B done; Plan 1C remains. Once 1C ships, the milestone is met.
 
 ### M2: v0.2 "Notifications"
 Notifier relay service shipping with rich APNs notifications and deep-links.
@@ -39,7 +42,7 @@ Continuous recording playback with timeline scrubber.
 
 ## Backlog
 
-> Empty. Next planning unit is the Plan 1B spec.
+> Empty. Next planning unit is the Plan 1C spec.
 
 ## Constraints
 
