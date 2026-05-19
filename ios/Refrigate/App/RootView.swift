@@ -25,11 +25,17 @@ struct RootView: View {
     @ViewBuilder
     private func connectedView(for profile: ServerProfile) -> some View {
         let client = makeClient(for: profile)
-        let camerasVM = CamerasViewModel(client: client)
+        let thumbnails = ThumbnailService(session: session, baseURL: profile.serverURL)
 
         TabView {
-            CamerasListScreen(viewModel: camerasVM, onSignOut: signOut)
-                .tabItem { Label("Cameras", systemImage: "camera") }
+            NavigationStack {
+                CamerasListScreen(
+                    viewModel: CamerasViewModel(client: client),
+                    thumbnails: thumbnails,
+                    onSignOut: signOut
+                )
+            }
+            .tabItem { Label("Cameras", systemImage: "list.bullet") }
 
             NavigationStack {
                 SettingsScreen(profile: profile, onSignOut: signOut)
@@ -47,8 +53,6 @@ struct RootView: View {
             case .basic(let user, let pass):
                 http.authorization = .basic(username: user, password: pass)
             case .frigateLogin:
-                // No Authorization header needed — the frigate_token cookie set during
-                // /api/login is automatically attached by URLSession's HTTPCookieStorage.
                 break
             }
         }

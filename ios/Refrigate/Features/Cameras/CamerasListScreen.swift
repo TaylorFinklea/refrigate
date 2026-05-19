@@ -30,55 +30,44 @@ final class CamerasViewModel {
 
 struct CamerasListScreen: View {
     @State var viewModel: CamerasViewModel
+    let thumbnails: ThumbnailService
     var onSignOut: () -> Void = {}
+    var onSelectCamera: (Camera) -> Void = { _ in }
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle("Cameras")
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Sign Out", role: .destructive, action: onSignOut)
-                    }
+        content
+            .navigationTitle("Cameras")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Sign Out", role: .destructive, action: onSignOut)
                 }
-                .task { await viewModel.load() }
-                .refreshable { await viewModel.load() }
-        }
+            }
+            .task { await viewModel.load() }
+            .refreshable { await viewModel.load() }
     }
 
     @ViewBuilder
     private var content: some View {
         switch viewModel.state {
         case .idle, .loading:
-            ProgressView("Loading cameras...")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            RefStateView(style: .loading(message: "Loading cameras..."))
         case .loaded(let cameras):
             if cameras.isEmpty {
-                ContentUnavailableView("No Cameras", systemImage: "camera", description: Text("Your Frigate server isn't reporting any cameras."))
+                RefStateView(style: .empty(
+                    title: "No Cameras",
+                    message: "Your Frigate server isn't reporting any cameras.",
+                    systemImage: "camera"
+                ))
             } else {
                 List(cameras) { camera in
-                    HStack {
-                        Image(systemName: camera.enabled ? "camera.fill" : "camera")
-                            .foregroundStyle(camera.enabled ? .green : .secondary)
-                        VStack(alignment: .leading) {
-                            Text(camera.name).font(.headline)
-                            if !camera.trackedObjects.isEmpty {
-                                Text(camera.trackedObjects.joined(separator: ", "))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        Spacer()
-                        if camera.hasAudio {
-                            Image(systemName: "speaker.wave.2.fill")
-                                .foregroundStyle(.secondary)
-                                .imageScale(.small)
-                        }
+                    Button { onSelectCamera(camera) } label: {
+                        CamerasListRow(camera: camera, service: thumbnails)
                     }
+                    .buttonStyle(.plain)
                 }
             }
         case .failed(let message):
-            ContentUnavailableView("Couldn't load cameras", systemImage: "exclamationmark.triangle", description: Text(message))
+            RefStateView(style: .error(title: "Couldn't load cameras", message: message))
         }
     }
 }
