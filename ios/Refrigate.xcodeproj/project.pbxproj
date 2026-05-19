@@ -8,8 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		16DAEBE63D60C21B4F7056D5 /* KeychainAccess in Frameworks */ = {isa = PBXBuildFile; productRef = A7072CB63A654D1DA5C228A4 /* KeychainAccess */; };
+		56F4D9AB9CE5197448925C6B /* config.json in CopyFiles */ = {isa = PBXBuildFile; fileRef = A6ADE6866A32410FDF7F1874 /* config.json */; };
 		60344FBEA7DFA9F7AA2AF6F6 /* SmokeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */; };
+		60E19FBB797A807EF68064BE /* FrigateModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */; };
+		BFC2B5619A3367B8E684E293 /* FrigateConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7452B5B52794D348ECDE9E52 /* FrigateConfig.swift */; };
 		E6178FA3402949F085BEC2D2 /* RefrigateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C51C73579ACE14AB904BB3 /* RefrigateApp.swift */; };
+		EAF7152E88DE8F3AAD8D8FB0 /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C3645C32B8BB5A64F58D48 /* Camera.swift */; };
+		F8A3DA44D77F9B8FADC426C3 /* FrigateError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEA6794170FF93451F91578 /* FrigateError.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -22,12 +27,30 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		620D5FA2549D530ADA8B1491 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 7;
+			files = (
+				56F4D9AB9CE5197448925C6B /* config.json in CopyFiles */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		2CEA6794170FF93451F91578 /* FrigateError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateError.swift; sourceTree = "<group>"; };
 		52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeTest.swift; sourceTree = "<group>"; };
 		6C77C76362FCF5F3F2DC2DF2 /* Refrigate.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Refrigate.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateModelTests.swift; sourceTree = "<group>"; };
+		7452B5B52794D348ECDE9E52 /* FrigateConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateConfig.swift; sourceTree = "<group>"; };
 		7FEFF9CC880D2391C4AC79CD /* RefrigateTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = RefrigateTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		80C51C73579ACE14AB904BB3 /* RefrigateApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefrigateApp.swift; sourceTree = "<group>"; };
+		A6ADE6866A32410FDF7F1874 /* config.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = config.json; sourceTree = "<group>"; };
 		A7F801D194953E91D21DB3DE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B0C3645C32B8BB5A64F58D48 /* Camera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -42,6 +65,32 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		14E832FCFA05690E973AF24C /* Frigate */ = {
+			isa = PBXGroup;
+			children = (
+				6184143B3F8E23EE446026A1 /* Models */,
+			);
+			path = Frigate;
+			sourceTree = "<group>";
+		};
+		2EB3ADB37F7D37EF891C3036 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				A1BE6913F2A5182D1C1AF07E /* Fixtures */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		6184143B3F8E23EE446026A1 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B0C3645C32B8BB5A64F58D48 /* Camera.swift */,
+				7452B5B52794D348ECDE9E52 /* FrigateConfig.swift */,
+				2CEA6794170FF93451F91578 /* FrigateError.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
 		9DEA8C64D20FFACCD0DCDD27 /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -59,10 +108,20 @@
 			);
 			sourceTree = "<group>";
 		};
+		A1BE6913F2A5182D1C1AF07E /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				A6ADE6866A32410FDF7F1874 /* config.json */,
+			);
+			path = Fixtures;
+			sourceTree = "<group>";
+		};
 		B7DAC1181C929B6BAC82B81E /* RefrigateTests */ = {
 			isa = PBXGroup;
 			children = (
+				735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */,
 				52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */,
+				2EB3ADB37F7D37EF891C3036 /* Support */,
 			);
 			path = RefrigateTests;
 			sourceTree = "<group>";
@@ -81,6 +140,7 @@
 			children = (
 				A7F801D194953E91D21DB3DE /* Info.plist */,
 				9DEA8C64D20FFACCD0DCDD27 /* App */,
+				14E832FCFA05690E973AF24C /* Frigate */,
 			);
 			path = Refrigate;
 			sourceTree = "<group>";
@@ -112,6 +172,7 @@
 			buildConfigurationList = 5CB7EAE5810E943A7AF127DF /* Build configuration list for PBXNativeTarget "RefrigateTests" */;
 			buildPhases = (
 				CA8DDAF0823A7B535F7DAACC /* Sources */,
+				620D5FA2549D530ADA8B1491 /* CopyFiles */,
 			);
 			buildRules = (
 			);
@@ -172,6 +233,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EAF7152E88DE8F3AAD8D8FB0 /* Camera.swift in Sources */,
+				BFC2B5619A3367B8E684E293 /* FrigateConfig.swift in Sources */,
+				F8A3DA44D77F9B8FADC426C3 /* FrigateError.swift in Sources */,
 				E6178FA3402949F085BEC2D2 /* RefrigateApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -180,6 +244,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				60E19FBB797A807EF68064BE /* FrigateModelTests.swift in Sources */,
 				60344FBEA7DFA9F7AA2AF6F6 /* SmokeTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

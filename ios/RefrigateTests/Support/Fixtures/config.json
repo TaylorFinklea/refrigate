@@ -1,0 +1,23 @@
+{
+  "version": "0.14.0",
+  "cameras": {
+    "front_door": {
+      "enabled": true,
+      "name": "front_door",
+      "best_image_timeout": 60,
+      "ffmpeg": { "inputs": [] },
+      "objects": { "track": ["person", "car"] },
+      "audio": { "enabled": false }
+    },
+    "backyard": {
+      "enabled": true,
+      "name": "backyard",
+      "best_image_timeout": 60,
+      "ffmpeg": { "inputs": [] },
+      "objects": { "track": ["person"] },
+      "audio": { "enabled": true }
+    }
+  },
+  "go2rtc": { "streams": {} },
+  "auth": { "enabled": false }
+}
