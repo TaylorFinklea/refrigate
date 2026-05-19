@@ -4,26 +4,37 @@
 
 ## Active Branch
 
-`main`
+`phase-1a` (not yet merged to `main`)
 
 ## Last Session Summary
 
 **Date**: 2026-05-18
 
-- Project initialized in `/Users/tfinklea/git/refrigate/`.
-- Brainstormed v1 direction; user chose **Full Native** approach (no WKWebView fallback).
-- Wrote design spec: `docs/superpowers/specs/2026-05-18-refrigate-design.md` covering vision, architecture, 5-phase plan, and Phase 1 (v0.1 "Daily Driver") scope.
-- Seeded handoff docs (`.docs/ai/`), `.gitignore`, and `README.md`.
-- Awaiting user review of the spec before invoking `superpowers:writing-plans` for Phase 1.
+- Implemented Plan 1A end-to-end on `phase-1a` branch.
+- Frigate API client (`FrigateClient`, `FrigateHTTPClient`, `FrigateAuth`) with full Swift Testing coverage — 19 tests, all passing.
+- Keychain credential persistence (`KeychainStore`) supporting bearer and basic credentials.
+- `ServerProfileStore` for active-server state in `UserDefaults`.
+- SwiftUI screens: `ConnectionScreen`, `CamerasListScreen`, `SettingsScreen`.
+- `RootView` routes between the connect flow and a Cameras/Settings tab bar.
+- Dedicated `Refrigate-Test` simulator (iPhone 16, iOS 26.0) used to avoid touching other projects' sims.
 
 ## Build Status
 
-- No build target yet — Xcode project will be scaffolded during Phase 1 implementation.
+- iOS: builds clean on Xcode 26, iOS 26.0 simulator.
+- Tests: 19/19 passing via `make test`.
+- App was not yet smoke-tested against a real Frigate instance — verify in-simulator before merging.
 
 ## Blockers
 
-- Waiting on user review of `docs/superpowers/specs/2026-05-18-refrigate-design.md` before producing the Phase 1 implementation plan.
+- None for Plan 1A. Next: Plan 1B (design system + thumbnails + HLS/WebRTC live view).
 
 ## Open Questions
 
-None at the spec level — all v1 decisions were made during brainstorming on 2026-05-18.
+- Should `phase-1a` be merged to `main` directly or should we accumulate Plans 1A + 1B + 1C on the same long-running branch and merge as v0.1? Leaning toward per-plan merge.
+
+## Deviations from the Plan
+
+- Makefile destination uses `Refrigate-Test` simulator instead of `iPhone 15` (xcodegen 17.x doesn't ship pre-baked iPhone 15 simulators in Xcode 26). README now documents how to create the simulator.
+- `MockHTTPSession` uses `OSAllocatedUnfairLock` instead of `NSLock` because Swift 6 strict concurrency forbids `NSLock.lock()` in async contexts.
+- `KeychainStore` is `@unchecked Sendable` with `@preconcurrency import KeychainAccess` because the upstream library predates Swift 6 Sendable annotations even though its `Keychain` wrapper is internally thread-safe.
+- `ConnectionViewModel.submitCredentials` verifies basic-auth credentials against `/api/config` before persisting them (the original plan did not — discovered during the spec self-review pass).
