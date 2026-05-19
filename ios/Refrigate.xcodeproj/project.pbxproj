@@ -10,10 +10,13 @@
 		047A009969DE2FACD015970E /* ConnectionViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D9E4A1552BBCA69A5F97F64 /* ConnectionViewModelTests.swift */; };
 		056B1DDDE4ECD419C8F36E16 /* CamerasListScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE40592FE68AA2D03A515C9D /* CamerasListScreen.swift */; };
 		0A763F5ACFFF5AC1B51914B6 /* FrigateAuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 015330A82F7103C6966D5FB1 /* FrigateAuthTests.swift */; };
+		0D0EAE2F962F35975019FA5C /* ThumbnailService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6028768C78679571379D11E /* ThumbnailService.swift */; };
+		124AAFD8BED71E30D0877D37 /* ThumbnailServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F0CEF518F067CA840BD0F34 /* ThumbnailServiceTests.swift */; };
 		162181C9E3FD08F2846AAD1A /* Color+Ref.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17925D9CF0EF4F537047663 /* Color+Ref.swift */; };
 		16DAEBE63D60C21B4F7056D5 /* KeychainAccess in Frameworks */ = {isa = PBXBuildFile; productRef = A7072CB63A654D1DA5C228A4 /* KeychainAccess */; };
 		17903296888A59DE806BE4E2 /* FrigateClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89EC38794D5EF65A57B1DA9E /* FrigateClientTests.swift */; };
 		1B91243FAA87749A51E3D083 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB4F1A8E21FA633330B911D /* SettingsScreen.swift */; };
+		1EC3DCE4C0E2F7AD10D6E6A7 /* ThumbnailKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A6D9FE4D146B45D91456182 /* ThumbnailKey.swift */; };
 		1F8FD224617143F957ADDAC0 /* ConnectionScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC78F45EA166692C79FF7C8 /* ConnectionScreen.swift */; };
 		38A062E6986E1EBB74FB2F11 /* RefStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2215AC01BB76FE9FBF9C587 /* RefStateView.swift */; };
 		4D38BAB0D57F76A7FF0C3587 /* CameraDisplayNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 616D1AC0EAE5D77E1AE9FF37 /* CameraDisplayNameTests.swift */; };
@@ -70,8 +73,10 @@
 		07F7DAC4A36AA3FC6D2A8FDA /* FrigateAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateAuth.swift; sourceTree = "<group>"; };
 		2CEA6794170FF93451F91578 /* FrigateError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateError.swift; sourceTree = "<group>"; };
 		3D9E4A1552BBCA69A5F97F64 /* ConnectionViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionViewModelTests.swift; sourceTree = "<group>"; };
+		4A6D9FE4D146B45D91456182 /* ThumbnailKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailKey.swift; sourceTree = "<group>"; };
 		4A92E3E97B733A37DAE7B6C0 /* ServerProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerProfile.swift; sourceTree = "<group>"; };
 		4E0C8B3CFF92134D008563AE /* RefMetricRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefMetricRow.swift; sourceTree = "<group>"; };
+		4F0CEF518F067CA840BD0F34 /* ThumbnailServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailServiceTests.swift; sourceTree = "<group>"; };
 		52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeTest.swift; sourceTree = "<group>"; };
 		5EB4F1A8E21FA633330B911D /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
 		616D1AC0EAE5D77E1AE9FF37 /* CameraDisplayNameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraDisplayNameTests.swift; sourceTree = "<group>"; };
@@ -100,6 +105,7 @@
 		DE40592FE68AA2D03A515C9D /* CamerasListScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamerasListScreen.swift; sourceTree = "<group>"; };
 		E7739055E597C356543C6C1B /* ConnectionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionViewModel.swift; sourceTree = "<group>"; };
 		F1D431561F9731ECAD915271 /* KeychainStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStoreTests.swift; sourceTree = "<group>"; };
+		F6028768C78679571379D11E /* ThumbnailService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailService.swift; sourceTree = "<group>"; };
 		FB47A03861A10B4ACE1BBB8D /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -229,6 +235,7 @@
 				735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */,
 				F1D431561F9731ECAD915271 /* KeychainStoreTests.swift */,
 				52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */,
+				4F0CEF518F067CA840BD0F34 /* ThumbnailServiceTests.swift */,
 				2EB3ADB37F7D37EF891C3036 /* Support */,
 			);
 			path = RefrigateTests;
@@ -271,6 +278,7 @@
 				6A729D85A560AEE608DACCFA /* Features */,
 				14E832FCFA05690E973AF24C /* Frigate */,
 				3BECF551E18A3209B2675962 /* Storage */,
+				F4439A83797A85D7BDB1C29A /* Thumbnails */,
 			);
 			path = Refrigate;
 			sourceTree = "<group>";
@@ -282,6 +290,15 @@
 				CDF7D42210C26FEB183DBDF7 /* Tokens */,
 			);
 			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		F4439A83797A85D7BDB1C29A /* Thumbnails */ = {
+			isa = PBXGroup;
+			children = (
+				4A6D9FE4D146B45D91456182 /* ThumbnailKey.swift */,
+				F6028768C78679571379D11E /* ThumbnailService.swift */,
+			);
+			path = Thumbnails;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -393,6 +410,8 @@
 				CD4234D36E7C5BC41C1101B3 /* ServerProfile.swift in Sources */,
 				1B91243FAA87749A51E3D083 /* SettingsScreen.swift in Sources */,
 				F8F3F33CCAC6B0DA2198E815 /* Spacing+Ref.swift in Sources */,
+				1EC3DCE4C0E2F7AD10D6E6A7 /* ThumbnailKey.swift in Sources */,
+				0D0EAE2F962F35975019FA5C /* ThumbnailService.swift in Sources */,
 				AF23AAFC25218ECA9FBBB3BE /* Typography+Ref.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -410,6 +429,7 @@
 				68166CBAD8992EC582EB1682 /* KeychainStoreTests.swift in Sources */,
 				E806D4EE265A371CFBFF2945 /* MockHTTPSession.swift in Sources */,
 				60344FBEA7DFA9F7AA2AF6F6 /* SmokeTest.swift in Sources */,
+				124AAFD8BED71E30D0877D37 /* ThumbnailServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -19,4 +19,20 @@ struct FrigateClient: Sendable {
         struct Body: Encodable { let user: String; let password: String }
         try await http.post("/api/login", body: Body(user: username, password: password))
     }
+
+    /// URL of the latest snapshot JPEG for a camera. Refreshes whenever Frigate
+    /// processes a new frame.
+    func snapshotURL(camera: String) -> URL {
+        URL(string: "/api/\(camera)/latest.jpg", relativeTo: http.baseURL)!
+    }
+
+    /// URL of the master HLS playlist for a camera.
+    func hlsURL(camera: String) -> URL {
+        URL(string: "/api/\(camera)/master.m3u8", relativeTo: http.baseURL)!
+    }
+
+    /// URL of the go2rtc WebRTC offer/answer endpoint for a camera.
+    func webrtcURL(camera: String) -> URL {
+        URL(string: "/live/webrtc/api/webrtc?src=\(camera)", relativeTo: http.baseURL)!
+    }
 }
