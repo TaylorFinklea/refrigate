@@ -17,6 +17,9 @@ packages:
   KeychainAccess:
     url: https://github.com/kishikawakatsumi/KeychainAccess
     from: "4.2.2"
+  WebRTC:
+    url: https://github.com/stasel/WebRTC
+    from: "120.0.0"
 targets:
   Refrigate:
     type: application
@@ -32,6 +35,8 @@ targets:
           UIApplicationSupportsMultipleScenes: false
     dependencies:
       - package: KeychainAccess
+      - package: WebRTC
+        product: WebRTC
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"

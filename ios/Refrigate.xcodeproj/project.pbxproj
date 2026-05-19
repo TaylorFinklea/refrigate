@@ -16,12 +16,14 @@
 		162181C9E3FD08F2846AAD1A /* Color+Ref.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17925D9CF0EF4F537047663 /* Color+Ref.swift */; };
 		16DAEBE63D60C21B4F7056D5 /* KeychainAccess in Frameworks */ = {isa = PBXBuildFile; productRef = A7072CB63A654D1DA5C228A4 /* KeychainAccess */; };
 		17903296888A59DE806BE4E2 /* FrigateClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89EC38794D5EF65A57B1DA9E /* FrigateClientTests.swift */; };
+		1820C28AE4B7ED85E03414F3 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 4630543EF8B800C867AD16D5 /* WebRTC */; };
 		1B91243FAA87749A51E3D083 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB4F1A8E21FA633330B911D /* SettingsScreen.swift */; };
 		1B96B68B15AB4D73D02ADB50 /* StreamPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E2F68411F3ACB0B2EBA11D /* StreamPlayer.swift */; };
 		1EC3DCE4C0E2F7AD10D6E6A7 /* ThumbnailKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A6D9FE4D146B45D91456182 /* ThumbnailKey.swift */; };
 		1F8FD224617143F957ADDAC0 /* ConnectionScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC78F45EA166692C79FF7C8 /* ConnectionScreen.swift */; };
 		37E17D670F2E38319AA1EC03 /* VideoSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF0CB2304730A118EE83990C /* VideoSurface.swift */; };
 		38A062E6986E1EBB74FB2F11 /* RefStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2215AC01BB76FE9FBF9C587 /* RefStateView.swift */; };
+		3EB6C9E205193EC62EE6CFA5 /* WebRTCPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6411E6F669E9BA6CD41983 /* WebRTCPlayer.swift */; };
 		4D38BAB0D57F76A7FF0C3587 /* CameraDisplayNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 616D1AC0EAE5D77E1AE9FF37 /* CameraDisplayNameTests.swift */; };
 		537B04DDA1C35019B06F13B5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB47A03861A10B4ACE1BBB8D /* RootView.swift */; };
 		56F4D9AB9CE5197448925C6B /* config.json in CopyFiles */ = {isa = PBXBuildFile; fileRef = A6ADE6866A32410FDF7F1874 /* config.json */; };
@@ -29,10 +31,12 @@
 		60344FBEA7DFA9F7AA2AF6F6 /* SmokeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */; };
 		60E19FBB797A807EF68064BE /* FrigateModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */; };
 		66B67A153A589EA877F7B7A7 /* GridTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 845254790A617ED39EF850BB /* GridTile.swift */; };
+		66C86ADFCEBC8970785B3C89 /* StreamCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6123D92EB8FD51917E53875D /* StreamCoordinator.swift */; };
 		68166CBAD8992EC582EB1682 /* KeychainStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D431561F9731ECAD915271 /* KeychainStoreTests.swift */; };
 		6BAF1E61E9756B5A135F7440 /* RefMetricRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E0C8B3CFF92134D008563AE /* RefMetricRow.swift */; };
 		6E603369985F71E72521DA1B /* HLSPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2036890FB7D6B8203930165E /* HLSPlayer.swift */; };
 		77F5F6423907CC578F4A2365 /* FrigateHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D8B42A191DC106DE912D20 /* FrigateHTTPClient.swift */; };
+		7EE5DF50AE541D55F38AB0FA /* StreamCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 126CA95DD19E08245ED27339 /* StreamCoordinatorTests.swift */; };
 		AF23AAFC25218ECA9FBBB3BE /* Typography+Ref.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8DAE8272258643B76AF0809 /* Typography+Ref.swift */; };
 		B2E335353BB0789440169317 /* RefCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 658FDE2AED7CC6E4B8B6A6E7 /* RefCard.swift */; };
 		B2E9A90D7D367FCE486034BD /* CameraDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6D1800132C241A944A8D4F7 /* CameraDetailScreen.swift */; };
@@ -81,6 +85,7 @@
 /* Begin PBXFileReference section */
 		015330A82F7103C6966D5FB1 /* FrigateAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateAuthTests.swift; sourceTree = "<group>"; };
 		07F7DAC4A36AA3FC6D2A8FDA /* FrigateAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateAuth.swift; sourceTree = "<group>"; };
+		126CA95DD19E08245ED27339 /* StreamCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamCoordinatorTests.swift; sourceTree = "<group>"; };
 		2036890FB7D6B8203930165E /* HLSPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HLSPlayer.swift; sourceTree = "<group>"; };
 		2CEA6794170FF93451F91578 /* FrigateError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateError.swift; sourceTree = "<group>"; };
 		3D9E4A1552BBCA69A5F97F64 /* ConnectionViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionViewModelTests.swift; sourceTree = "<group>"; };
@@ -93,8 +98,10 @@
 		52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeTest.swift; sourceTree = "<group>"; };
 		5A5EF059B0AC8B24DA7E7747 /* RefThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefThumbnail.swift; sourceTree = "<group>"; };
 		5EB4F1A8E21FA633330B911D /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+		6123D92EB8FD51917E53875D /* StreamCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamCoordinator.swift; sourceTree = "<group>"; };
 		616D1AC0EAE5D77E1AE9FF37 /* CameraDisplayNameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraDisplayNameTests.swift; sourceTree = "<group>"; };
 		658FDE2AED7CC6E4B8B6A6E7 /* RefCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefCard.swift; sourceTree = "<group>"; };
+		6B6411E6F669E9BA6CD41983 /* WebRTCPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebRTCPlayer.swift; sourceTree = "<group>"; };
 		6C77C76362FCF5F3F2DC2DF2 /* Refrigate.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Refrigate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6CA0850DCFA56B2267A4A16F /* RefChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefChip.swift; sourceTree = "<group>"; };
 		735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateModelTests.swift; sourceTree = "<group>"; };
@@ -135,6 +142,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				16DAEBE63D60C21B4F7056D5 /* KeychainAccess in Frameworks */,
+				1820C28AE4B7ED85E03414F3 /* WebRTC in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -223,8 +231,10 @@
 			isa = PBXGroup;
 			children = (
 				2036890FB7D6B8203930165E /* HLSPlayer.swift */,
+				6123D92EB8FD51917E53875D /* StreamCoordinator.swift */,
 				D7E2F68411F3ACB0B2EBA11D /* StreamPlayer.swift */,
 				EF0CB2304730A118EE83990C /* VideoSurface.swift */,
+				6B6411E6F669E9BA6CD41983 /* WebRTCPlayer.swift */,
 			);
 			path = Streaming;
 			sourceTree = "<group>";
@@ -288,6 +298,7 @@
 				735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */,
 				F1D431561F9731ECAD915271 /* KeychainStoreTests.swift */,
 				52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */,
+				126CA95DD19E08245ED27339 /* StreamCoordinatorTests.swift */,
 				4F0CEF518F067CA840BD0F34 /* ThumbnailServiceTests.swift */,
 				2EB3ADB37F7D37EF891C3036 /* Support */,
 			);
@@ -372,6 +383,7 @@
 			name = Refrigate;
 			packageProductDependencies = (
 				A7072CB63A654D1DA5C228A4 /* KeychainAccess */,
+				4630543EF8B800C867AD16D5 /* WebRTC */,
 			);
 			productName = Refrigate;
 			productReference = 6C77C76362FCF5F3F2DC2DF2 /* Refrigate.app */;
@@ -426,6 +438,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A0A8EE206D24F082D068AA03 /* XCRemoteSwiftPackageReference "KeychainAccess" */,
+				AB955365DBFA077851068DC5 /* XCRemoteSwiftPackageReference "WebRTC" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BCB6BE4AEBC5C0DC2487AE85 /* Products */;
@@ -472,11 +485,13 @@
 				CD4234D36E7C5BC41C1101B3 /* ServerProfile.swift in Sources */,
 				1B91243FAA87749A51E3D083 /* SettingsScreen.swift in Sources */,
 				F8F3F33CCAC6B0DA2198E815 /* Spacing+Ref.swift in Sources */,
+				66C86ADFCEBC8970785B3C89 /* StreamCoordinator.swift in Sources */,
 				1B96B68B15AB4D73D02ADB50 /* StreamPlayer.swift in Sources */,
 				1EC3DCE4C0E2F7AD10D6E6A7 /* ThumbnailKey.swift in Sources */,
 				0D0EAE2F962F35975019FA5C /* ThumbnailService.swift in Sources */,
 				AF23AAFC25218ECA9FBBB3BE /* Typography+Ref.swift in Sources */,
 				37E17D670F2E38319AA1EC03 /* VideoSurface.swift in Sources */,
+				3EB6C9E205193EC62EE6CFA5 /* WebRTCPlayer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -493,6 +508,7 @@
 				68166CBAD8992EC582EB1682 /* KeychainStoreTests.swift in Sources */,
 				E806D4EE265A371CFBFF2945 /* MockHTTPSession.swift in Sources */,
 				60344FBEA7DFA9F7AA2AF6F6 /* SmokeTest.swift in Sources */,
+				7EE5DF50AE541D55F38AB0FA /* StreamCoordinatorTests.swift in Sources */,
 				124AAFD8BED71E30D0877D37 /* ThumbnailServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -748,9 +764,22 @@
 				minimumVersion = 4.2.2;
 			};
 		};
+		AB955365DBFA077851068DC5 /* XCRemoteSwiftPackageReference "WebRTC" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/stasel/WebRTC";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 120.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		4630543EF8B800C867AD16D5 /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB955365DBFA077851068DC5 /* XCRemoteSwiftPackageReference "WebRTC" */;
+			productName = WebRTC;
+		};
 		A7072CB63A654D1DA5C228A4 /* KeychainAccess */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A0A8EE206D24F082D068AA03 /* XCRemoteSwiftPackageReference "KeychainAccess" */;
