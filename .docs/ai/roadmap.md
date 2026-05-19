@@ -12,8 +12,9 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] User reviews the v1 design spec at `docs/superpowers/specs/2026-05-18-refrigate-design.md`
 - [x] Produce Phase 1A implementation plan
 - [x] Implement Plan 1A — server connection + cameras list
-- [ ] Smoke-test Plan 1A against a real Frigate server in the simulator
+- [x] Smoke-test Plan 1A against a real Frigate server (verified 2026-05-18: 11+ cameras load)
 - [ ] Merge `phase-1a` to `main`
+- [ ] Brainstorm and spec Phase 1B (design system + live thumbnails + HLS/WebRTC)
 
 ### Next
 - [ ] Spec & plan Phase 1B — design system, thumbnails, HLS/WebRTC live view, multi-camera grid

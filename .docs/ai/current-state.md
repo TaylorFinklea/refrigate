@@ -21,8 +21,8 @@
 ## Build Status
 
 - iOS: builds clean on Xcode 26, iOS 26.0 simulator.
-- Tests: 19/19 passing via `make test`.
-- App was not yet smoke-tested against a real Frigate instance — verify in-simulator before merging.
+- Tests: 21/21 passing via `make test`.
+- Smoke-tested 2026-05-18 against the user's real Frigate server: sign-in succeeds, full camera list (~11+ cameras across `basement01`, `deck01`, `frontdoor01`, etc.) loads with tracked-object metadata. Sign Out and re-sign-in work.
 
 ## Blockers
 
