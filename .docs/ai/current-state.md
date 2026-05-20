@@ -4,22 +4,20 @@
 
 ## Active Branch
 
-`phase-1a` (Plans 1A + 1B + 1C accumulated; ready to merge to `main` as v0.1)
+`phase-2a` (the Go notifier service — Plan 2A). `main` is at `v0.1` (Plans 1A/1B/1C merged).
 
 ## Last Session Summary
 
 **Date**: 2026-05-20
 
-- Completed Plan 1C: Events tab with a SwiftData-cached, filterable, infinite-scroll feed and an Event Detail screen with clip playback.
-- Deployment target raised to iOS 18 (SwiftData `#Unique`).
-- 49 tests passing under `make test`.
-- App builds + launches clean; four-tab nav (Cameras / Grid / Events / Settings) confirmed in the simulator.
+- v0.1 merged to `main` and tagged (M1 "Daily Driver" — connection, live view, events feed).
+- Implemented **Plan 2A — the Go notifier service** on branch `phase-2a`: a single-binary Go service that subscribes to Frigate's `frigate/reviews` MQTT topic, filters to alert-onset events, fetches + re-serves the snapshot, and sends APNs pushes. 8 packages, ~28 Go unit tests, Dockerfile builds.
 
 ## Build Status
 
-- iOS: builds clean on Xcode 26, iOS 18 deployment target, complete strict concurrency.
-- Tests: 49/49 passing via `make test`.
-- Events tab smoke-tested 2026-05-20 against the real Frigate server: feed loads day-grouped, snapshots render, filters/pagination work, Event Detail shows snapshot + metadata. Verified working by the user.
+- iOS: builds clean on Xcode 26, iOS 18 deployment target. Tests: 49/49 via `make test`.
+- Notifier (Go): `make notifier-test` + `make notifier-build` pass; `go vet` clean; `docker build` succeeds. All unit tests green.
+- Notifier **not yet deployed or exercised against real MQTT / real APNs** — that verification happens at the end of Plan 2B, where a real device token exists.
 - Event clip playback fails *in the iOS Simulator only* — see "Known Limitations".
 
 ## Known Limitations
@@ -28,12 +26,19 @@
 
 ## Blockers
 
-- None. M1 "Daily Driver" milestone met (connection + live view + events feed all working). Clip playback needs a physical-device check but is not a milestone blocker.
+- None. Plan 2A (notifier service) is code-complete. Next: Plan 2B (iOS push integration) — needs the Apple Developer portal setup (push capability, APNs `.p8` key, App Group) and brings the notifier end-to-end.
 
 ## Open Questions
 
-- Merge `phase-1a` to `main` as v0.1.
 - Verify event clip playback on a physical device.
+- Deploy the notifier container alongside Frigate (happens during Plan 2B verification).
+
+## Notifier (Plan 2A) notes
+
+- Module `refrigate-notifier` under `notifier/`. Run tests with `make notifier-test` (needs `go` on PATH — installed at `/opt/homebrew/bin/go`).
+- Pure-Go SQLite (`modernc.org/sqlite`) instead of the v1 spec's cgo `mattn/go-sqlite3` — keeps `CGO_ENABLED=0` so the Docker image is a static binary on `distroless/static`.
+- Deps: `eclipse/paho.mqtt.golang`, `sideshow/apns2`, `modernc.org/sqlite`.
+- The APNs sender and MQTT subscriber are thin wrappers (no unit tests — integration-verified in Plan 2B). All branching logic (`review`, `notify`, `store`, `snapshot`, `httpapi`, `config`, `frigate`) is unit-tested.
 
 ## idb available
 

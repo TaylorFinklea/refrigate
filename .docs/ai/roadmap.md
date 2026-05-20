@@ -11,15 +11,18 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 ### Now
 - [x] Phases 1A + 1B + 1C implemented, smoke-tested, merged to `main` and tagged `v0.1` (2026-05-20)
 - [x] M1 "Daily Driver" milestone reached
-- [ ] Verify event clip playback on a physical device (works in code; iOS Simulator can't decode 2560×1920 H.264)
-- [ ] Brainstorm + spec Phase 2 — notifier service + APNs push notifications
+- [x] Brainstorm + spec Phase 2 — notifier service + APNs push notifications
+- [x] Implement Plan 2A — Go notifier service (branch `phase-2a`)
+- [ ] Write + implement Plan 2B — iOS push integration (push entitlement, registration, Notification Service Extension, deep-link)
+- [ ] Deploy the notifier + end-to-end verify M2
 
 ### Next
+- [ ] Verify event clip playback on a physical device (works in code; iOS Simulator can't decode 2560×1920 H.264)
 - [ ] iPad landscape 4-column grid polish
 - [ ] AVAudioSession setup at app launch (for live audio routing)
 
 ### Later
-- [ ] Phase 2 spec — notifier service + APNs
+- [ ] Phase 2.1 — notification actions, per-camera filtering, critical alerts
 - [ ] Phase 3 spec — recordings timeline + scrubber
 - [ ] Phase 4 spec — two-way audio + PTZ + multi-server + per-camera display name override
 - [ ] Phase 5 spec — native config screens (motion masks, zones)
@@ -29,8 +32,8 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 ### M1: v0.1 "Daily Driver" — DONE (tagged v0.1, 2026-05-20)
 Phases 1A + 1B + 1C — connect, live view, events feed. 49 tests passing.
 
-### M2: v0.2 "Notifications"
-Notifier relay service shipping with rich APNs notifications and deep-links.
+### M2: v0.2 "Notifications" — in progress
+Notifier relay service + rich APNs notifications + deep-links. Plan 2A (Go notifier) code-complete; Plan 2B (iOS push) next.
 
 ### M3: v0.3 "Review"
 Continuous recording playback with timeline scrubber.
