@@ -1,4 +1,4 @@
-.PHONY: generate test build clean
+.PHONY: generate test build clean notifier-test notifier-build
 
 PROJECT := ios/Refrigate.xcodeproj
 SCHEME  := Refrigate
@@ -16,3 +16,9 @@ build: generate
 clean:
 	rm -rf ios/Refrigate.xcodeproj
 	rm -rf ~/Library/Developer/Xcode/DerivedData/Refrigate-*
+
+notifier-test:
+	cd notifier && go test ./...
+
+notifier-build:
+	cd notifier && go build ./...
