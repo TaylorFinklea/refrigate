@@ -9,17 +9,10 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 ## Now / Next / Later
 
 ### Now
-- [x] User reviews the v1 design spec at `docs/superpowers/specs/2026-05-18-refrigate-design.md`
-- [x] Produce Phase 1A implementation plan
-- [x] Implement Plan 1A — server connection + cameras list
-- [x] Smoke-test Plan 1A against a real Frigate server (verified 2026-05-18)
-- [x] Brainstorm and spec Phase 1B
-- [x] Implement Plan 1B — design system + live view + Grid + auto-relogin
-- [x] Smoke-test Plan 1B against a real Frigate server (verified 2026-05-19: WebRTC live working via go2rtc WebSocket signaling)
-- [x] Brainstorm and spec Phase 1C
-- [x] Implement Plan 1C — events feed + filters + SwiftData cache
-- [ ] Smoke-test Plan 1C Events tab against a real Frigate server
-- [ ] Merge `phase-1a` to `main` as v0.1 (reaches M1 "Daily Driver")
+- [x] Phases 1A + 1B + 1C implemented, smoke-tested, merged to `main` and tagged `v0.1` (2026-05-20)
+- [x] M1 "Daily Driver" milestone reached
+- [ ] Verify event clip playback on a physical device (works in code; iOS Simulator can't decode 2560×1920 H.264)
+- [ ] Brainstorm + spec Phase 2 — notifier service + APNs push notifications
 
 ### Next
 - [ ] iPad landscape 4-column grid polish
@@ -33,8 +26,8 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 
 ## Milestones
 
-### M1: v0.1 "Daily Driver" — TestFlight
-Phases 1A + 1B + 1C all implemented (49 tests passing). Milestone met pending the Events-tab smoke test and the `phase-1a` → `main` merge.
+### M1: v0.1 "Daily Driver" — DONE (tagged v0.1, 2026-05-20)
+Phases 1A + 1B + 1C — connect, live view, events feed. 49 tests passing.
 
 ### M2: v0.2 "Notifications"
 Notifier relay service shipping with rich APNs notifications and deep-links.
