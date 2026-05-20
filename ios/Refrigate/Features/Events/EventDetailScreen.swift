@@ -7,7 +7,7 @@ struct EventDetailScreen: View {
     let clipURL: URL
 
     @State private var snapshot: UIImage?
-    @State private var clipPlayer: AVPlayer?
+    @State private var clipPlayer: ClipPlayer?
 
     var body: some View {
         ScrollView {
@@ -20,17 +20,56 @@ struct EventDetailScreen: View {
         .navigationTitle(event.displayLabel)
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadSnapshot() }
+        .onDisappear { clipPlayer?.stop() }
     }
 
     @ViewBuilder
     private var media: some View {
-        ZStack {
-            if let clipPlayer {
-                VideoPlayer(player: clipPlayer)
+        if let clipPlayer {
+            clipView(clipPlayer)
+        } else {
+            snapshotView
+        }
+    }
+
+    @ViewBuilder
+    private func clipView(_ clip: ClipPlayer) -> some View {
+        switch clip.state {
+        case .loading:
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.refSurfaceElevated)
+                    .aspectRatio(16.0/9.0, contentMode: .fit)
+                VStack(spacing: Spacing.refS) {
+                    ProgressView()
+                    Text("Downloading clip…")
+                        .font(.refCaption)
+                        .foregroundStyle(Color.refForegroundMuted)
+                }
+            }
+        case .playing:
+            if let player = clip.player {
+                VideoPlayer(player: player)
                     .aspectRatio(16.0/9.0, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            } else {
-                snapshotView
+            }
+        case .failed(let reason):
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.refSurfaceElevated)
+                    .aspectRatio(16.0/9.0, contentMode: .fit)
+                VStack(spacing: Spacing.refS) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(Color.refDanger)
+                    Text("Clip failed to play")
+                        .font(.refHeadline)
+                        .foregroundStyle(Color.refForeground)
+                    Text(reason)
+                        .font(.refCaption)
+                        .foregroundStyle(Color.refForegroundMuted)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(Spacing.refL)
             }
         }
     }
@@ -50,9 +89,8 @@ struct EventDetailScreen: View {
             }
             if event.hasClip {
                 Button {
-                    let player = EventClipPlayer.make(clipURL: clipURL)
-                    clipPlayer = player
-                    player.play()
+                    // ClipPlayer downloads + auto-plays on init.
+                    clipPlayer = ClipPlayer(clipURL: clipURL)
                 } label: {
                     Label("Play Clip", systemImage: "play.circle.fill")
                         .font(.refHeadline)
