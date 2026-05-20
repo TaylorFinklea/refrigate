@@ -45,4 +45,38 @@ struct FrigateClient: Sendable {
         components.queryItems = [URLQueryItem(name: "src", value: camera)]
         return components.url ?? URL(string: "wss://\(http.baseURL.host ?? "")/live/webrtc/api/ws?src=\(camera)")!
     }
+
+    /// Fetches events from `/api/events`. Empty `cameras`/`labels` mean "all".
+    func events(
+        cameras: [String],
+        labels: [String],
+        before: Date?,
+        after: Date?,
+        limit: Int
+    ) async throws -> [FrigateEvent] {
+        var query: [String] = ["limit=\(limit)"]
+        if !cameras.isEmpty {
+            query.append("cameras=\(cameras.joined(separator: ","))")
+        }
+        if !labels.isEmpty {
+            query.append("labels=\(labels.joined(separator: ","))")
+        }
+        if let before {
+            query.append("before=\(Int(before.timeIntervalSince1970))")
+        }
+        if let after {
+            query.append("after=\(Int(after.timeIntervalSince1970))")
+        }
+        return try await http.get("/api/events?\(query.joined(separator: "&"))")
+    }
+
+    /// URL of an event's snapshot still.
+    func eventSnapshotURL(id: String) -> URL {
+        URL(string: "/api/events/\(id)/snapshot.jpg", relativeTo: http.baseURL)!
+    }
+
+    /// URL of an event's recorded clip.
+    func eventClipURL(id: String) -> URL {
+        URL(string: "/api/events/\(id)/clip.mp4", relativeTo: http.baseURL)!
+    }
 }
