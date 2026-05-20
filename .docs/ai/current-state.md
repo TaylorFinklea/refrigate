@@ -19,15 +19,25 @@
 
 - iOS: builds clean on Xcode 26, iOS 18 deployment target, complete strict concurrency.
 - Tests: 49/49 passing via `make test`.
-- Events tab not yet smoke-tested against the real Frigate server (feed load, filters, pagination, clip playback, cold-start cache).
+- Events tab smoke-tested 2026-05-20 against the real Frigate server: feed loads day-grouped, snapshots render, filters/pagination work, Event Detail shows snapshot + metadata. Verified working by the user.
+- Event clip playback fails *in the iOS Simulator only* — see "Known Limitations".
+
+## Known Limitations
+
+- **Event clip playback in the iOS Simulator.** Frigate cameras shoot 2560×1920 H.264; the iOS Simulator has no hardware video decoder and fails to play footage above ~1080p (`-11800/-12746`). The clip pipeline (download → passthrough re-mux → play) is correct and was diagnosed end-to-end: the file downloads fine, re-muxes to a standard MP4, and macOS VideoToolbox decodes it — only the Simulator's media pipeline fails. The Event Detail screen shows a simulator-specific message. **Needs verification on a physical device** (expected to work — iPhones decode 4K H.264 in hardware).
 
 ## Blockers
 
-- Manual smoke test of the Events tab. Once verified, the M1 "Daily Driver" milestone is met.
+- None. M1 "Daily Driver" milestone met (connection + live view + events feed all working). Clip playback needs a physical-device check but is not a milestone blocker.
 
 ## Open Questions
 
-- Merge `phase-1a` to `main` as v0.1 once the Events tab is smoke-verified.
+- Merge `phase-1a` to `main` as v0.1.
+- Verify event clip playback on a physical device.
+
+## idb available
+
+`idb` (Facebook iOS Debug Bridge) is installed and working — reinstalled under Python 3.13 via `pipx reinstall fb-idb --python /opt/homebrew/bin/python3.13` (the default Python 3.14 broke its asyncio usage). Usable for driving the simulator: `idb ui tap`, `idb screenshot`, `idb ui describe-all`, `idb file pull --application <bundle-id>/<path>`.
 
 ## Plan 1C Deviations
 
