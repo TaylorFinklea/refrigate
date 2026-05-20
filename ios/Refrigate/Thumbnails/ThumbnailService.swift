@@ -30,6 +30,21 @@ actor ThumbnailService {
         try await fetch(key, force: true)
     }
 
+    /// One-shot fetch + decode of an arbitrary image URL (event snapshots).
+    /// Not cached by the camera-keyed cache — events are immutable so the
+    /// SwiftUI view's own @State holds the decoded image for its lifetime.
+    func imageAtURL(_ url: URL) async throws -> UIImage {
+        let request = URLRequest(url: url, timeoutInterval: 10)
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw FrigateError.http(status: (response as? HTTPURLResponse)?.statusCode ?? -1, body: nil)
+        }
+        guard let image = UIImage(data: data) else {
+            throw FrigateError.decoding("not an image")
+        }
+        return image
+    }
+
     private func fetch(_ key: ThumbnailKey, force: Bool = false) async throws -> UIImage {
         if !force, let existing = inFlight[key] {
             return try await existing.value

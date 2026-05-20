@@ -1,7 +1,10 @@
 import SwiftUI
+import SwiftData
 
 @MainActor
 struct RootView: View {
+    let modelContainer: ModelContainer
+
     @State private var profileStore = ServerProfileStore()
     private let keychain = KeychainStore()
     private let session: HTTPSession = URLSession.shared
@@ -28,6 +31,7 @@ struct RootView: View {
         let client = FrigateClient(http: http)
         let interceptor = makeInterceptor(http: http, profile: profile)
         let thumbnails = ThumbnailService(session: session, baseURL: profile.serverURL)
+        let syncService = EventSyncService(modelContainer: modelContainer)
 
         TabView {
             NavigationStack {
@@ -41,13 +45,19 @@ struct RootView: View {
             .tabItem { Label("Cameras", systemImage: "list.bullet") }
 
             NavigationStack {
-                ConnectedGrid(
-                    interceptor: interceptor,
-                    client: client,
-                    thumbnails: thumbnails
-                )
+                ConnectedGrid(interceptor: interceptor, client: client, thumbnails: thumbnails)
             }
             .tabItem { Label("Grid", systemImage: "square.grid.2x2") }
+
+            NavigationStack {
+                ConnectedEvents(
+                    client: client,
+                    interceptor: interceptor,
+                    thumbnails: thumbnails,
+                    syncService: syncService
+                )
+            }
+            .tabItem { Label("Events", systemImage: "sparkles") }
 
             NavigationStack {
                 SettingsScreen(profile: profile, onSignOut: signOut)
@@ -133,5 +143,55 @@ private struct ConnectedGrid: View {
         let hls = HLSPlayer(url: client.hlsURL(camera: camera.name))
         let coordinator = StreamCoordinator(webrtc: webrtc, hls: hls, fallbackAfter: .seconds(6))
         return CameraDetailViewModel(camera: camera, coordinator: coordinator)
+    }
+}
+
+private struct ConnectedEvents: View {
+    let client: FrigateClient
+    let interceptor: ReloginInterceptor
+    let thumbnails: ThumbnailService
+    let syncService: EventSyncService
+
+    @State private var filter = EventFilter()
+    @State private var selected: CachedEvent?
+
+    var body: some View {
+        EventsListScreen(
+            filter: filter,
+            thumbnails: thumbnails,
+            snapshotURL: { client.eventSnapshotURL(id: $0.id) },
+            onRefresh: { await refresh() },
+            onLoadMore: { await loadMore() },
+            onSelect: { selected = $0 }
+        )
+        .navigationDestination(item: $selected) { event in
+            EventDetailScreen(
+                event: event,
+                snapshotURL: client.eventSnapshotURL(id: event.id),
+                clipURL: client.eventClipURL(id: event.id)
+            )
+        }
+    }
+
+    private func refresh() async {
+        do {
+            let events = try await interceptor.execute { c in
+                try await c.events(
+                    cameras: Array(filter.cameras),
+                    labels: Array(filter.labels),
+                    before: nil,
+                    after: filter.range == .all ? nil : filter.range.cutoff(),
+                    limit: 50
+                )
+            }
+            try await syncService.ingest(events)
+            try await syncService.prune()
+        } catch {
+            // Refresh failure leaves the cached feed visible; nothing to surface.
+        }
+    }
+
+    private func loadMore() async {
+        // Real pagination is wired in Task 10 once the oldest-event cursor lands.
     }
 }
