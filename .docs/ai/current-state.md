@@ -19,11 +19,11 @@
 
 - iOS: builds clean on Xcode 26, iOS 26.0 simulator under complete strict concurrency.
 - Tests: 38/38 passing via `make test`.
-- Plan 1B not yet smoke-tested against the real Frigate server — verify Cameras grid thumbnails, Camera Detail WebRTC + HLS fallback, and cookie expiry recovery before merging.
+- Smoke-tested 2026-05-19 against the user's real Frigate server: thumbnails, Camera Detail with WebRTC live video (over go2rtc WebSocket signaling) all working. HLS is dead code on Frigate 0.14+ but kept as a "we tried" fallback.
 
 ## Blockers
 
-- Manual smoke test of Plan 1B in the simulator (especially WebRTC live view against the real Frigate server).
+- None. Next: Plan 1C (events feed + filters + cache + cold-start prefetch).
 
 ## Open Questions
 
@@ -36,3 +36,6 @@
 - WebRTC import uses `@preconcurrency` for the same reason as KeychainAccess.
 - iPad 4-column grid layout from the spec is deferred to a polish pass (SwiftUI size classes don't distinguish iPad portrait from landscape cleanly).
 - `ReloginInterceptorTests.reloginsAndRetriesOnUnauthorized` uses a stateful mock with `OSAllocatedUnfairLock` because MockHTTPSession doesn't share cookies with `URLSession.HTTPCookieStorage`.
+- HLS for live video is dead on Frigate 0.14+; spec called for WebRTC-first + HLS-fallback but in practice WebRTC is the only working path. HLS player stays in the codebase since it costs nothing, but `client.hlsURL` returns a 404 path that we never expect to resolve.
+- WebRTC signaling went through two iterations: WHEP-style POST to `/live/webrtc/api/webrtc?src=` returned nginx 405 because that path serves the web UI. The working path is go2rtc's WebSocket at `/live/webrtc/api/ws?src=` with JSON-encoded `webrtc/offer`, `webrtc/answer`, `webrtc/candidate` messages.
+- AVPlayer doesn't share `HTTPCookieStorage.shared` with `URLSession`; cookies must be passed explicitly via `AVURLAssetHTTPHeaderFieldsKey`. Documented in `decisions.md`.

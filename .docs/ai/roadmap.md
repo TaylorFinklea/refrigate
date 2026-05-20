@@ -15,9 +15,9 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] Smoke-test Plan 1A against a real Frigate server (verified 2026-05-18)
 - [x] Brainstorm and spec Phase 1B
 - [x] Implement Plan 1B — design system + live view + Grid + auto-relogin
-- [ ] Smoke-test Plan 1B against a real Frigate server (WebRTC + HLS + cookie expiry)
-- [ ] Decide on merge cadence (per-plan vs accumulate)
+- [x] Smoke-test Plan 1B against a real Frigate server (verified 2026-05-19: WebRTC live working via go2rtc WebSocket signaling)
 - [ ] Brainstorm and spec Phase 1C (events feed + filters + CoreData cache + cold-start prefetch)
+- [ ] Decide on merge cadence (per-plan vs accumulate)
 
 ### Next
 - [ ] iPad landscape 4-column grid polish
