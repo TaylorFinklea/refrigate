@@ -64,10 +64,17 @@ struct EventDetailScreen: View {
                     Text("Clip failed to play")
                         .font(.refHeadline)
                         .foregroundStyle(Color.refForeground)
+                    #if targetEnvironment(simulator)
+                    Text("The iOS Simulator can't decode high-resolution camera footage. This clip should play on a physical device.")
+                        .font(.refCaption)
+                        .foregroundStyle(Color.refForegroundMuted)
+                        .multilineTextAlignment(.center)
+                    #else
                     Text(reason)
                         .font(.refCaption)
                         .foregroundStyle(Color.refForegroundMuted)
                         .multilineTextAlignment(.center)
+                    #endif
                 }
                 .padding(Spacing.refL)
             }
