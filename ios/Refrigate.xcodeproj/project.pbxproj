@@ -59,9 +59,11 @@
 		D55F60C6FF74643541A572F0 /* ConnectionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7739055E597C356543C6C1B /* ConnectionViewModel.swift */; };
 		DA69985B06C464B3BFD24E69 /* EventSyncServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1178331F4B41ED1395C7D /* EventSyncServiceTests.swift */; };
 		DD1BCA0C87A5CCA2D795B87F /* FrigateEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B46342785A9BBC0C2D0DA0D8 /* FrigateEvent.swift */; };
+		DDB57D4A180D421014B9B602 /* EventFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DAFE8BAC3DCB13023EC7D4D /* EventFilterTests.swift */; };
 		E4E84A728F8F91F00062DA3E /* FrigateAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F7DAC4A36AA3FC6D2A8FDA /* FrigateAuth.swift */; };
 		E6178FA3402949F085BEC2D2 /* RefrigateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C51C73579ACE14AB904BB3 /* RefrigateApp.swift */; };
 		E806D4EE265A371CFBFF2945 /* MockHTTPSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5061BF618FE932B14AE55AA /* MockHTTPSession.swift */; };
+		EAE569C2C40C34CEEE052067 /* EventFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D47A6AB433CC4ECE25525AE7 /* EventFilter.swift */; };
 		EAF7152E88DE8F3AAD8D8FB0 /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C3645C32B8BB5A64F58D48 /* Camera.swift */; };
 		F1758F84A4956E2B84A41231 /* RefThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5EF059B0AC8B24DA7E7747 /* RefThumbnail.swift */; };
 		F8A3DA44D77F9B8FADC426C3 /* FrigateError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEA6794170FF93451F91578 /* FrigateError.swift */; };
@@ -101,6 +103,7 @@
 		14E1178331F4B41ED1395C7D /* EventSyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventSyncServiceTests.swift; sourceTree = "<group>"; };
 		2036890FB7D6B8203930165E /* HLSPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HLSPlayer.swift; sourceTree = "<group>"; };
 		2CEA6794170FF93451F91578 /* FrigateError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateError.swift; sourceTree = "<group>"; };
+		2DAFE8BAC3DCB13023EC7D4D /* EventFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFilterTests.swift; sourceTree = "<group>"; };
 		3D9E4A1552BBCA69A5F97F64 /* ConnectionViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionViewModelTests.swift; sourceTree = "<group>"; };
 		4A6D9FE4D146B45D91456182 /* ThumbnailKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailKey.swift; sourceTree = "<group>"; };
 		4A92E3E97B733A37DAE7B6C0 /* ServerProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerProfile.swift; sourceTree = "<group>"; };
@@ -144,6 +147,7 @@
 		C2215AC01BB76FE9FBF9C587 /* RefStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefStateView.swift; sourceTree = "<group>"; };
 		C5061BF618FE932B14AE55AA /* MockHTTPSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockHTTPSession.swift; sourceTree = "<group>"; };
 		C6D1800132C241A944A8D4F7 /* CameraDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraDetailScreen.swift; sourceTree = "<group>"; };
+		D47A6AB433CC4ECE25525AE7 /* EventFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFilter.swift; sourceTree = "<group>"; };
 		D4D8593949ECE392C10705B9 /* EventSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventSyncService.swift; sourceTree = "<group>"; };
 		D7E2F68411F3ACB0B2EBA11D /* StreamPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamPlayer.swift; sourceTree = "<group>"; };
 		DE40592FE68AA2D03A515C9D /* CamerasListScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamerasListScreen.swift; sourceTree = "<group>"; };
@@ -278,10 +282,19 @@
 				41F77C2EB3938823DBAB8FCB /* CameraDetail */,
 				2311BA222CFB70FBADA2DA42 /* Cameras */,
 				C5C0EADF7E12006A0C45CB9D /* Connection */,
+				804C31CC68577462358FFDCA /* Events */,
 				55B5A75B4944465A197F441B /* Grid */,
 				3FF1180B2C2E88BEC5F3A54C /* Settings */,
 			);
 			path = Features;
+			sourceTree = "<group>";
+		};
+		804C31CC68577462358FFDCA /* Events */ = {
+			isa = PBXGroup;
+			children = (
+				D47A6AB433CC4ECE25525AE7 /* EventFilter.swift */,
+			);
+			path = Events;
 			sourceTree = "<group>";
 		};
 		9DEA8C64D20FFACCD0DCDD27 /* App */ = {
@@ -316,6 +329,7 @@
 			children = (
 				616D1AC0EAE5D77E1AE9FF37 /* CameraDisplayNameTests.swift */,
 				3D9E4A1552BBCA69A5F97F64 /* ConnectionViewModelTests.swift */,
+				2DAFE8BAC3DCB13023EC7D4D /* EventFilterTests.swift */,
 				14E1178331F4B41ED1395C7D /* EventSyncServiceTests.swift */,
 				015330A82F7103C6966D5FB1 /* FrigateAuthTests.swift */,
 				97D0BC652163AE72E7A3D2FB /* FrigateClientEventsTests.swift */,
@@ -504,6 +518,7 @@
 				162181C9E3FD08F2846AAD1A /* Color+Ref.swift in Sources */,
 				1F8FD224617143F957ADDAC0 /* ConnectionScreen.swift in Sources */,
 				D55F60C6FF74643541A572F0 /* ConnectionViewModel.swift in Sources */,
+				EAE569C2C40C34CEEE052067 /* EventFilter.swift in Sources */,
 				227F357EB5393A8617554C49 /* EventStore.swift in Sources */,
 				C4B9D26C8649A70FEEF52610 /* EventSyncService.swift in Sources */,
 				E4E84A728F8F91F00062DA3E /* FrigateAuth.swift in Sources */,
@@ -545,6 +560,7 @@
 			files = (
 				4D38BAB0D57F76A7FF0C3587 /* CameraDisplayNameTests.swift in Sources */,
 				047A009969DE2FACD015970E /* ConnectionViewModelTests.swift in Sources */,
+				DDB57D4A180D421014B9B602 /* EventFilterTests.swift in Sources */,
 				DA69985B06C464B3BFD24E69 /* EventSyncServiceTests.swift in Sources */,
 				0A763F5ACFFF5AC1B51914B6 /* FrigateAuthTests.swift in Sources */,
 				CCAFE6274B141FD3C5A7C657 /* FrigateClientEventsTests.swift in Sources */,
