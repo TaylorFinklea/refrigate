@@ -31,8 +31,18 @@ struct FrigateClient: Sendable {
         URL(string: "/api/\(camera)/master.m3u8", relativeTo: http.baseURL)!
     }
 
-    /// URL of the go2rtc WebRTC offer/answer endpoint for a camera.
+    /// WebSocket URL for go2rtc's WebRTC signaling for a camera. Frigate proxies
+    /// go2rtc's WebSocket signaling endpoint at `/live/webrtc/api/ws`. The scheme
+    /// flips http→ws and https→wss automatically.
     func webrtcURL(camera: String) -> URL {
-        URL(string: "/live/webrtc/api/webrtc?src=\(camera)", relativeTo: http.baseURL)!
+        var components = URLComponents(url: http.baseURL, resolvingAgainstBaseURL: false) ?? URLComponents()
+        switch components.scheme?.lowercased() {
+        case "https": components.scheme = "wss"
+        case "http": components.scheme = "ws"
+        default: break
+        }
+        components.path = "/live/webrtc/api/ws"
+        components.queryItems = [URLQueryItem(name: "src", value: camera)]
+        return components.url ?? URL(string: "wss://\(http.baseURL.host ?? "")/live/webrtc/api/ws?src=\(camera)")!
     }
 }

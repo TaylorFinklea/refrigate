@@ -1,33 +1,45 @@
 import Foundation
+import OSLog
 import UIKit
 @preconcurrency import WebRTC
 
+private let log = Logger(subsystem: "app.refrigate", category: "WebRTC")
+
 @MainActor
 final class WebRTCPlayer: NSObject, StreamPlayer {
-    let offerURL: URL
-    let session: HTTPSession
+    /// WebSocket URL for go2rtc signaling, e.g. wss://host/live/webrtc/api/ws?src=camera
+    let signalingURL: URL
     let view: UIView
 
     private let factory: RTCPeerConnectionFactory
     private var peerConnection: RTCPeerConnection?
     private let videoView: RTCMTLVideoView
     private var remoteVideoTrack: RTCVideoTrack?
+
+    private let urlSession: URLSession
+    private var socket: URLSessionWebSocketTask?
+    private var receiveLoopTask: Task<Void, Never>?
+    private var pcDelegate: PeerConnectionDelegate?
+
     private let stateContinuation: AsyncStream<StreamState>.Continuation
     let states: AsyncStream<StreamState>
 
-    init(offerURL: URL, session: HTTPSession) {
-        self.offerURL = offerURL
-        self.session = session
+    init(signalingURL: URL) {
+        self.signalingURL = signalingURL
 
         RTCInitializeSSL()
-        let videoEncoder = RTCDefaultVideoEncoderFactory()
-        let videoDecoder = RTCDefaultVideoDecoderFactory()
-        self.factory = RTCPeerConnectionFactory(encoderFactory: videoEncoder, decoderFactory: videoDecoder)
+        let encoder = RTCDefaultVideoEncoderFactory()
+        let decoder = RTCDefaultVideoDecoderFactory()
+        self.factory = RTCPeerConnectionFactory(encoderFactory: encoder, decoderFactory: decoder)
 
         let mtl = RTCMTLVideoView()
         mtl.videoContentMode = .scaleAspectFit
         self.videoView = mtl
         self.view = mtl
+
+        // Use URLSession.shared so the frigate_token cookie is automatically attached
+        // to the WebSocket upgrade request.
+        self.urlSession = URLSession.shared
 
         var continuation: AsyncStream<StreamState>.Continuation!
         self.states = AsyncStream { continuation = $0 }
@@ -41,20 +53,22 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
 
     func start() {
         stateContinuation.yield(.connecting)
+        log.info("WebRTC.start url=\(self.signalingURL.absoluteString, privacy: .public)")
         Task { [weak self] in
             do {
                 try await self?.connect()
+                log.info("WebRTC.connect succeeded")
             } catch {
-                self?.stateContinuation.yield(.failed(reason: "WebRTC: \(describe(error))"))
+                let reason = describe(error)
+                log.error("WebRTC.connect failed: \(reason, privacy: .public)")
+                self?.stateContinuation.yield(.failed(reason: "WebRTC: \(reason)"))
+                self?.teardown()
             }
         }
     }
 
     func stop() {
-        peerConnection?.close()
-        peerConnection = nil
-        remoteVideoTrack?.remove(videoView)
-        remoteVideoTrack = nil
+        teardown()
         stateContinuation.yield(.idle)
     }
 
@@ -65,15 +79,42 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         }
     }
 
+    // MARK: - Connection flow
+
     private func connect() async throws {
+        let connection = try makePeerConnection()
+        self.peerConnection = connection
+
+        // Open WebSocket with cookie auth (URLSession.shared shares HTTPCookieStorage).
+        let socket = urlSession.webSocketTask(with: signalingURL)
+        socket.resume()
+        self.socket = socket
+
+        // Start the receive loop before sending the offer so we don't miss the answer
+        // or candidate messages that arrive immediately.
+        startReceiveLoop()
+
+        // Build and send the offer.
+        let offer = try await createOffer(for: connection)
+        try await setLocalDescription(offer, on: connection)
+        try await send(message: SignalMessage(type: "webrtc/offer", value: offer.sdp))
+        log.info("WebRTC sent offer (\(offer.sdp.count) bytes)")
+    }
+
+    private func makePeerConnection() throws -> RTCPeerConnection {
         let config = RTCConfiguration()
         config.iceServers = [RTCIceServer(urlStrings: ["stun:stun.l.google.com:19302"])]
         config.sdpSemantics = .unifiedPlan
+        config.iceTransportPolicy = .all
 
         let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
-        guard let connection = factory.peerConnection(with: config, constraints: constraints, delegate: nil) else {
+
+        let delegate = PeerConnectionDelegate()
+        guard let connection = factory.peerConnection(with: config, constraints: constraints, delegate: delegate) else {
             throw WebRTCError.factoryReturnedNil
         }
+        self.pcDelegate = delegate
+        delegate.player = self
 
         let videoInit = RTCRtpTransceiverInit()
         videoInit.direction = .recvOnly
@@ -83,98 +124,208 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         audioInit.direction = .recvOnly
         connection.addTransceiver(of: .audio, init: audioInit)
 
-        let offerConstraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
-        let offer = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<RTCSessionDescription, Error>) in
-            connection.offer(for: offerConstraints) { sdp, error in
+        return connection
+    }
+
+    private func createOffer(for connection: RTCPeerConnection) async throws -> RTCSessionDescription {
+        let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
+        return try await withCheckedThrowingContinuation { cont in
+            connection.offer(for: constraints) { sdp, error in
                 if let error { cont.resume(throwing: error); return }
-                if let sdp { cont.resume(returning: sdp); return }
-                cont.resume(throwing: WebRTCError.offerCreationReturnedNoSDP)
+                guard let sdp else { cont.resume(throwing: WebRTCError.offerCreationReturnedNoSDP); return }
+                cont.resume(returning: sdp)
             }
         }
+    }
 
+    private func setLocalDescription(_ sdp: RTCSessionDescription, on connection: RTCPeerConnection) async throws {
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            connection.setLocalDescription(offer) { error in
+            connection.setLocalDescription(sdp) { error in
                 if let error { cont.resume(throwing: error) } else { cont.resume(returning: ()) }
             }
         }
+    }
 
-        var request = URLRequest(url: offerURL, timeoutInterval: 10)
-        request.httpMethod = "POST"
-        request.setValue("application/sdp", forHTTPHeaderField: "Content-Type")
-        request.setValue("application/sdp", forHTTPHeaderField: "Accept")
-        // URLSession.shared shares HTTPCookieStorage so the frigate_token cookie
-        // is included automatically. We also belt-and-suspender the header in
-        // case the session was constructed without shared storage.
-        if let cookies = HTTPCookieStorage.shared.cookies(for: offerURL), !cookies.isEmpty {
-            let header = cookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
-            request.setValue(header, forHTTPHeaderField: "Cookie")
+    private func setRemoteDescription(_ sdp: RTCSessionDescription, on connection: RTCPeerConnection) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            connection.setRemoteDescription(sdp) { error in
+                if let error { cont.resume(throwing: error) } else { cont.resume(returning: ()) }
+            }
         }
-        request.httpBody = offer.sdp.data(using: .utf8)
+    }
 
-        let (data, response): (Data, URLResponse)
+    // MARK: - WebSocket I/O
+
+    private func startReceiveLoop() {
+        receiveLoopTask?.cancel()
+        receiveLoopTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, let socket = self.socket else { return }
+                do {
+                    let message = try await socket.receive()
+                    try await self.handle(message: message)
+                } catch {
+                    let reason = describe(error)
+                    log.error("WebSocket receive failed: \(reason, privacy: .public)")
+                    self.stateContinuation.yield(.failed(reason: "WebRTC: signaling channel closed: \(reason)"))
+                    return
+                }
+            }
+        }
+    }
+
+    private func handle(message: URLSessionWebSocketTask.Message) async throws {
+        let data: Data
+        switch message {
+        case .data(let d): data = d
+        case .string(let s): data = Data(s.utf8)
+        @unknown default: return
+        }
+        let decoded: SignalMessage
         do {
-            (data, response) = try await session.data(for: request)
-        } catch let error as URLError {
-            throw WebRTCError.offerPostFailed(urlError: error)
+            decoded = try JSONDecoder().decode(SignalMessage.self, from: data)
+        } catch {
+            log.warning("WebRTC received non-JSON message; ignoring (\(data.count) bytes)")
+            return
         }
+        log.info("WebRTC <- \(decoded.type, privacy: .public)")
+        switch decoded.type {
+        case "webrtc/offer":
+            // Server-initiated offer — go2rtc usually answers, not offers, but handle just in case.
+            guard let pc = peerConnection else { return }
+            let offer = RTCSessionDescription(type: .offer, sdp: decoded.value)
+            try await setRemoteDescription(offer, on: pc)
+            let answer = try await createAnswer(for: pc)
+            try await setLocalDescription(answer, on: pc)
+            try await send(message: SignalMessage(type: "webrtc/answer", value: answer.sdp))
+        case "webrtc/answer":
+            guard let pc = peerConnection else { return }
+            let answer = RTCSessionDescription(type: .answer, sdp: decoded.value)
+            try await setRemoteDescription(answer, on: pc)
+        case "webrtc/candidate":
+            guard !decoded.value.isEmpty else { return }
+            let candidate = RTCIceCandidate(sdp: decoded.value, sdpMLineIndex: 0, sdpMid: nil)
+            try await addRemoteCandidate(candidate)
+        default:
+            log.debug("WebRTC ignored message type: \(decoded.type, privacy: .public)")
+        }
+    }
 
-        guard let http = response as? HTTPURLResponse else {
-            throw WebRTCError.nonHTTPResponse
+    private func createAnswer(for connection: RTCPeerConnection) async throws -> RTCSessionDescription {
+        let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
+        return try await withCheckedThrowingContinuation { cont in
+            connection.answer(for: constraints) { sdp, error in
+                if let error { cont.resume(throwing: error); return }
+                guard let sdp else { cont.resume(throwing: WebRTCError.offerCreationReturnedNoSDP); return }
+                cont.resume(returning: sdp)
+            }
         }
-        guard (200..<300).contains(http.statusCode) else {
-            let bodyExcerpt = String(data: data, encoding: .utf8).map { String($0.prefix(200)) }
-            throw WebRTCError.offerPostStatus(code: http.statusCode, body: bodyExcerpt)
-        }
-        guard let answerSDP = String(data: data, encoding: .utf8) else {
-            throw WebRTCError.answerNotUTF8
-        }
+    }
 
-        let answer = RTCSessionDescription(type: .answer, sdp: answerSDP)
+    private func addRemoteCandidate(_ candidate: RTCIceCandidate) async throws {
+        guard let pc = peerConnection else { return }
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            connection.setRemoteDescription(answer) { error in
+            pc.add(candidate) { error in
                 if let error { cont.resume(throwing: error) } else { cont.resume(returning: ()) }
             }
         }
+    }
 
-        self.peerConnection = connection
-
-        for transceiver in connection.transceivers where transceiver.mediaType == .video {
-            if let videoTrack = transceiver.receiver.track as? RTCVideoTrack {
-                videoTrack.add(videoView)
-                self.remoteVideoTrack = videoTrack
-                stateContinuation.yield(.playing)
-                return
+    fileprivate func sendLocalCandidate(_ candidate: RTCIceCandidate) {
+        Task { [weak self] in
+            do {
+                try await self?.send(message: SignalMessage(type: "webrtc/candidate", value: candidate.sdp))
+            } catch {
+                log.warning("WebRTC failed to send candidate: \(describe(error), privacy: .public)")
             }
         }
+    }
 
-        stateContinuation.yield(.failed(reason: "WebRTC: answer contained no video track"))
+    fileprivate func attachVideoTrack(_ track: RTCVideoTrack) {
+        if remoteVideoTrack === track { return }
+        remoteVideoTrack?.remove(videoView)
+        remoteVideoTrack = track
+        track.add(videoView)
+        stateContinuation.yield(.playing)
+        log.info("WebRTC video track attached")
+    }
+
+    private func send(message: SignalMessage) async throws {
+        guard let socket else { throw WebRTCError.webSocketNotOpen }
+        let data = try JSONEncoder().encode(message)
+        guard let json = String(data: data, encoding: .utf8) else {
+            throw WebRTCError.signalEncodingFailed
+        }
+        try await socket.send(.string(json))
+        log.info("WebRTC -> \(message.type, privacy: .public)")
+    }
+
+    private func teardown() {
+        receiveLoopTask?.cancel()
+        receiveLoopTask = nil
+        socket?.cancel(with: .goingAway, reason: nil)
+        socket = nil
+        remoteVideoTrack?.remove(videoView)
+        remoteVideoTrack = nil
+        peerConnection?.close()
+        peerConnection = nil
+        pcDelegate?.player = nil
+        pcDelegate = nil
     }
 }
+
+// MARK: - Signaling message
+
+private struct SignalMessage: Codable {
+    let type: String
+    let value: String
+}
+
+// MARK: - Peer connection delegate
+
+private final class PeerConnectionDelegate: NSObject, RTCPeerConnectionDelegate {
+    weak var player: WebRTCPlayer?
+
+    func peerConnection(_ pc: RTCPeerConnection, didGenerate candidate: RTCIceCandidate) {
+        Task { @MainActor [weak player] in
+            player?.sendLocalCandidate(candidate)
+        }
+    }
+
+    func peerConnection(_ pc: RTCPeerConnection, didAdd rtpReceiver: RTCRtpReceiver, streams: [RTCMediaStream]) {
+        guard let track = rtpReceiver.track as? RTCVideoTrack else { return }
+        Task { @MainActor [weak player] in
+            player?.attachVideoTrack(track)
+        }
+    }
+
+    // The rest of RTCPeerConnectionDelegate is required but unused here.
+    func peerConnection(_ pc: RTCPeerConnection, didChange stateChanged: RTCSignalingState) {}
+    func peerConnection(_ pc: RTCPeerConnection, didAdd stream: RTCMediaStream) {}
+    func peerConnection(_ pc: RTCPeerConnection, didRemove stream: RTCMediaStream) {}
+    func peerConnectionShouldNegotiate(_ pc: RTCPeerConnection) {}
+    func peerConnection(_ pc: RTCPeerConnection, didChange newState: RTCIceConnectionState) {}
+    func peerConnection(_ pc: RTCPeerConnection, didChange newState: RTCIceGatheringState) {}
+    func peerConnection(_ pc: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
+    func peerConnection(_ pc: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {}
+}
+
+// MARK: - Errors
 
 private enum WebRTCError: Error {
     case factoryReturnedNil
     case offerCreationReturnedNoSDP
-    case offerPostFailed(urlError: URLError)
-    case nonHTTPResponse
-    case offerPostStatus(code: Int, body: String?)
-    case answerNotUTF8
+    case webSocketNotOpen
+    case signalEncodingFailed
 }
 
 private func describe(_ error: Error) -> String {
     if let webrtc = error as? WebRTCError {
         switch webrtc {
-        case .factoryReturnedNil:
-            return "peer-connection factory returned nil"
-        case .offerCreationReturnedNoSDP:
-            return "createOffer returned no SDP"
-        case .offerPostFailed(let urlError):
-            return "offer POST transport failed: \(urlError.localizedDescription) [code \(urlError.code.rawValue)]"
-        case .nonHTTPResponse:
-            return "offer POST returned non-HTTP response"
-        case .offerPostStatus(let code, let body):
-            return "offer POST returned HTTP \(code)\(body.map { ": \($0)" } ?? "")"
-        case .answerNotUTF8:
-            return "answer SDP was not UTF-8"
+        case .factoryReturnedNil: return "peer-connection factory returned nil"
+        case .offerCreationReturnedNoSDP: return "SDP creation returned nil"
+        case .webSocketNotOpen: return "WebSocket isn't open"
+        case .signalEncodingFailed: return "signaling JSON encoding failed"
         }
     }
     let ns = error as NSError

@@ -103,9 +103,9 @@ private struct ConnectedCamerasList: View {
 
     @MainActor
     private func detailViewModel(for camera: Camera) -> CameraDetailViewModel {
-        let webrtc = WebRTCPlayer(offerURL: client.webrtcURL(camera: camera.name), session: URLSession.shared)
+        let webrtc = WebRTCPlayer(signalingURL: client.webrtcURL(camera: camera.name))
         let hls = HLSPlayer(url: client.hlsURL(camera: camera.name))
-        let coordinator = StreamCoordinator(webrtc: webrtc, hls: hls, fallbackAfter: .seconds(4))
+        let coordinator = StreamCoordinator(webrtc: webrtc, hls: hls, fallbackAfter: .seconds(6))
         return CameraDetailViewModel(camera: camera, coordinator: coordinator)
     }
 }
@@ -129,9 +129,9 @@ private struct ConnectedGrid: View {
 
     @MainActor
     private func detailViewModel(for camera: Camera) -> CameraDetailViewModel {
-        let webrtc = WebRTCPlayer(offerURL: client.webrtcURL(camera: camera.name), session: URLSession.shared)
+        let webrtc = WebRTCPlayer(signalingURL: client.webrtcURL(camera: camera.name))
         let hls = HLSPlayer(url: client.hlsURL(camera: camera.name))
-        let coordinator = StreamCoordinator(webrtc: webrtc, hls: hls, fallbackAfter: .seconds(4))
+        let coordinator = StreamCoordinator(webrtc: webrtc, hls: hls, fallbackAfter: .seconds(6))
         return CameraDetailViewModel(camera: camera, coordinator: coordinator)
     }
 }
