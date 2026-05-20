@@ -16,8 +16,10 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] Brainstorm and spec Phase 1B
 - [x] Implement Plan 1B — design system + live view + Grid + auto-relogin
 - [x] Smoke-test Plan 1B against a real Frigate server (verified 2026-05-19: WebRTC live working via go2rtc WebSocket signaling)
-- [ ] Brainstorm and spec Phase 1C (events feed + filters + CoreData cache + cold-start prefetch)
-- [ ] Decide on merge cadence (per-plan vs accumulate)
+- [x] Brainstorm and spec Phase 1C
+- [x] Implement Plan 1C — events feed + filters + SwiftData cache
+- [ ] Smoke-test Plan 1C Events tab against a real Frigate server
+- [ ] Merge `phase-1a` to `main` as v0.1 (reaches M1 "Daily Driver")
 
 ### Next
 - [ ] iPad landscape 4-column grid polish
@@ -32,7 +34,7 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 ## Milestones
 
 ### M1: v0.1 "Daily Driver" — TestFlight
-Phase 1A + 1B done; Plan 1C remains. Once 1C ships, the milestone is met.
+Phases 1A + 1B + 1C all implemented (49 tests passing). Milestone met pending the Events-tab smoke test and the `phase-1a` → `main` merge.
 
 ### M2: v0.2 "Notifications"
 Notifier relay service shipping with rich APNs notifications and deep-links.

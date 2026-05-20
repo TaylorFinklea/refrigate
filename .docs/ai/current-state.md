@@ -4,38 +4,33 @@
 
 ## Active Branch
 
-`phase-1a` (Plans 1A + 1B accumulated; merge to `main` deferred until Plan 1C ships)
+`phase-1a` (Plans 1A + 1B + 1C accumulated; ready to merge to `main` as v0.1)
 
 ## Last Session Summary
 
-**Date**: 2026-05-19
+**Date**: 2026-05-20
 
-- Completed Plan 1B: design system tokens + primitives, camera name prettification, ThumbnailService + RefThumbnail polling, Grid tab with adaptive columns, Camera Detail with HLS + WebRTC + StreamCoordinator fallback, ReloginInterceptor wired through the connected app.
-- Added `stasel/WebRTC` SwiftPM dependency (~85MB Chromium WebRTC M120 XCFramework).
-- 38 tests passing under `make test` (up from 21 after Plan 1A).
-- WebRTC + `@preconcurrency import` pattern: KeychainAccess and WebRTC both predate Swift 6 Sendable annotations.
+- Completed Plan 1C: Events tab with a SwiftData-cached, filterable, infinite-scroll feed and an Event Detail screen with clip playback.
+- Deployment target raised to iOS 18 (SwiftData `#Unique`).
+- 49 tests passing under `make test`.
+- App builds + launches clean; four-tab nav (Cameras / Grid / Events / Settings) confirmed in the simulator.
 
 ## Build Status
 
-- iOS: builds clean on Xcode 26, iOS 26.0 simulator under complete strict concurrency.
-- Tests: 38/38 passing via `make test`.
-- Smoke-tested 2026-05-19 against the user's real Frigate server: thumbnails, Camera Detail with WebRTC live video (over go2rtc WebSocket signaling) all working. HLS is dead code on Frigate 0.14+ but kept as a "we tried" fallback.
+- iOS: builds clean on Xcode 26, iOS 18 deployment target, complete strict concurrency.
+- Tests: 49/49 passing via `make test`.
+- Events tab not yet smoke-tested against the real Frigate server (feed load, filters, pagination, clip playback, cold-start cache).
 
 ## Blockers
 
-- None. Next: Plan 1C (events feed + filters + cache + cold-start prefetch).
+- Manual smoke test of the Events tab. Once verified, the M1 "Daily Driver" milestone is met.
 
 ## Open Questions
 
-- Should we merge `phase-1a` to `main` now that 1B is solid, or wait for 1C? (Roadmap currently defers until all of 1B → 1C ship.)
-- WebRTC `xcodebuild -resolvePackageDependencies` returns exit 74 ("file not found at .../WebRTC-M120.xcframework.zip") — but the regular `xcodebuild build` step downloads it successfully. Behavior reproducible; tracked as a known quirk, not a blocker.
+- Merge `phase-1a` to `main` as v0.1 once the Events tab is smoke-verified.
 
-## Plan 1B Deviations
+## Plan 1C Deviations
 
-- `resolvePackageDependencies` doesn't pre-fetch binary artifacts (only `build` does); `make build`/`make test` is the canonical way to populate the WebRTC artifact cache.
-- WebRTC import uses `@preconcurrency` for the same reason as KeychainAccess.
-- iPad 4-column grid layout from the spec is deferred to a polish pass (SwiftUI size classes don't distinguish iPad portrait from landscape cleanly).
-- `ReloginInterceptorTests.reloginsAndRetriesOnUnauthorized` uses a stateful mock with `OSAllocatedUnfairLock` because MockHTTPSession doesn't share cookies with `URLSession.HTTPCookieStorage`.
-- HLS for live video is dead on Frigate 0.14+; spec called for WebRTC-first + HLS-fallback but in practice WebRTC is the only working path. HLS player stays in the codebase since it costs nothing, but `client.hlsURL` returns a 404 path that we never expect to resolve.
-- WebRTC signaling went through two iterations: WHEP-style POST to `/live/webrtc/api/webrtc?src=` returned nginx 405 because that path serves the web UI. The working path is go2rtc's WebSocket at `/live/webrtc/api/ws?src=` with JSON-encoded `webrtc/offer`, `webrtc/answer`, `webrtc/candidate` messages.
-- AVPlayer doesn't share `HTTPCookieStorage.shared` with `URLSession`; cookies must be passed explicitly via `AVURLAssetHTTPHeaderFieldsKey`. Documented in `decisions.md`.
+- `#Predicate` macro + `SortDescriptor` key paths over the non-Sendable `CachedEvent` `@Model` class trip Swift 6 strict concurrency. `EventsListScreen` uses a bare `@Query` (fetch-all) and filters/sorts in a computed property; `EventSyncService.prune` sorts in-memory. The prune cap (≤1000 rows) keeps in-memory filtering cheap.
+- `prune` semantics: an event is kept only if within the `maxEvents` most-recent AND newer than the retention window — dropped if outside *either*. "Keep if recent OR few" wouldn't bound an active server's cache.
+- `EventFilter` is `Hashable` (not just `Equatable`) so SwiftUI's `.id(filter)` can force a re-fetch when the filter changes.
