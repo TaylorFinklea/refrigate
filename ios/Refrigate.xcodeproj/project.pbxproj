@@ -43,6 +43,7 @@
 		73DEBACFC38350C24E384F32 /* CachedEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB42B27763C06995CC463A54 /* CachedEvent.swift */; };
 		77F5F6423907CC578F4A2365 /* FrigateHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D8B42A191DC106DE912D20 /* FrigateHTTPClient.swift */; };
 		7EE5DF50AE541D55F38AB0FA /* StreamCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 126CA95DD19E08245ED27339 /* StreamCoordinatorTests.swift */; };
+		83A46C31C75A549F2F19D8D4 /* EventDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADB79F8C994A462D3F52FFDB /* EventDetailScreen.swift */; };
 		AF23AAFC25218ECA9FBBB3BE /* Typography+Ref.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8DAE8272258643B76AF0809 /* Typography+Ref.swift */; };
 		B2E335353BB0789440169317 /* RefCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 658FDE2AED7CC6E4B8B6A6E7 /* RefCard.swift */; };
 		B2E9A90D7D367FCE486034BD /* CameraDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6D1800132C241A944A8D4F7 /* CameraDetailScreen.swift */; };
@@ -53,6 +54,7 @@
 		C4B9D26C8649A70FEEF52610 /* EventSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D8593949ECE392C10705B9 /* EventSyncService.swift */; };
 		C5DDAFEC83B633B95084AFEE /* HTTPSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7ECA3ACCCF7B4F97671082D /* HTTPSession.swift */; };
 		CCAFE6274B141FD3C5A7C657 /* FrigateClientEventsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97D0BC652163AE72E7A3D2FB /* FrigateClientEventsTests.swift */; };
+		CCD71A40FE45C720D8E4BEE5 /* EventClipPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74A99718898338E5D6730644 /* EventClipPlayer.swift */; };
 		CD4234D36E7C5BC41C1101B3 /* ServerProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A92E3E97B733A37DAE7B6C0 /* ServerProfile.swift */; };
 		CE982AB0E6BFEE226451407F /* RefChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA0850DCFA56B2267A4A16F /* RefChip.swift */; };
 		D4FF38AA486418B5F98B3965 /* CameraDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 528F3D0F0A0E884C08FFF8AC /* CameraDetailViewModel.swift */; };
@@ -122,6 +124,7 @@
 		6CA0850DCFA56B2267A4A16F /* RefChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefChip.swift; sourceTree = "<group>"; };
 		735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateModelTests.swift; sourceTree = "<group>"; };
 		7452B5B52794D348ECDE9E52 /* FrigateConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateConfig.swift; sourceTree = "<group>"; };
+		74A99718898338E5D6730644 /* EventClipPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventClipPlayer.swift; sourceTree = "<group>"; };
 		76D8B42A191DC106DE912D20 /* FrigateHTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateHTTPClient.swift; sourceTree = "<group>"; };
 		7AC78F45EA166692C79FF7C8 /* ConnectionScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionScreen.swift; sourceTree = "<group>"; };
 		7B708F9A296498665BB63607 /* FrigateClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateClient.swift; sourceTree = "<group>"; };
@@ -137,6 +140,7 @@
 		A7ECA3ACCCF7B4F97671082D /* HTTPSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPSession.swift; sourceTree = "<group>"; };
 		A7F801D194953E91D21DB3DE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		ACFF3FF5D51BA1A97DDC3B64 /* Spacing+Ref.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spacing+Ref.swift"; sourceTree = "<group>"; };
+		ADB79F8C994A462D3F52FFDB /* EventDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailScreen.swift; sourceTree = "<group>"; };
 		B0C3645C32B8BB5A64F58D48 /* Camera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
 		B17925D9CF0EF4F537047663 /* Color+Ref.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Ref.swift"; sourceTree = "<group>"; };
 		B330E61C490AF4406D4C7D7D /* CamerasListRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamerasListRow.swift; sourceTree = "<group>"; };
@@ -292,6 +296,8 @@
 		804C31CC68577462358FFDCA /* Events */ = {
 			isa = PBXGroup;
 			children = (
+				74A99718898338E5D6730644 /* EventClipPlayer.swift */,
+				ADB79F8C994A462D3F52FFDB /* EventDetailScreen.swift */,
 				D47A6AB433CC4ECE25525AE7 /* EventFilter.swift */,
 			);
 			path = Events;
@@ -518,6 +524,8 @@
 				162181C9E3FD08F2846AAD1A /* Color+Ref.swift in Sources */,
 				1F8FD224617143F957ADDAC0 /* ConnectionScreen.swift in Sources */,
 				D55F60C6FF74643541A572F0 /* ConnectionViewModel.swift in Sources */,
+				CCD71A40FE45C720D8E4BEE5 /* EventClipPlayer.swift in Sources */,
+				83A46C31C75A549F2F19D8D4 /* EventDetailScreen.swift in Sources */,
 				EAE569C2C40C34CEEE052067 /* EventFilter.swift in Sources */,
 				227F357EB5393A8617554C49 /* EventStore.swift in Sources */,
 				C4B9D26C8649A70FEEF52610 /* EventSyncService.swift in Sources */,
