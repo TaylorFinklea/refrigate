@@ -17,6 +17,10 @@ The third and final piece of the v0.1 "Daily Driver" milestone: browse what Frig
 - **SwiftData cache** — events persist on-device so the feed shows instantly on cold start and survives going offline; filtering works against the cache without a round-trip.
 - **Cold-start prefetch** — a background refresh keeps the cache warm so opening the Events tab feels instant.
 
+## Deployment Target Bump
+
+Plan 1C raises the minimum deployment target from **iOS 17 to iOS 18**. iOS 18's SwiftData is materially more stable and unlocks the `#Unique` macro (uniqueness constraints with automatic upsert-on-insert), which removes the manual fetch-then-update dance. This is a project-wide change applied in the first plan task; nothing in Plans 1A/1B uses iOS-17-only behavior, so the existing code is unaffected.
+
 ## Non-Goals
 
 - Frigate's `/api/review` API (alerts/detections grouping) — deferred to Plan 2, where review items map naturally onto notifications.
@@ -61,7 +65,9 @@ A SwiftData `@Model` class can't cleanly double as a `Codable` decode target —
 ```swift
 @Model
 final class CachedEvent {
-    var id: String          // Frigate event id — logical primary key
+    #Unique<CachedEvent>([\.id])
+
+    var id: String          // Frigate event id — unique key
     var camera: String
     var label: String
     var subLabel: String?
@@ -75,7 +81,7 @@ final class CachedEvent {
 }
 ```
 
-**Upsert, not insert.** `#Unique` (the SwiftData uniqueness macro) is iOS 18+, and our deployment target is iOS 17. So `EventSyncService` upserts manually: fetch `CachedEvent` by `id`, update in place if found, insert if not. One `FetchDescriptor` per incoming event id, batched within a single `ModelContext` save.
+**Upsert via `#Unique`.** The `#Unique<CachedEvent>([\.id])` constraint makes SwiftData treat an inserted model with a matching `id` as the same row — inserting a `CachedEvent` whose `id` already exists updates the existing row instead of creating a duplicate. `EventSyncService` therefore just maps each `FrigateEvent` to a fresh `CachedEvent` and inserts it; SwiftData dedups on save. No manual fetch-then-update loop.
 
 **Retention.** The cache is not unbounded. After each refresh, `EventSyncService` prunes `CachedEvent` rows older than a rolling window (default: 30 days OR the 1000 most-recent events, whichever is larger). Prevents the store growing without limit.
 
@@ -168,8 +174,9 @@ Event JSON fields consumed: `id`, `camera`, `label`, `sub_label`, `start_time`, 
 
 ## Phasing within Plan 1C
 
+0. **Bump deployment target to iOS 18** in `project.yml`; regenerate; confirm the existing suite still builds + passes.
 1. **`FrigateEvent` DTO + `/api/events` client method** — decode fixture, filter params, tests.
-2. **SwiftData layer** — `CachedEvent` model, `EventStore` container, `EventSyncService` @ModelActor with upsert + prune. Tested with an in-memory container.
+2. **SwiftData layer** — `CachedEvent` model, `EventStore` container, `EventSyncService` @ModelActor with `#Unique` upsert + prune. Tested with an in-memory container.
 3. **Events list** — `EventsListScreen` + `EventRow`, `@Query`, day grouping, pull-to-refresh, infinite scroll. Wired as the 4th tab.
 4. **Filters** — `EventFilter`, `EventFilterSheet`, dynamic `@Query`, toolbar badge.
 5. **Event Detail** — `EventDetailScreen` + `EventClipPlayer`, snapshot + clip + metadata.
@@ -190,7 +197,7 @@ Each chunk leaves the app runnable.
 
 | Risk | Mitigation |
 |---|---|
-| SwiftData on iOS 17.0 had early bugs | Cache is not the source of truth — a corrupt store is recoverable by deleting + re-syncing. `EventStore` includes a "nuke and rebuild" path if the container fails to open. |
+| A SwiftData store can still get into a bad state (schema mismatch, corruption) | Cache is not the source of truth — a corrupt store is recoverable by deleting + re-syncing. `EventStore` includes a "nuke and rebuild" path if the container fails to open. |
 | `@ModelActor` + strict concurrency friction | `EventSyncService` is the only writer and is fully actor-isolated; views are read-only on the main context. DTO (`FrigateEvent`) is the only type crossing the boundary and is `Sendable`. |
 | `/api/events` field names vary across Frigate versions (`score` vs `top_score`) | Decoder accepts both with a fallback; documented tested versions in the README. |
 | Dynamic `@Query` re-creation on filter change can flash the list | Acceptable for v0.x; the cache makes re-render fast. Revisit if it feels janky in smoke. |
