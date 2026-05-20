@@ -1,0 +1,103 @@
+import SwiftUI
+import AVKit
+
+struct EventDetailScreen: View {
+    let event: CachedEvent
+    let snapshotURL: URL
+    let clipURL: URL
+
+    @State private var snapshot: UIImage?
+    @State private var clipPlayer: AVPlayer?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.refL) {
+                media
+                detectionCard
+            }
+            .padding(Spacing.refL)
+        }
+        .navigationTitle(event.displayLabel)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await loadSnapshot() }
+    }
+
+    @ViewBuilder
+    private var media: some View {
+        ZStack {
+            if let clipPlayer {
+                VideoPlayer(player: clipPlayer)
+                    .aspectRatio(16.0/9.0, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                snapshotView
+            }
+        }
+    }
+
+    private var snapshotView: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.refSurfaceElevated)
+                .aspectRatio(16.0/9.0, contentMode: .fit)
+            if let snapshot {
+                Image(uiImage: snapshot)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                ProgressView()
+            }
+            if event.hasClip {
+                Button {
+                    let player = EventClipPlayer.make(clipURL: clipURL)
+                    clipPlayer = player
+                    player.play()
+                } label: {
+                    Label("Play Clip", systemImage: "play.circle.fill")
+                        .font(.refHeadline)
+                        .padding(Spacing.refM)
+                        .background(.black.opacity(0.6), in: Capsule())
+                        .foregroundStyle(.white)
+                }
+            }
+        }
+    }
+
+    private var detectionCard: some View {
+        RefCard {
+            VStack(alignment: .leading, spacing: Spacing.refL) {
+                Text("Detection").font(.refHeadline)
+                RefMetricRow(label: "Camera", value: event.camera)
+                RefMetricRow(label: "Object", value: event.displayLabel)
+                if let subLabel = event.subLabel {
+                    RefMetricRow(label: "Sub-label", value: subLabel)
+                }
+                RefMetricRow(label: "Score", value: "\(Int((event.score * 100).rounded()))%")
+                RefMetricRow(label: "Started", value: event.startTime.formatted(date: .abbreviated, time: .standard))
+                if let duration = event.duration {
+                    RefMetricRow(label: "Duration", value: "\(Int(duration.rounded()))s")
+                } else {
+                    RefMetricRow(label: "Duration", value: "In progress")
+                }
+                if !event.zones.isEmpty {
+                    VStack(alignment: .leading, spacing: Spacing.refS) {
+                        Text("Zones").font(.refBody).foregroundStyle(Color.refForegroundMuted)
+                        HStack {
+                            ForEach(event.zones, id: \.self) { zone in
+                                RefChip(text: zone)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func loadSnapshot() async {
+        let request = URLRequest(url: snapshotURL, timeoutInterval: 10)
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
+              let image = UIImage(data: data) else { return }
+        snapshot = image
+    }
+}
