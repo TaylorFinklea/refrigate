@@ -15,6 +15,8 @@ struct EventsListScreen: View {
     private let onRefresh: () async -> Void
     private let onLoadMore: () async -> Void
     private let onSelect: (CachedEvent) -> Void
+    private let onOpenFilter: () -> Void
+    private let activeFilterCount: Int
 
     init(
         filter: EventFilter,
@@ -22,7 +24,9 @@ struct EventsListScreen: View {
         snapshotURL: @escaping (CachedEvent) -> URL,
         onRefresh: @escaping () async -> Void,
         onLoadMore: @escaping () async -> Void,
-        onSelect: @escaping (CachedEvent) -> Void
+        onSelect: @escaping (CachedEvent) -> Void,
+        onOpenFilter: @escaping () -> Void,
+        activeFilterCount: Int
     ) {
         self.filter = filter
         self.thumbnails = thumbnails
@@ -30,6 +34,8 @@ struct EventsListScreen: View {
         self.onRefresh = onRefresh
         self.onLoadMore = onLoadMore
         self.onSelect = onSelect
+        self.onOpenFilter = onOpenFilter
+        self.activeFilterCount = activeFilterCount
     }
 
     /// Cached events narrowed by the active filter, newest first.
@@ -75,6 +81,20 @@ struct EventsListScreen: View {
             }
         }
         .navigationTitle("Events")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    onOpenFilter()
+                } label: {
+                    Label(
+                        "Filter",
+                        systemImage: activeFilterCount > 0
+                            ? "line.3.horizontal.decrease.circle.fill"
+                            : "line.3.horizontal.decrease.circle"
+                    )
+                }
+            }
+        }
         .task { await onRefresh() }
         .refreshable { await onRefresh() }
     }

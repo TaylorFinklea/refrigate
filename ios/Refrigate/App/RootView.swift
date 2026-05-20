@@ -154,6 +154,11 @@ private struct ConnectedEvents: View {
 
     @State private var filter = EventFilter()
     @State private var selected: CachedEvent?
+    @State private var showingFilter = false
+    @State private var availableCameras: [String] = []
+    @State private var oldestLoaded: Date?
+
+    private let standardLabels = ["person", "car", "dog", "cat", "bird", "bicycle"]
 
     var body: some View {
         EventsListScreen(
@@ -162,8 +167,11 @@ private struct ConnectedEvents: View {
             snapshotURL: { client.eventSnapshotURL(id: $0.id) },
             onRefresh: { await refresh() },
             onLoadMore: { await loadMore() },
-            onSelect: { selected = $0 }
+            onSelect: { selected = $0 },
+            onOpenFilter: { showingFilter = true },
+            activeFilterCount: filter.activeCount
         )
+        .id(filter)  // re-create the screen so onRefresh re-fetches when the filter changes
         .navigationDestination(item: $selected) { event in
             EventDetailScreen(
                 event: event,
@@ -171,6 +179,20 @@ private struct ConnectedEvents: View {
                 clipURL: client.eventClipURL(id: event.id)
             )
         }
+        .sheet(isPresented: $showingFilter) {
+            EventFilterSheet(
+                filter: $filter,
+                availableCameras: availableCameras,
+                availableLabels: standardLabels
+            )
+        }
+        .task { await loadCameraOptions() }
+    }
+
+    private func loadCameraOptions() async {
+        guard availableCameras.isEmpty else { return }
+        let cameras = try? await interceptor.execute { try await $0.cameras() }
+        availableCameras = (cameras ?? []).map(\.name)
     }
 
     private func refresh() async {
@@ -186,12 +208,36 @@ private struct ConnectedEvents: View {
             }
             try await syncService.ingest(events)
             try await syncService.prune()
+            oldestLoaded = events.map(\.startTime).min()
         } catch {
-            // Refresh failure leaves the cached feed visible; nothing to surface.
+            // Refresh failure leaves the cached feed visible.
         }
     }
 
     private func loadMore() async {
-        // Real pagination is wired in Task 10 once the oldest-event cursor lands.
+        guard let before = oldestLoaded else { return }
+        do {
+            let events = try await interceptor.execute { c in
+                try await c.events(
+                    cameras: Array(filter.cameras),
+                    labels: Array(filter.labels),
+                    before: before,
+                    after: filter.range == .all ? nil : filter.range.cutoff(),
+                    limit: 50
+                )
+            }
+            guard !events.isEmpty else { return }
+            try await syncService.ingest(events)
+            let pageOldest = events.map(\.startTime).min()
+            // Only advance the cursor if this page actually went older,
+            // otherwise the footer would loop forever on the same page.
+            if let pageOldest, pageOldest < before {
+                oldestLoaded = pageOldest
+            } else {
+                oldestLoaded = nil
+            }
+        } catch {
+            // Leave the cursor; the footer will retry on next appearance.
+        }
     }
 }
