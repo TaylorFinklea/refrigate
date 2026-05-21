@@ -62,3 +62,16 @@
 - *Restructure the download to avoid the capture* — `UNNotificationServiceExtension` is inherently a stored-mutable-state class (`contentHandler`, `bestAttemptContent`); any async download completion captures the non-`Sendable` instance and the non-`Sendable` `UNMutableNotificationContent`. There is no clean `complete`-mode formulation.
 
 **Rationale**: A Notification Service Extension is ~50 lines of system-invoked glue; Apple's own template ships with zero concurrency annotations and would not compile under `complete`. The "strict concurrency from day one" constraint is about *our* logic, all of which (the `Push/` package, unit-tested) stays under `complete`. Relaxing one system-shim target is the pragmatic carve-out — the alternative is fighting the type system over code that always runs single-threaded on the extension's main thread anyway.
+
+## [2026-05-21] Notifier ships as a Home Assistant add-on
+
+**Context**: The Phase 2 spec planned the notifier as a standalone container dropped into Frigate's `docker-compose.yml`. The user runs Frigate as a Home Assistant add-on and wants the notifier installed the same way.
+
+**Decision**: `notifier/` is a Home Assistant add-on. It carries `config.yaml` (the add-on manifest + options schema), `run.sh` (maps the Supervisor's `/data/options.json` to the Go binary's env vars and discovers HA's MQTT broker), and a `Dockerfile` whose runtime stage is `alpine` — a shell + `jq` + `curl` for `run.sh` — rather than `distroless/static`. A `repository.yaml` at the repo root makes the whole repo a custom HA add-on repository, so it installs through the add-on store like the Frigate add-on.
+
+**Alternatives considered**:
+- *Keep the docker-compose container* — works, but is a second deployment surface the user doesn't want; Frigate-in-HA users expect add-ons.
+- *Distroless runtime + a Go-side `options.json` reader* — keeps the minimal image, but reimplements Supervisor option/MQTT-service handling in Go for one deployment target. `run.sh` + `jq` leaves the Go service untouched (still pure env-var config).
+- *HA base image + bashio* — the idiomatic base, but pins HA-base-image versions; plain `alpine` + `jq`/`curl` is self-contained and queries the Supervisor API directly.
+
+**Rationale**: The Go service is unchanged — it still takes env-var config and runs anywhere; `run.sh` is a thin adapter. The notifier's HTTP API stays on a mapped port (not HA Ingress) because the iOS app and its Notification Service Extension are not Home-Assistant-authenticated and must reach `/devices` + `/snapshot` directly through the user's reverse proxy.

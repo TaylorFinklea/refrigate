@@ -8,10 +8,11 @@
 
 ## Last Session Summary
 
-**Date**: 2026-05-20
+**Date**: 2026-05-21
 
-- Implemented **Plan 2A — the Go notifier service**: a single-binary Go service that subscribes to Frigate's `frigate/reviews` MQTT topic, filters to alert-onset events, fetches + re-serves the snapshot, and sends APNs pushes. 8 packages, ~28 Go unit tests, Dockerfile builds.
+- Implemented **Plan 2A — the Go notifier service**: a single-binary Go service that subscribes to Frigate's `frigate/reviews` MQTT topic, filters to alert-onset events, fetches + re-serves the snapshot, and sends APNs pushes. 8 packages, ~28 Go unit tests.
 - Implemented **Plan 2B — the iOS push integration**: a new `Refrigate/Push/` package (`AlertPayload`, `NotificationRouter`, `NotifierSettings`, `PushRegistrationClient`, `PushManager`, `AppDelegate`), a `RefrigateNotificationService` Notification Service Extension that attaches the alert snapshot, app + extension entitlements (push + App Group `group.dev.finklea.refrigate`), a Settings → Notifications section, and a notification-tap deep-link to Event Detail via the new `EventDetailLoader`. 12 new unit tests.
+- **2026-05-21 follow-ups**: renamed the bundle identifiers to `dev.finklea.refrigate` + set `DEVELOPMENT_TEAM`; added the app icon; **packaged the notifier as a Home Assistant add-on** (`notifier/` is now a HA add-on — `config.yaml`, `run.sh`, alpine `Dockerfile`; repo root has `repository.yaml`).
 
 ## Build Status
 
@@ -28,7 +29,7 @@
 
 - Plans 2A + 2B are both code-complete. The bundle identifiers were renamed to `dev.finklea.refrigate` and `DEVELOPMENT_TEAM` set to `K7CBQW6MPG` (2026-05-21). M2 is gated on user-side setup that can't be done from code:
   - **Apple Developer portal**: enable Push Notifications + App Groups on the `dev.finklea.refrigate` App ID, create the App Group `group.dev.finklea.refrigate`, register the extension App ID `dev.finklea.refrigate.NotificationService`, and create an APNs `.p8` auth key (Key ID + Team ID feed the notifier).
-  - **Deploy the notifier** container alongside Frigate, exposed through nginx at e.g. `frig.finklea.ninja/notifier/`. Set `APNS_TOPIC=dev.finklea.refrigate`.
+  - **Install the notifier add-on** in Home Assistant (add this repo as a custom add-on repository → install **Refrigate Notifier**), configure it, and expose its port 8080 through nginx at e.g. `frig.finklea.ninja/notifier/`.
 - Then verify end-to-end via a TestFlight build on a physical device: enable notifications in Settings, confirm a real Frigate alert pushes with the snapshot, and that tapping it opens Event Detail.
 
 ## Open Questions
@@ -36,12 +37,13 @@
 - Verify event clip playback on a physical device.
 - End-to-end M2 verification (above) — once portal + notifier deployment are done.
 
-## Notifier (Plan 2A) notes
+## Notifier notes
 
 - Module `refrigate-notifier` under `notifier/`. Run tests with `make notifier-test` (needs `go` on PATH — installed at `/opt/homebrew/bin/go`).
-- Pure-Go SQLite (`modernc.org/sqlite`) instead of the v1 spec's cgo `mattn/go-sqlite3` — keeps `CGO_ENABLED=0` so the Docker image is a static binary on `distroless/static`.
+- Pure-Go SQLite (`modernc.org/sqlite`) instead of the v1 spec's cgo `mattn/go-sqlite3` — keeps `CGO_ENABLED=0` so the binary is fully static.
 - Deps: `eclipse/paho.mqtt.golang`, `sideshow/apns2`, `modernc.org/sqlite`.
-- The APNs sender and MQTT subscriber are thin wrappers (no unit tests — integration-verified in Plan 2B). All branching logic (`review`, `notify`, `store`, `snapshot`, `httpapi`, `config`, `frigate`) is unit-tested.
+- The APNs sender and MQTT subscriber are thin wrappers (no unit tests — integration-verified end-to-end). All branching logic (`review`, `notify`, `store`, `snapshot`, `httpapi`, `config`, `frigate`) is unit-tested.
+- **`notifier/` is a Home Assistant add-on.** `Dockerfile` (alpine + the static Go binary) builds the add-on image; `run.sh` maps the Supervisor's `/data/options.json` to the binary's env vars and discovers HA's MQTT broker; `config.yaml` is the add-on manifest. The Go service still takes pure env-var config — `make notifier-image` builds it, `docker run --entrypoint /usr/local/bin/refrigate-notifier` runs it outside HA. Repo root `repository.yaml` makes the whole repo a custom add-on repository.
 
 ## Plan 2B (iOS push) notes
 

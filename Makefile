@@ -1,4 +1,4 @@
-.PHONY: generate test build clean notifier-test notifier-build
+.PHONY: generate test build clean notifier-test notifier-build notifier-image
 
 PROJECT := ios/Refrigate.xcodeproj
 SCHEME  := Refrigate
@@ -22,3 +22,6 @@ notifier-test:
 
 notifier-build:
 	cd notifier && go build ./...
+
+notifier-image:
+	docker build -t refrigate-notifier notifier
