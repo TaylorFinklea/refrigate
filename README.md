@@ -1,34 +1,48 @@
 # Refrigate
 
-A native iOS / iPadOS client for [Frigate NVR](https://frigate.video) with first-class push notifications and a hand-tuned UI.
+A native iOS / iPadOS client for [Frigate NVR](https://frigate.video) with
+first-class push notifications and a hand-tuned UI — plus a Home Assistant
+add-on that relays Frigate alerts to it.
 
-> Status: Phase 1A complete — server connection and camera list. Plans 1B (live view) and 1C (events) ship next.
+> **Status:** v0.1 "Daily Driver" shipped (connect, live view, events feed).
+> v0.2 "Notifications" is code-complete — APNs push, deep-links, and the
+> notifier add-on — pending end-to-end verification on a physical device.
 
 ## Why
 
-Frigate's web UI is good, but its PWA notifications are weak on iOS. Refrigate replaces the mobile experience with a native app:
+Frigate's web UI is good, but its PWA notifications are weak on iOS. Refrigate
+replaces the mobile experience with a native app:
 
-- Rich push notifications with snapshot previews and actions.
+- Rich push notifications with the detection snapshot on the lock screen.
+- Tap a notification to deep-link straight to that event.
 - Sub-second live latency via WebRTC (go2rtc).
 - Native iPad layouts from the same codebase.
 - No cloud, no analytics — connects directly to your self-hosted Frigate.
 
-## Building
+## Two parts
+
+| Component | What it is |
+|-----------|------------|
+| `ios/` | The SwiftUI app for iPhone and iPad. |
+| `notifier/` | A Home Assistant add-on (Go service) that subscribes to Frigate's MQTT, and on each alert sends an APNs push with the snapshot. |
+
+Push notifications need a server-side relay (APNs requires server credentials),
+so the notifier runs alongside Frigate; the app registers its device token with
+it. See [`notifier/DOCS.md`](notifier/DOCS.md) for the add-on.
+
+## Building the app
 
 You'll need:
 
-- Xcode 16 or later (iOS 17 SDK or newer)
+- Xcode 26 or later (iOS 18 deployment target)
 - [xcodegen](https://github.com/yonaskolb/XcodeGen) — `brew install xcodegen`
 - [xcbeautify](https://github.com/cpisciotta/xcbeautify) — `brew install xcbeautify`
-- An iOS simulator named `Refrigate-Test` (or edit `Makefile` `DEST` to your preferred device)
+- An iOS simulator named `Refrigate-Test` (or edit `Makefile`'s `DEST`)
 
 ```bash
-git clone <your-fork>
-cd refrigate
 make generate    # generates ios/Refrigate.xcodeproj from project.yml
-make test        # runs the test suite
+make test        # builds and runs the test suite
 make build       # builds the app target
-open ios/Refrigate.xcodeproj
 ```
 
 To create the default simulator:
@@ -39,38 +53,41 @@ xcrun simctl create "Refrigate-Test" \
   "com.apple.CoreSimulator.SimRuntime.iOS-26-0"
 ```
 
-## Running
+Push notifications additionally need an Apple Developer account: the Push
+Notifications and App Groups capabilities on the `dev.finklea.refrigate` App ID,
+and an APNs auth key. `DEVELOPMENT_TEAM` is set in `ios/project.yml`.
 
-1. Launch the app in the simulator or on a device.
-2. Enter your Frigate server URL (e.g. `https://frigate.local:5000`).
-3. If your server is publicly readable, you'll land on the camera list directly.
-4. If it requires auth, enter credentials — Refrigate detects Frigate JWT login or reverse-proxy Basic auth and prompts accordingly.
+## The notifier add-on
 
-## What works in Phase 1A
+`notifier/` is a Home Assistant add-on, and this repository is a custom add-on
+repository. In Home Assistant:
 
-- Connect to a self-hosted Frigate server.
-- Auto-detect auth mode (none / JWT / reverse-proxy Basic).
-- Persist credentials in Keychain, server identity in UserDefaults.
-- Display the list of cameras the server reports, including audio and tracked-object metadata.
-- Sign out (clears Keychain + UserDefaults).
+1. **Settings → Add-ons → Add-on Store → ⋮ → Repositories** — add
+   `https://github.com/TaylorFinklea/refrigate`.
+2. Install **Refrigate Notifier**, configure it, and start it.
 
-## What's coming
+The Go service is configured by environment variables and can also run as a
+plain container outside Home Assistant. Full configuration reference and the
+Apple Developer prerequisites are in [`notifier/DOCS.md`](notifier/DOCS.md).
 
-- **Plan 1B**: Design system, camera thumbnails, HLS/WebRTC live view, multi-camera grid.
-- **Plan 1C**: Events feed, filters, CoreData cache, cold-start prefetch.
-- **Plan 2**: Notifier relay service + APNs push notifications.
+```bash
+make notifier-test     # go test ./...
+make notifier-image    # docker build the add-on image
+```
 
 ## Project layout
 
-- `ios/` — SwiftUI app
-  - `Refrigate/Frigate/` — typed API client
-  - `Refrigate/Storage/` — Keychain + UserDefaults
+- `ios/` — the SwiftUI app
+  - `Refrigate/Frigate/` — typed Frigate API client
+  - `Refrigate/Streaming/` — WebRTC + HLS live view
+  - `Refrigate/Events/` — SwiftData event cache
+  - `Refrigate/Push/` — APNs registration, deep-link routing
   - `Refrigate/Features/` — one folder per screen
-  - `Refrigate/App/` — entry, routing
-- `notifier/` — Go relay service (Plan 2 — not yet started)
+  - `RefrigateNotificationService/` — Notification Service Extension
+- `notifier/` — the Home Assistant add-on (Go module `refrigate-notifier`)
 - `docs/superpowers/` — design specs and implementation plans
-- `.docs/ai/` — handoff state
+- `.docs/ai/` — cross-session handoff state
 
 ## License
 
-TBD before public release.
+[MIT](LICENSE) © Taylor Finklea

@@ -2,7 +2,7 @@ name: Refrigate Notifier
 version: "0.2.0"
 slug: refrigate_notifier
 description: Relays Frigate review alerts to the Refrigate iOS app as APNs push notifications
-url: https://github.com/tfinklea/refrigate
+url: https://github.com/TaylorFinklea/refrigate
 arch:
   - aarch64
   - amd64
