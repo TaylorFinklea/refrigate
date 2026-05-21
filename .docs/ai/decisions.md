@@ -50,3 +50,15 @@
 - *Implement `AVAssetResourceLoaderDelegate`* — works but is significantly more code and complicates segment loading.
 
 **Rationale**: The header-injection approach is the documented, supported path. The `decisions.md` note is here so the next developer touching media playback doesn't waste a day re-discovering this. HLS itself isn't actually used by live view on Frigate 0.14+ (no HLS endpoint exposed for live), but the pattern applies to any future AVPlayer-based playback (event clip preview in Plan 1C, recording playback in Plan 3).
+
+## [2026-05-20] Notification Service Extension relaxes strict concurrency to `minimal`
+
+**Context**: The project enforces `SWIFT_STRICT_CONCURRENCY: complete` with `SWIFT_TREAT_WARNINGS_AS_ERRORS: YES` across all targets — a stated project constraint ("strict Swift concurrency from day one"). Plan 2B adds a `RefrigateNotificationService` Notification Service Extension whose only job is to download the alert snapshot and attach it.
+
+**Decision**: The `RefrigateNotificationService` target — and only that target — sets `SWIFT_STRICT_CONCURRENCY: minimal` in `project.yml`. The app and test targets keep `complete`.
+
+**Alternatives considered**:
+- *Mark `NotificationService` `@MainActor`* — `UNNotificationServiceExtension` is not `@MainActor` in the SDK, so a `@MainActor` override of `didReceive` is not reliably legal; unverified.
+- *Restructure the download to avoid the capture* — `UNNotificationServiceExtension` is inherently a stored-mutable-state class (`contentHandler`, `bestAttemptContent`); any async download completion captures the non-`Sendable` instance and the non-`Sendable` `UNMutableNotificationContent`. There is no clean `complete`-mode formulation.
+
+**Rationale**: A Notification Service Extension is ~50 lines of system-invoked glue; Apple's own template ships with zero concurrency annotations and would not compile under `complete`. The "strict concurrency from day one" constraint is about *our* logic, all of which (the `Push/` package, unit-tested) stays under `complete`. Relaxing one system-shim target is the pragmatic carve-out — the alternative is fighting the type system over code that always runs single-threaded on the extension's main thread anyway.

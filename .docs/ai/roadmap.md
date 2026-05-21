@@ -13,8 +13,9 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] M1 "Daily Driver" milestone reached
 - [x] Brainstorm + spec Phase 2 — notifier service + APNs push notifications
 - [x] Implement Plan 2A — Go notifier service (branch `phase-2a`)
-- [ ] Write + implement Plan 2B — iOS push integration (push entitlement, registration, Notification Service Extension, deep-link)
-- [ ] Deploy the notifier + end-to-end verify M2
+- [x] Write + implement Plan 2B — iOS push integration (push entitlement, registration, Notification Service Extension, deep-link)
+- [ ] Apple Developer portal setup (push capability, App Group, APNs `.p8` key) + set `DEVELOPMENT_TEAM`
+- [ ] Deploy the notifier + end-to-end verify M2 on a physical device
 
 ### Next
 - [ ] Verify event clip playback on a physical device (works in code; iOS Simulator can't decode 2560×1920 H.264)
@@ -33,7 +34,7 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 Phases 1A + 1B + 1C — connect, live view, events feed. 49 tests passing.
 
 ### M2: v0.2 "Notifications" — in progress
-Notifier relay service + rich APNs notifications + deep-links. Plan 2A (Go notifier) code-complete; Plan 2B (iOS push) next.
+Notifier relay service + rich APNs notifications + deep-links. Plans 2A (Go notifier) and 2B (iOS push) both code-complete on `phase-2a`. Remaining: Apple Developer portal setup, notifier deployment, and end-to-end verification on a physical device.
 
 ### M3: v0.3 "Review"
 Continuous recording playback with timeline scrubber.
