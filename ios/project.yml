@@ -26,6 +26,8 @@ targets:
     platform: iOS
     sources:
       - path: Refrigate
+        excludes:
+          - "Refrigate.entitlements"
     info:
       path: Refrigate/Info.plist
       properties:
@@ -37,11 +39,31 @@ targets:
       - package: KeychainAccess
       - package: WebRTC
         product: WebRTC
+      - target: RefrigateNotificationService
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         PRODUCT_BUNDLE_IDENTIFIER: app.refrigate.Refrigate
+        CODE_SIGN_ENTITLEMENTS: Refrigate/Refrigate.entitlements
+  RefrigateNotificationService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: RefrigateNotificationService
+        excludes:
+          - "RefrigateNotificationService.entitlements"
+    info:
+      path: RefrigateNotificationService/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.refrigate.Refrigate.NotificationService
+        CODE_SIGN_ENTITLEMENTS: RefrigateNotificationService/RefrigateNotificationService.entitlements
+        SWIFT_STRICT_CONCURRENCY: minimal
   RefrigateTests:
     type: bundle.unit-test
     platform: iOS

@@ -70,6 +70,12 @@ struct FrigateClient: Sendable {
         return try await http.get("/api/events?\(query.joined(separator: "&"))")
     }
 
+    /// Fetches a single event by id from `/api/events/<id>`. Used by the
+    /// notification deep-link, where the event may not be in the local cache.
+    func event(id: String) async throws -> FrigateEvent {
+        try await http.get("/api/events/\(id)")
+    }
+
     /// URL of an event's snapshot still.
     func eventSnapshotURL(id: String) -> URL {
         URL(string: "/api/events/\(id)/snapshot.jpg", relativeTo: http.baseURL)!

@@ -15,6 +15,8 @@
 		0D0EAE2F962F35975019FA5C /* ThumbnailService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6028768C78679571379D11E /* ThumbnailService.swift */; };
 		0EFB208CCA199F8EEB837932 /* FrigateEventTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E941270DBD352352CC00A8AD /* FrigateEventTests.swift */; };
 		124AAFD8BED71E30D0877D37 /* ThumbnailServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F0CEF518F067CA840BD0F34 /* ThumbnailServiceTests.swift */; };
+		151D02B2233E0CB2B3003012 /* RefrigateNotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 79799D3630A314CB2CDFAEB3 /* RefrigateNotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		15BC07E45CF4616276194009 /* NotificationRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A59063E23F8EAB9CC0A9C6 /* NotificationRouterTests.swift */; };
 		162181C9E3FD08F2846AAD1A /* Color+Ref.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17925D9CF0EF4F537047663 /* Color+Ref.swift */; };
 		16DAEBE63D60C21B4F7056D5 /* KeychainAccess in Frameworks */ = {isa = PBXBuildFile; productRef = A7072CB63A654D1DA5C228A4 /* KeychainAccess */; };
 		17903296888A59DE806BE4E2 /* FrigateClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89EC38794D5EF65A57B1DA9E /* FrigateClientTests.swift */; };
@@ -25,17 +27,21 @@
 		1F8FD224617143F957ADDAC0 /* ConnectionScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC78F45EA166692C79FF7C8 /* ConnectionScreen.swift */; };
 		211C3169B7E504239F8E34FD /* ReloginInterceptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3B4B48D547D0883E58DAC82 /* ReloginInterceptor.swift */; };
 		227F357EB5393A8617554C49 /* EventStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7CB37171C6F1476DDC02F7B /* EventStore.swift */; };
+		295152B1B15274280088CCC2 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFBA109363752143AB5FF7E4 /* AppDelegate.swift */; };
 		30A59E89BE3C6B513121DC97 /* ReloginInterceptorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B1D9A46751AEC791AC4FFAF /* ReloginInterceptorTests.swift */; };
+		35CA3F33B1923001EBF4D4B4 /* EventDetailLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86D4982E12829B47CE45E085 /* EventDetailLoader.swift */; };
 		37E17D670F2E38319AA1EC03 /* VideoSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF0CB2304730A118EE83990C /* VideoSurface.swift */; };
 		38A062E6986E1EBB74FB2F11 /* RefStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2215AC01BB76FE9FBF9C587 /* RefStateView.swift */; };
 		3EB6C9E205193EC62EE6CFA5 /* WebRTCPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6411E6F669E9BA6CD41983 /* WebRTCPlayer.swift */; };
 		4139CA18946074DFE83CE52D /* events.json in CopyFiles */ = {isa = PBXBuildFile; fileRef = B8D5E5074E28D528ABEA183E /* events.json */; };
 		4D38BAB0D57F76A7FF0C3587 /* CameraDisplayNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 616D1AC0EAE5D77E1AE9FF37 /* CameraDisplayNameTests.swift */; };
+		4D77F3A8400307434E3388D8 /* PushManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E572645E27617EB70B15A422 /* PushManager.swift */; };
 		537B04DDA1C35019B06F13B5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB47A03861A10B4ACE1BBB8D /* RootView.swift */; };
 		56F4D9AB9CE5197448925C6B /* config.json in CopyFiles */ = {isa = PBXBuildFile; fileRef = A6ADE6866A32410FDF7F1874 /* config.json */; };
 		5AF92ACAF2D055B73B9B869A /* GridScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B2A91301FFAFC54B97BA7D1 /* GridScreen.swift */; };
 		60344FBEA7DFA9F7AA2AF6F6 /* SmokeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */; };
 		60E19FBB797A807EF68064BE /* FrigateModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */; };
+		6401CDA57D30085C797C13AC /* PushRegistrationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C02990EED88E20A1E17938 /* PushRegistrationClient.swift */; };
 		66B67A153A589EA877F7B7A7 /* GridTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 845254790A617ED39EF850BB /* GridTile.swift */; };
 		66C86ADFCEBC8970785B3C89 /* StreamCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6123D92EB8FD51917E53875D /* StreamCoordinator.swift */; };
 		68166CBAD8992EC582EB1682 /* KeychainStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D431561F9731ECAD915271 /* KeychainStoreTests.swift */; };
@@ -45,7 +51,9 @@
 		77F5F6423907CC578F4A2365 /* FrigateHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D8B42A191DC106DE912D20 /* FrigateHTTPClient.swift */; };
 		7EE5DF50AE541D55F38AB0FA /* StreamCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 126CA95DD19E08245ED27339 /* StreamCoordinatorTests.swift */; };
 		83A46C31C75A549F2F19D8D4 /* EventDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADB79F8C994A462D3F52FFDB /* EventDetailScreen.swift */; };
+		8AFAE463F033EC2F1F68CB84 /* NotifierSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E026CD6143013356F9C1AB45 /* NotifierSettings.swift */; };
 		AF23AAFC25218ECA9FBBB3BE /* Typography+Ref.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8DAE8272258643B76AF0809 /* Typography+Ref.swift */; };
+		B2B4C6239BF9979A2CE65A81 /* AlertPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 503BB39D5857A4F62AF30B06 /* AlertPayload.swift */; };
 		B2E335353BB0789440169317 /* RefCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 658FDE2AED7CC6E4B8B6A6E7 /* RefCard.swift */; };
 		B2E9A90D7D367FCE486034BD /* CameraDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6D1800132C241A944A8D4F7 /* CameraDetailScreen.swift */; };
 		B35C79BABB2136A2C7DC4E34 /* EventRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69517A319F3A659D276EDAF0 /* EventRow.swift */; };
@@ -70,13 +78,24 @@
 		E806D4EE265A371CFBFF2945 /* MockHTTPSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5061BF618FE932B14AE55AA /* MockHTTPSession.swift */; };
 		EAE569C2C40C34CEEE052067 /* EventFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D47A6AB433CC4ECE25525AE7 /* EventFilter.swift */; };
 		EAF7152E88DE8F3AAD8D8FB0 /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C3645C32B8BB5A64F58D48 /* Camera.swift */; };
+		EEA3CC84DA5A0CD77E365237 /* AlertPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BC5F8D724FF0507D6D75FC /* AlertPayloadTests.swift */; };
+		EFB6103CCD998DA0CAD6F913 /* PushRegistrationClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0394194B8CED04DA2746D83 /* PushRegistrationClientTests.swift */; };
+		F0A1BFAD0E6640B329FCF0D2 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21240A1124A9229531027790 /* NotificationService.swift */; };
 		F1758F84A4956E2B84A41231 /* RefThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5EF059B0AC8B24DA7E7747 /* RefThumbnail.swift */; };
+		F2CEE8F2E7ABB4DBEF816E5E /* NotificationRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD5BA567617D6AFA1446B51 /* NotificationRouter.swift */; };
 		F8A3DA44D77F9B8FADC426C3 /* FrigateError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEA6794170FF93451F91578 /* FrigateError.swift */; };
 		F8F3F33CCAC6B0DA2198E815 /* Spacing+Ref.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACFF3FF5D51BA1A97DDC3B64 /* Spacing+Ref.swift */; };
 		F990997B5D27C8E156691BA5 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97507D162F867C49152B2508 /* KeychainStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		3B911AAA3341808D27C494DC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 55B3C40C7FE1FDF16233D282 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 969711635EE8790F275AE26D;
+			remoteInfo = RefrigateNotificationService;
+		};
 		438DFBF470C7954FB3C763A5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 55B3C40C7FE1FDF16233D282 /* Project object */;
@@ -98,6 +117,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E3D72998FE2FD4272FD585CC /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				151D02B2233E0CB2B3003012 /* RefrigateNotificationService.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -107,6 +137,7 @@
 		126CA95DD19E08245ED27339 /* StreamCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamCoordinatorTests.swift; sourceTree = "<group>"; };
 		14E1178331F4B41ED1395C7D /* EventSyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventSyncServiceTests.swift; sourceTree = "<group>"; };
 		2036890FB7D6B8203930165E /* HLSPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HLSPlayer.swift; sourceTree = "<group>"; };
+		21240A1124A9229531027790 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		2CEA6794170FF93451F91578 /* FrigateError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateError.swift; sourceTree = "<group>"; };
 		2DAFE8BAC3DCB13023EC7D4D /* EventFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFilterTests.swift; sourceTree = "<group>"; };
 		3D9E4A1552BBCA69A5F97F64 /* ConnectionViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionViewModelTests.swift; sourceTree = "<group>"; };
@@ -115,6 +146,7 @@
 		4B2A91301FFAFC54B97BA7D1 /* GridScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridScreen.swift; sourceTree = "<group>"; };
 		4E0C8B3CFF92134D008563AE /* RefMetricRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefMetricRow.swift; sourceTree = "<group>"; };
 		4F0CEF518F067CA840BD0F34 /* ThumbnailServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailServiceTests.swift; sourceTree = "<group>"; };
+		503BB39D5857A4F62AF30B06 /* AlertPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertPayload.swift; sourceTree = "<group>"; };
 		528F3D0F0A0E884C08FFF8AC /* CameraDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraDetailViewModel.swift; sourceTree = "<group>"; };
 		52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeTest.swift; sourceTree = "<group>"; };
 		5A5EF059B0AC8B24DA7E7747 /* RefThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefThumbnail.swift; sourceTree = "<group>"; };
@@ -131,17 +163,21 @@
 		7452B5B52794D348ECDE9E52 /* FrigateConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateConfig.swift; sourceTree = "<group>"; };
 		74A99718898338E5D6730644 /* EventClipPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventClipPlayer.swift; sourceTree = "<group>"; };
 		76D8B42A191DC106DE912D20 /* FrigateHTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateHTTPClient.swift; sourceTree = "<group>"; };
+		77BC5F8D724FF0507D6D75FC /* AlertPayloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertPayloadTests.swift; sourceTree = "<group>"; };
+		79799D3630A314CB2CDFAEB3 /* RefrigateNotificationService.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = RefrigateNotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AC78F45EA166692C79FF7C8 /* ConnectionScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionScreen.swift; sourceTree = "<group>"; };
 		7B708F9A296498665BB63607 /* FrigateClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateClient.swift; sourceTree = "<group>"; };
 		7FEFF9CC880D2391C4AC79CD /* RefrigateTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = RefrigateTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		80C51C73579ACE14AB904BB3 /* RefrigateApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefrigateApp.swift; sourceTree = "<group>"; };
 		845254790A617ED39EF850BB /* GridTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridTile.swift; sourceTree = "<group>"; };
+		86D4982E12829B47CE45E085 /* EventDetailLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailLoader.swift; sourceTree = "<group>"; };
 		89EC38794D5EF65A57B1DA9E /* FrigateClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateClientTests.swift; sourceTree = "<group>"; };
 		8FC3C96CF79F30560420425A /* MetadataSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetadataSection.swift; sourceTree = "<group>"; };
 		97507D162F867C49152B2508 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		97D0BC652163AE72E7A3D2FB /* FrigateClientEventsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateClientEventsTests.swift; sourceTree = "<group>"; };
 		A6ADE6866A32410FDF7F1874 /* config.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = config.json; sourceTree = "<group>"; };
 		A7CB37171C6F1476DDC02F7B /* EventStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventStore.swift; sourceTree = "<group>"; };
+		A7E5DDD2DD2D97A0DAA21725 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A7ECA3ACCCF7B4F97671082D /* HTTPSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPSession.swift; sourceTree = "<group>"; };
 		A7F801D194953E91D21DB3DE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		ACFF3FF5D51BA1A97DDC3B64 /* Spacing+Ref.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spacing+Ref.swift"; sourceTree = "<group>"; };
@@ -154,17 +190,24 @@
 		B8D5E5074E28D528ABEA183E /* events.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = events.json; sourceTree = "<group>"; };
 		B8DAE8272258643B76AF0809 /* Typography+Ref.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Typography+Ref.swift"; sourceTree = "<group>"; };
 		BFA97D8FA1194100B8C7CE92 /* FrigateHTTPClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateHTTPClientTests.swift; sourceTree = "<group>"; };
+		BFD5BA567617D6AFA1446B51 /* NotificationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouter.swift; sourceTree = "<group>"; };
 		C2215AC01BB76FE9FBF9C587 /* RefStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefStateView.swift; sourceTree = "<group>"; };
 		C5061BF618FE932B14AE55AA /* MockHTTPSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockHTTPSession.swift; sourceTree = "<group>"; };
 		C6D1800132C241A944A8D4F7 /* CameraDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraDetailScreen.swift; sourceTree = "<group>"; };
+		D0394194B8CED04DA2746D83 /* PushRegistrationClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushRegistrationClientTests.swift; sourceTree = "<group>"; };
 		D47A6AB433CC4ECE25525AE7 /* EventFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFilter.swift; sourceTree = "<group>"; };
 		D4D8593949ECE392C10705B9 /* EventSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventSyncService.swift; sourceTree = "<group>"; };
+		D7A59063E23F8EAB9CC0A9C6 /* NotificationRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouterTests.swift; sourceTree = "<group>"; };
 		D7E2F68411F3ACB0B2EBA11D /* StreamPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamPlayer.swift; sourceTree = "<group>"; };
 		DE40592FE68AA2D03A515C9D /* CamerasListScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamerasListScreen.swift; sourceTree = "<group>"; };
+		E026CD6143013356F9C1AB45 /* NotifierSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotifierSettings.swift; sourceTree = "<group>"; };
 		E3B4B48D547D0883E58DAC82 /* ReloginInterceptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReloginInterceptor.swift; sourceTree = "<group>"; };
+		E3C02990EED88E20A1E17938 /* PushRegistrationClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushRegistrationClient.swift; sourceTree = "<group>"; };
+		E572645E27617EB70B15A422 /* PushManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushManager.swift; sourceTree = "<group>"; };
 		E7739055E597C356543C6C1B /* ConnectionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionViewModel.swift; sourceTree = "<group>"; };
 		E941270DBD352352CC00A8AD /* FrigateEventTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateEventTests.swift; sourceTree = "<group>"; };
 		EF0CB2304730A118EE83990C /* VideoSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoSurface.swift; sourceTree = "<group>"; };
+		EFBA109363752143AB5FF7E4 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		F1D431561F9731ECAD915271 /* KeychainStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStoreTests.swift; sourceTree = "<group>"; };
 		F6028768C78679571379D11E /* ThumbnailService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailService.swift; sourceTree = "<group>"; };
 		FB42B27763C06995CC463A54 /* CachedEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CachedEvent.swift; sourceTree = "<group>"; };
@@ -275,6 +318,15 @@
 			path = Streaming;
 			sourceTree = "<group>";
 		};
+		5C8D3C2CD8FC2F9E36D4E21A /* RefrigateNotificationService */ = {
+			isa = PBXGroup;
+			children = (
+				A7E5DDD2DD2D97A0DAA21725 /* Info.plist */,
+				21240A1124A9229531027790 /* NotificationService.swift */,
+			);
+			path = RefrigateNotificationService;
+			sourceTree = "<group>";
+		};
 		6184143B3F8E23EE446026A1 /* Models */ = {
 			isa = PBXGroup;
 			children = (
@@ -303,6 +355,7 @@
 			isa = PBXGroup;
 			children = (
 				74A99718898338E5D6730644 /* EventClipPlayer.swift */,
+				86D4982E12829B47CE45E085 /* EventDetailLoader.swift */,
 				ADB79F8C994A462D3F52FFDB /* EventDetailScreen.swift */,
 				D47A6AB433CC4ECE25525AE7 /* EventFilter.swift */,
 				6773EC1407F3FB6EC9BE848F /* EventFilterSheet.swift */,
@@ -325,6 +378,7 @@
 			isa = PBXGroup;
 			children = (
 				D34CB1C565CDB000357ED1DE /* Refrigate */,
+				5C8D3C2CD8FC2F9E36D4E21A /* RefrigateNotificationService */,
 				B7DAC1181C929B6BAC82B81E /* RefrigateTests */,
 				BCB6BE4AEBC5C0DC2487AE85 /* Products */,
 			);
@@ -342,6 +396,7 @@
 		B7DAC1181C929B6BAC82B81E /* RefrigateTests */ = {
 			isa = PBXGroup;
 			children = (
+				77BC5F8D724FF0507D6D75FC /* AlertPayloadTests.swift */,
 				616D1AC0EAE5D77E1AE9FF37 /* CameraDisplayNameTests.swift */,
 				3D9E4A1552BBCA69A5F97F64 /* ConnectionViewModelTests.swift */,
 				2DAFE8BAC3DCB13023EC7D4D /* EventFilterTests.swift */,
@@ -353,6 +408,8 @@
 				BFA97D8FA1194100B8C7CE92 /* FrigateHTTPClientTests.swift */,
 				735BE5080CDD3FB98942D1F8 /* FrigateModelTests.swift */,
 				F1D431561F9731ECAD915271 /* KeychainStoreTests.swift */,
+				D7A59063E23F8EAB9CC0A9C6 /* NotificationRouterTests.swift */,
+				D0394194B8CED04DA2746D83 /* PushRegistrationClientTests.swift */,
 				0B1D9A46751AEC791AC4FFAF /* ReloginInterceptorTests.swift */,
 				52CDEDAEAE9E2A8B75114011 /* SmokeTest.swift */,
 				126CA95DD19E08245ED27339 /* StreamCoordinatorTests.swift */,
@@ -366,6 +423,7 @@
 			isa = PBXGroup;
 			children = (
 				6C77C76362FCF5F3F2DC2DF2 /* Refrigate.app */,
+				79799D3630A314CB2CDFAEB3 /* RefrigateNotificationService.appex */,
 				7FEFF9CC880D2391C4AC79CD /* RefrigateTests.xctest */,
 			);
 			name = Products;
@@ -399,11 +457,25 @@
 				F0819D0E0AA6FA53E2BA5A29 /* Events */,
 				6A729D85A560AEE608DACCFA /* Features */,
 				14E832FCFA05690E973AF24C /* Frigate */,
+				DE4DE15A52C21F3027624C1E /* Push */,
 				3BECF551E18A3209B2675962 /* Storage */,
 				5A9512C63557C7996F631C1B /* Streaming */,
 				F4439A83797A85D7BDB1C29A /* Thumbnails */,
 			);
 			path = Refrigate;
+			sourceTree = "<group>";
+		};
+		DE4DE15A52C21F3027624C1E /* Push */ = {
+			isa = PBXGroup;
+			children = (
+				503BB39D5857A4F62AF30B06 /* AlertPayload.swift */,
+				EFBA109363752143AB5FF7E4 /* AppDelegate.swift */,
+				BFD5BA567617D6AFA1446B51 /* NotificationRouter.swift */,
+				E026CD6143013356F9C1AB45 /* NotifierSettings.swift */,
+				E572645E27617EB70B15A422 /* PushManager.swift */,
+				E3C02990EED88E20A1E17938 /* PushRegistrationClient.swift */,
+			);
+			path = Push;
 			sourceTree = "<group>";
 		};
 		E97C5A746BCA4382E8B2C52B /* DesignSystem */ = {
@@ -443,10 +515,12 @@
 			buildPhases = (
 				6ABF33A31FF115E378B179BB /* Sources */,
 				7CDD0F257C9BE280EAA1A076 /* Frameworks */,
+				E3D72998FE2FD4272FD585CC /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				9E9702137AAB812D00736684 /* PBXTargetDependency */,
 			);
 			name = Refrigate;
 			packageProductDependencies = (
@@ -476,6 +550,23 @@
 			productReference = 7FEFF9CC880D2391C4AC79CD /* RefrigateTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		969711635EE8790F275AE26D /* RefrigateNotificationService */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8FDF97E05D5FC76FE48C5851 /* Build configuration list for PBXNativeTarget "RefrigateNotificationService" */;
+			buildPhases = (
+				D132147EEDF77115539C9784 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RefrigateNotificationService;
+			packageProductDependencies = (
+			);
+			productName = RefrigateNotificationService;
+			productReference = 79799D3630A314CB2CDFAEB3 /* RefrigateNotificationService.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -490,6 +581,10 @@
 						ProvisioningStyle = Automatic;
 					};
 					5D19B2858EB794F2A596BE52 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					969711635EE8790F275AE26D = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
@@ -514,6 +609,7 @@
 			projectRoot = "";
 			targets = (
 				223954A6DBD68EFB1025B38F /* Refrigate */,
+				969711635EE8790F275AE26D /* RefrigateNotificationService */,
 				5D19B2858EB794F2A596BE52 /* RefrigateTests */,
 			);
 		};
@@ -524,6 +620,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B2B4C6239BF9979A2CE65A81 /* AlertPayload.swift in Sources */,
+				295152B1B15274280088CCC2 /* AppDelegate.swift in Sources */,
 				73DEBACFC38350C24E384F32 /* CachedEvent.swift in Sources */,
 				EAF7152E88DE8F3AAD8D8FB0 /* Camera.swift in Sources */,
 				B2E9A90D7D367FCE486034BD /* CameraDetailScreen.swift in Sources */,
@@ -534,6 +632,7 @@
 				1F8FD224617143F957ADDAC0 /* ConnectionScreen.swift in Sources */,
 				D55F60C6FF74643541A572F0 /* ConnectionViewModel.swift in Sources */,
 				CCD71A40FE45C720D8E4BEE5 /* EventClipPlayer.swift in Sources */,
+				35CA3F33B1923001EBF4D4B4 /* EventDetailLoader.swift in Sources */,
 				83A46C31C75A549F2F19D8D4 /* EventDetailScreen.swift in Sources */,
 				EAE569C2C40C34CEEE052067 /* EventFilter.swift in Sources */,
 				DF04F954AA2B68AA971C00A6 /* EventFilterSheet.swift in Sources */,
@@ -553,6 +652,10 @@
 				C5DDAFEC83B633B95084AFEE /* HTTPSession.swift in Sources */,
 				F990997B5D27C8E156691BA5 /* KeychainStore.swift in Sources */,
 				C0253EE9BF566F5306E88126 /* MetadataSection.swift in Sources */,
+				F2CEE8F2E7ABB4DBEF816E5E /* NotificationRouter.swift in Sources */,
+				8AFAE463F033EC2F1F68CB84 /* NotifierSettings.swift in Sources */,
+				4D77F3A8400307434E3388D8 /* PushManager.swift in Sources */,
+				6401CDA57D30085C797C13AC /* PushRegistrationClient.swift in Sources */,
 				B2E335353BB0789440169317 /* RefCard.swift in Sources */,
 				CE982AB0E6BFEE226451407F /* RefChip.swift in Sources */,
 				6BAF1E61E9756B5A135F7440 /* RefMetricRow.swift in Sources */,
@@ -578,6 +681,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EEA3CC84DA5A0CD77E365237 /* AlertPayloadTests.swift in Sources */,
 				4D38BAB0D57F76A7FF0C3587 /* CameraDisplayNameTests.swift in Sources */,
 				047A009969DE2FACD015970E /* ConnectionViewModelTests.swift in Sources */,
 				DDB57D4A180D421014B9B602 /* EventFilterTests.swift in Sources */,
@@ -590,6 +694,8 @@
 				60E19FBB797A807EF68064BE /* FrigateModelTests.swift in Sources */,
 				68166CBAD8992EC582EB1682 /* KeychainStoreTests.swift in Sources */,
 				E806D4EE265A371CFBFF2945 /* MockHTTPSession.swift in Sources */,
+				15BC07E45CF4616276194009 /* NotificationRouterTests.swift in Sources */,
+				EFB6103CCD998DA0CAD6F913 /* PushRegistrationClientTests.swift in Sources */,
 				30A59E89BE3C6B513121DC97 /* ReloginInterceptorTests.swift in Sources */,
 				60344FBEA7DFA9F7AA2AF6F6 /* SmokeTest.swift in Sources */,
 				7EE5DF50AE541D55F38AB0FA /* StreamCoordinatorTests.swift in Sources */,
@@ -597,9 +703,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D132147EEDF77115539C9784 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0A1BFAD0E6640B329FCF0D2 /* NotificationService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		9E9702137AAB812D00736684 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 969711635EE8790F275AE26D /* RefrigateNotificationService */;
+			targetProxy = 3B911AAA3341808D27C494DC /* PBXContainerItemProxy */;
+		};
 		E743EEB7EC383C2830899EA7 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 223954A6DBD68EFB1025B38F /* Refrigate */;
@@ -694,6 +813,23 @@
 			};
 			name = Debug;
 		};
+		314D3DD7B67D7C8C44D9E43D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = RefrigateNotificationService/RefrigateNotificationService.entitlements;
+				INFOPLIST_FILE = RefrigateNotificationService/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.refrigate.Refrigate.NotificationService;
+				SDKROOT = iphoneos;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		3C0F6433DFEFC484D20A75A7 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -760,6 +896,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Refrigate/Refrigate.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = Refrigate/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -769,6 +906,23 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.refrigate.Refrigate;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7D4D6244FADAC68B4E9FF285 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = RefrigateNotificationService/RefrigateNotificationService.entitlements;
+				INFOPLIST_FILE = RefrigateNotificationService/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.refrigate.Refrigate.NotificationService;
+				SDKROOT = iphoneos;
+				SWIFT_STRICT_CONCURRENCY = minimal;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -794,6 +948,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Refrigate/Refrigate.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = Refrigate/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -833,6 +988,15 @@
 			buildConfigurations = (
 				149ABCD705C69A562C7CFCB1 /* Debug */,
 				DF99DF3B4303A783339F025F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8FDF97E05D5FC76FE48C5851 /* Build configuration list for PBXNativeTarget "RefrigateNotificationService" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D4D6244FADAC68B4E9FF285 /* Debug */,
+				314D3DD7B67D7C8C44D9E43D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
