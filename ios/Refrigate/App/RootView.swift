@@ -6,8 +6,15 @@ struct RootView: View {
     let modelContainer: ModelContainer
 
     @State private var profileStore = ServerProfileStore()
+    @State private var router = NotificationRouter.shared
+    @State private var selectedTab: Tab = .cameras
+    @State private var deepLinkEventID: String?
     private let keychain = KeychainStore()
     private let session: HTTPSession = URLSession.shared
+
+    private enum Tab: Hashable {
+        case cameras, grid, events, settings
+    }
 
     var body: some View {
         Group {
@@ -33,7 +40,7 @@ struct RootView: View {
         let thumbnails = ThumbnailService(session: session, baseURL: profile.serverURL)
         let syncService = EventSyncService(modelContainer: modelContainer)
 
-        TabView {
+        TabView(selection: $selectedTab) {
             NavigationStack {
                 ConnectedCamerasList(
                     interceptor: interceptor,
@@ -43,27 +50,47 @@ struct RootView: View {
                 )
             }
             .tabItem { Label("Cameras", systemImage: "list.bullet") }
+            .tag(Tab.cameras)
 
             NavigationStack {
                 ConnectedGrid(interceptor: interceptor, client: client, thumbnails: thumbnails)
             }
             .tabItem { Label("Grid", systemImage: "square.grid.2x2") }
+            .tag(Tab.grid)
 
             NavigationStack {
                 ConnectedEvents(
                     client: client,
                     interceptor: interceptor,
                     thumbnails: thumbnails,
-                    syncService: syncService
+                    syncService: syncService,
+                    deepLinkEventID: $deepLinkEventID
                 )
             }
             .tabItem { Label("Events", systemImage: "sparkles") }
+            .tag(Tab.events)
 
             NavigationStack {
-                SettingsScreen(profile: profile, onSignOut: signOut)
+                SettingsScreen(
+                    profile: profile,
+                    onSignOut: signOut,
+                    notifierSettings: NotifierSettings.shared,
+                    pushManager: PushManager.shared
+                )
             }
             .tabItem { Label("Settings", systemImage: "gear") }
+            .tag(Tab.settings)
         }
+        .onChange(of: router.pendingEventID) { _, _ in consumePendingDeepLink() }
+        .task { consumePendingDeepLink() }
+    }
+
+    /// Routes a tapped notification to the Events tab's Event Detail screen.
+    private func consumePendingDeepLink() {
+        guard let id = router.pendingEventID else { return }
+        deepLinkEventID = id
+        selectedTab = .events
+        router.pendingEventID = nil
     }
 
     private func makeHTTPClient(for profile: ServerProfile) -> FrigateHTTPClient {
@@ -85,6 +112,7 @@ struct RootView: View {
     }
 
     private func signOut() {
+        Task { await PushManager.shared.deregister() }
         if let profile = profileStore.active {
             try? keychain.clear(for: profile.id)
         }
@@ -151,6 +179,7 @@ private struct ConnectedEvents: View {
     let interceptor: ReloginInterceptor
     let thumbnails: ThumbnailService
     let syncService: EventSyncService
+    let deepLinkEventID: Binding<String?>
 
     @State private var filter = EventFilter()
     @State private var selected: CachedEvent?
@@ -178,6 +207,9 @@ private struct ConnectedEvents: View {
                 snapshotURL: client.eventSnapshotURL(id: event.id),
                 clipURL: client.eventClipURL(id: event.id)
             )
+        }
+        .navigationDestination(item: deepLinkEventID) { eventID in
+            EventDetailLoader(eventID: eventID, interceptor: interceptor, client: client)
         }
         .sheet(isPresented: $showingFilter) {
             EventFilterSheet(
