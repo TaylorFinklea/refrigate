@@ -1,6 +1,6 @@
 name: Refrigate
 options:
-  bundleIdPrefix: app.refrigate
+  bundleIdPrefix: dev.finklea
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -9,7 +9,7 @@ settings:
     SWIFT_VERSION: "5.10"
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: "K7CBQW6MPG"
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -44,7 +44,7 @@ targets:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
-        PRODUCT_BUNDLE_IDENTIFIER: app.refrigate.Refrigate
+        PRODUCT_BUNDLE_IDENTIFIER: dev.finklea.refrigate
         CODE_SIGN_ENTITLEMENTS: Refrigate/Refrigate.entitlements
   RefrigateNotificationService:
     type: app-extension
@@ -61,7 +61,7 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.refrigate.Refrigate.NotificationService
+        PRODUCT_BUNDLE_IDENTIFIER: dev.finklea.refrigate.NotificationService
         CODE_SIGN_ENTITLEMENTS: RefrigateNotificationService/RefrigateNotificationService.entitlements
         SWIFT_STRICT_CONCURRENCY: minimal
   RefrigateTests:
@@ -79,5 +79,5 @@ targets:
       - target: Refrigate
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.refrigate.RefrigateTests
+        PRODUCT_BUNDLE_IDENTIFIER: dev.finklea.refrigate.Tests
         GENERATE_INFOPLIST_FILE: YES

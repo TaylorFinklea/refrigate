@@ -3,7 +3,7 @@ import OSLog
 import UIKit
 @preconcurrency import WebRTC
 
-private let log = Logger(subsystem: "app.refrigate", category: "WebRTC")
+private let log = Logger(subsystem: "dev.finklea.refrigate", category: "WebRTC")
 
 @MainActor
 final class WebRTCPlayer: NSObject, StreamPlayer {

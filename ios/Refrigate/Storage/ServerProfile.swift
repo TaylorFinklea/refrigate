@@ -13,7 +13,7 @@ struct ServerProfile: Codable, Equatable, Sendable {
 @MainActor
 final class ServerProfileStore {
     private let defaults: UserDefaults
-    private let key = "app.refrigate.activeServer"
+    private let key = "dev.finklea.refrigate.activeServer"
 
     private(set) var active: ServerProfile?
 

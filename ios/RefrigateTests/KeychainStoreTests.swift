@@ -5,7 +5,7 @@ import Foundation
 @Suite(.serialized) struct KeychainStoreTests {
 
     private func uniqueStore() -> KeychainStore {
-        KeychainStore(service: "app.refrigate.tests.\(UUID().uuidString)")
+        KeychainStore(service: "dev.finklea.refrigate.tests.\(UUID().uuidString)")
     }
 
     @Test func roundtripsBearerToken() throws {

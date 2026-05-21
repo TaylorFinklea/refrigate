@@ -577,15 +577,15 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					223954A6DBD68EFB1025B38F = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = K7CBQW6MPG;
 						ProvisioningStyle = Automatic;
 					};
 					5D19B2858EB794F2A596BE52 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = K7CBQW6MPG;
 						ProvisioningStyle = Automatic;
 					};
 					969711635EE8790F275AE26D = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = K7CBQW6MPG;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -764,7 +764,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = K7CBQW6MPG;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -806,7 +806,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.refrigate.RefrigateTests;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.finklea.refrigate.Tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Refrigate.app/Refrigate";
@@ -823,7 +823,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.refrigate.Refrigate.NotificationService;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.finklea.refrigate.NotificationService;
 				SDKROOT = iphoneos;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -867,7 +867,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = K7CBQW6MPG;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -903,7 +903,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.refrigate.Refrigate;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.finklea.refrigate;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -920,7 +920,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.refrigate.Refrigate.NotificationService;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.finklea.refrigate.NotificationService;
 				SDKROOT = iphoneos;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -937,7 +937,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.refrigate.RefrigateTests;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.finklea.refrigate.Tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Refrigate.app/Refrigate";
@@ -955,7 +955,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.refrigate.Refrigate;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.finklea.refrigate;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";

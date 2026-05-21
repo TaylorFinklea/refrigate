@@ -14,7 +14,7 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] Brainstorm + spec Phase 2 — notifier service + APNs push notifications
 - [x] Implement Plan 2A — Go notifier service (branch `phase-2a`)
 - [x] Write + implement Plan 2B — iOS push integration (push entitlement, registration, Notification Service Extension, deep-link)
-- [ ] Apple Developer portal setup (push capability, App Group, APNs `.p8` key) + set `DEVELOPMENT_TEAM`
+- [ ] Apple Developer portal setup for `dev.finklea.refrigate` (push capability, App Group, APNs `.p8` key)
 - [ ] Deploy the notifier + end-to-end verify M2 on a physical device
 
 ### Next

@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 import OSLog
 
-private let log = Logger(subsystem: "app.refrigate", category: "Clip")
+private let log = Logger(subsystem: "dev.finklea.refrigate", category: "Clip")
 
 /// Loads and plays an event clip.
 ///

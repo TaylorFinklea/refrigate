@@ -12,7 +12,7 @@ struct KeychainStore: @unchecked Sendable {
 
     private let keychain: Keychain
 
-    init(service: String = "app.refrigate.credentials") {
+    init(service: String = "dev.finklea.refrigate.credentials") {
         self.keychain = Keychain(service: service)
     }
 

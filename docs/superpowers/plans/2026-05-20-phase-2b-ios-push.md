@@ -27,11 +27,11 @@
 
 These are signing-time requirements. Simulator builds (`make test`) succeed without them; a real device needs them.
 
-1. On the `app.refrigate.Refrigate` App ID, enable the **Push Notifications** capability.
-2. Enable the **App Groups** capability and create the group `group.app.refrigate`.
-3. Register the extension App ID `app.refrigate.Refrigate.NotificationService`; enable **App Groups** on it and assign the same group.
+1. On the `dev.finklea.refrigate` App ID, enable the **Push Notifications** capability.
+2. Enable the **App Groups** capability and create the group `group.dev.finklea.refrigate`.
+3. Register the extension App ID `dev.finklea.refrigate.NotificationService`; enable **App Groups** on it and assign the same group.
 4. Create an **APNs Auth Key** (`.p8`); record the **Key ID** and **Team ID** — these go into the notifier's env, not the app.
-5. Set `DEVELOPMENT_TEAM` in `ios/project.yml` (currently empty) before building to a device.
+5. `DEVELOPMENT_TEAM` in `ios/project.yml` is set to `K7CBQW6MPG`.
 
 ---
 
@@ -66,7 +66,7 @@ ios/
 
 **Files:** `ios/project.yml`, `ios/Refrigate/Refrigate.entitlements`, `ios/RefrigateNotificationService/RefrigateNotificationService.entitlements`, `ios/RefrigateNotificationService/NotificationService.swift`.
 
-- [ ] Add `Refrigate.entitlements` with `aps-environment` = `development` and the `group.app.refrigate` App Group.
+- [ ] Add `Refrigate.entitlements` with `aps-environment` = `development` and the `group.dev.finklea.refrigate` App Group.
 - [ ] Add the extension's entitlements file with the same App Group.
 - [ ] In `project.yml`: set `CODE_SIGN_ENTITLEMENTS` on the app target; add a dependency on the extension; add the `RefrigateNotificationService` target (`type: app-extension`, `NSExtension` point `com.apple.usernotifications.service`, principal class `$(PRODUCT_MODULE_NAME).NotificationService`).
 - [ ] The extension target overrides `SWIFT_STRICT_CONCURRENCY: minimal` — see Decision below.
@@ -89,7 +89,7 @@ ios/
 
 **Files:** `ios/Refrigate/Push/NotifierSettings.swift`.
 
-`@Observable @MainActor` singleton. `notifierURLString` and `notificationsEnabled` persist to the App Group `UserDefaults` suite (`group.app.refrigate`, falling back to `.standard`); `registrationSecret` persists to the Keychain. Computed `notifierURL: URL?`. No unit test — thin persistence; exercised through `PushManager`.
+`@Observable @MainActor` singleton. `notifierURLString` and `notificationsEnabled` persist to the App Group `UserDefaults` suite (`group.dev.finklea.refrigate`, falling back to `.standard`); `registrationSecret` persists to the Keychain. Computed `notifierURL: URL?`. No unit test — thin persistence; exercised through `PushManager`.
 
 ## Task 5: `PushRegistrationClient` — the `/devices` API client
 

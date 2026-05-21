@@ -6,7 +6,7 @@
 	<string>development</string>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.app.refrigate</string>
+		<string>group.dev.finklea.refrigate</string>
 	</array>
 </dict>
 </plist>

@@ -16,7 +16,7 @@ func requiredEnv() map[string]string {
 		"APNS_KEY_PATH":       "/keys/AuthKey.p8",
 		"APNS_KEY_ID":         "ABC123",
 		"APNS_TEAM_ID":        "TEAM456",
-		"APNS_TOPIC":          "app.refrigate.Refrigate",
+		"APNS_TOPIC":          "dev.finklea.refrigate",
 		"APNS_ENVIRONMENT":    "sandbox",
 		"REGISTRATION_SECRET": "s3cret",
 		"PUBLIC_URL":          "https://frig.example.com/notifier",

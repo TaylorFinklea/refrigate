@@ -11,7 +11,7 @@ push (with the snapshot as a lock-screen image) to every registered device.
 
 - Frigate publishing to an MQTT broker (`mqtt:` configured in Frigate).
 - An Apple Developer account with:
-  - Push Notifications enabled on the `app.refrigate.Refrigate` App ID.
+  - Push Notifications enabled on the `dev.finklea.refrigate` App ID.
   - An APNs Auth Key (`.p8`) — note its Key ID and your Team ID.
 
 ## Configuration (environment variables)
@@ -26,7 +26,7 @@ push (with the snapshot as a lock-screen image) to every registered device.
 | `APNS_KEY_PATH` | yes | — | path to the mounted `.p8` key |
 | `APNS_KEY_ID` | yes | — | APNs key ID |
 | `APNS_TEAM_ID` | yes | — | Apple Team ID |
-| `APNS_TOPIC` | yes | — | `app.refrigate.Refrigate` |
+| `APNS_TOPIC` | yes | — | `dev.finklea.refrigate` |
 | `APNS_ENVIRONMENT` | yes | — | `sandbox` or `production` |
 | `REGISTRATION_SECRET` | yes | — | shared secret for `POST /devices` |
 | `PUBLIC_URL` | yes | — | the notifier's externally reachable base URL |
@@ -49,7 +49,7 @@ Add to your Frigate `docker-compose.yml`:
       APNS_KEY_PATH: /keys/AuthKey.p8
       APNS_KEY_ID: ABC123XYZ
       APNS_TEAM_ID: TEAM456789
-      APNS_TOPIC: app.refrigate.Refrigate
+      APNS_TOPIC: dev.finklea.refrigate
       APNS_ENVIRONMENT: sandbox
       REGISTRATION_SECRET: pick-a-long-random-string
       PUBLIC_URL: https://frig.example.com/notifier

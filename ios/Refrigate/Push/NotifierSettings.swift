@@ -14,7 +14,7 @@ import Observation
 final class NotifierSettings {
     static let shared = NotifierSettings()
 
-    static let appGroup = "group.app.refrigate"
+    static let appGroup = "group.dev.finklea.refrigate"
 
     var notifierURLString: String
     var registrationSecret: String
@@ -31,7 +31,7 @@ final class NotifierSettings {
 
     init() {
         let defaults = UserDefaults(suiteName: Self.appGroup) ?? .standard
-        let keychain = Keychain(service: "app.refrigate.notifier")
+        let keychain = Keychain(service: "dev.finklea.refrigate.notifier")
         self.defaults = defaults
         self.keychain = keychain
         self.notifierURLString = defaults.string(forKey: Keys.url) ?? ""
