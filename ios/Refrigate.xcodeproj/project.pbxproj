@@ -49,6 +49,7 @@
 		6E603369985F71E72521DA1B /* HLSPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2036890FB7D6B8203930165E /* HLSPlayer.swift */; };
 		73DEBACFC38350C24E384F32 /* CachedEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB42B27763C06995CC463A54 /* CachedEvent.swift */; };
 		77F5F6423907CC578F4A2365 /* FrigateHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D8B42A191DC106DE912D20 /* FrigateHTTPClient.swift */; };
+		7B3C16691721530DE868A620 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 895E27E482D94A4B96F33AA2 /* Assets.xcassets */; };
 		7EE5DF50AE541D55F38AB0FA /* StreamCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 126CA95DD19E08245ED27339 /* StreamCoordinatorTests.swift */; };
 		83A46C31C75A549F2F19D8D4 /* EventDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADB79F8C994A462D3F52FFDB /* EventDetailScreen.swift */; };
 		8AFAE463F033EC2F1F68CB84 /* NotifierSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E026CD6143013356F9C1AB45 /* NotifierSettings.swift */; };
@@ -171,6 +172,7 @@
 		80C51C73579ACE14AB904BB3 /* RefrigateApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefrigateApp.swift; sourceTree = "<group>"; };
 		845254790A617ED39EF850BB /* GridTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridTile.swift; sourceTree = "<group>"; };
 		86D4982E12829B47CE45E085 /* EventDetailLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailLoader.swift; sourceTree = "<group>"; };
+		895E27E482D94A4B96F33AA2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		89EC38794D5EF65A57B1DA9E /* FrigateClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrigateClientTests.swift; sourceTree = "<group>"; };
 		8FC3C96CF79F30560420425A /* MetadataSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetadataSection.swift; sourceTree = "<group>"; };
 		97507D162F867C49152B2508 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
@@ -451,6 +453,7 @@
 		D34CB1C565CDB000357ED1DE /* Refrigate */ = {
 			isa = PBXGroup;
 			children = (
+				895E27E482D94A4B96F33AA2 /* Assets.xcassets */,
 				A7F801D194953E91D21DB3DE /* Info.plist */,
 				9DEA8C64D20FFACCD0DCDD27 /* App */,
 				E97C5A746BCA4382E8B2C52B /* DesignSystem */,
@@ -514,6 +517,7 @@
 			buildConfigurationList = 07746C7A314A1EF8F7B51915 /* Build configuration list for PBXNativeTarget "Refrigate" */;
 			buildPhases = (
 				6ABF33A31FF115E378B179BB /* Sources */,
+				5D82CD386596E166C4B04986 /* Resources */,
 				7CDD0F257C9BE280EAA1A076 /* Frameworks */,
 				E3D72998FE2FD4272FD585CC /* Embed Foundation Extensions */,
 			);
@@ -614,6 +618,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5D82CD386596E166C4B04986 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7B3C16691721530DE868A620 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		6ABF33A31FF115E378B179BB /* Sources */ = {

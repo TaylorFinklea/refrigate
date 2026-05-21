@@ -46,6 +46,7 @@ targets:
         SUPPORTS_MACCATALYST: NO
         PRODUCT_BUNDLE_IDENTIFIER: dev.finklea.refrigate
         CODE_SIGN_ENTITLEMENTS: Refrigate/Refrigate.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   RefrigateNotificationService:
     type: app-extension
     platform: iOS
