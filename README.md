@@ -38,6 +38,10 @@ account**: a `rebrand.sh` script swaps the bundle identifiers, and
 **[FORKING.md](FORKING.md)** walks through the Apple Developer portal setup,
 the build, and standing up your own notifier add-on. Budget about an hour.
 
+Working with an AI coding agent? Point it at the repo and say *"set up the
+fork for this"* — the [`set-up-fork`](.claude/skills/set-up-fork/SKILL.md)
+skill drives the whole process.
+
 ## Building the app
 
 You'll need:
