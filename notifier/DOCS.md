@@ -31,14 +31,15 @@ Frigate ──MQTT──▶ Refrigate Notifier ──APNs──▶ your iPhone
 ## Configuration
 
 Most options are defaulted or auto-detected. In a typical Home Assistant
-setup you only set **three**: `apns_key`, `apns_key_id`, and `public_url`.
+setup you set **four**: `apns_key`, `apns_key_id`, `apns_team_id`, and
+`public_url`.
 
 | Option | Notes |
 |--------|-------|
 | `apns_key` | **Required.** The contents of your APNs `.p8` key — see below. |
 | `apns_key_id` | **Required.** The 10-character Key ID of that key. |
+| `apns_team_id` | **Required.** Your Apple Developer Team ID. |
 | `public_url` | **Required.** The notifier's externally reachable base URL — e.g. `https://frig.example.com/notifier`. |
-| `apns_team_id` | Your Apple Developer Team ID. Defaults to `K7CBQW6MPG`. |
 | `apns_topic` | The app bundle ID. Defaults to `dev.finklea.refrigate`. |
 | `frigate_url` | Base URL of Frigate. Defaults to `http://ccab4aaf-frigate:5000` (the official Frigate add-on); change it if your Frigate runs elsewhere. |
 | `frigate_username` / `frigate_password` | Only if your Frigate requires a login. |

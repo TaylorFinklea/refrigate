@@ -55,7 +55,9 @@ xcrun simctl create "Refrigate-Test" \
 
 Push notifications additionally need an Apple Developer account: the Push
 Notifications and App Groups capabilities on the `dev.finklea.refrigate` App ID,
-and an APNs auth key. `DEVELOPMENT_TEAM` is set in `ios/project.yml`.
+and an APNs auth key. For device builds, set your Apple Team ID in the
+environment before `make generate` — `export DEVELOPMENT_TEAM=XXXXXXXXXX`;
+`ios/project.yml` reads it, so the ID is never committed.
 
 ## The notifier add-on
 

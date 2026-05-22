@@ -21,7 +21,7 @@ options:
   frigate_password: ""
   apns_key: ""
   apns_key_id: ""
-  apns_team_id: K7CBQW6MPG
+  apns_team_id: ""
   apns_topic: dev.finklea.refrigate
   registration_secret: ""
   public_url: ""

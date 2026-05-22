@@ -5,6 +5,8 @@
 .DS_Store
 
 # Xcode
+# The .xcodeproj is generated from project.yml by xcodegen — run `make generate`.
+ios/Refrigate.xcodeproj/
 xcuserdata/
 *.xcuserstate
 *.xcworkspace/xcuserdata/

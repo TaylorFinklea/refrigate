@@ -27,7 +27,7 @@
 
 ## Blockers
 
-- Plans 2A + 2B are both code-complete. The bundle identifiers were renamed to `dev.finklea.refrigate` and `DEVELOPMENT_TEAM` set to `K7CBQW6MPG` (2026-05-21). M2 is gated on user-side setup that can't be done from code:
+- Plans 2A + 2B are both code-complete. The bundle identifiers were renamed to `dev.finklea.refrigate` (2026-05-21); `DEVELOPMENT_TEAM` is read from an environment variable so the team ID stays out of the public repo. M2 is gated on user-side setup that can't be done from code:
   - **Apple Developer portal**: enable Push Notifications + App Groups on the `dev.finklea.refrigate` App ID, create the App Group `group.dev.finklea.refrigate`, register the extension App ID `dev.finklea.refrigate.NotificationService`, and create an APNs `.p8` auth key (Key ID + Team ID feed the notifier).
   - **Install the notifier add-on** in Home Assistant (add this repo as a custom add-on repository → install **Refrigate Notifier**), configure it, and expose its port 8080 through nginx at e.g. `frig.finklea.ninja/notifier/`.
 - Then verify end-to-end via a TestFlight build on a physical device: enable notifications in Settings, confirm a real Frigate alert pushes with the snapshot, and that tapping it opens Event Detail.

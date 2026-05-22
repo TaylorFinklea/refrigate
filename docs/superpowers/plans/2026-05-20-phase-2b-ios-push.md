@@ -31,7 +31,7 @@ These are signing-time requirements. Simulator builds (`make test`) succeed with
 2. Enable the **App Groups** capability and create the group `group.dev.finklea.refrigate`.
 3. Register the extension App ID `dev.finklea.refrigate.NotificationService`; enable **App Groups** on it and assign the same group.
 4. Create an **APNs Auth Key** (`.p8`); record the **Key ID** and **Team ID** — these go into the notifier's env, not the app.
-5. `DEVELOPMENT_TEAM` in `ios/project.yml` is set to `K7CBQW6MPG`.
+5. Set the `DEVELOPMENT_TEAM` environment variable to your Apple Team ID before `make generate` — `ios/project.yml` reads it so the ID is never committed.
 
 ---
 
