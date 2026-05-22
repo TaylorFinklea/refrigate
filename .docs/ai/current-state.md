@@ -4,7 +4,7 @@
 
 ## Active Branch
 
-`phase-2a` (the whole of M2 — Plan 2A the Go notifier *and* Plan 2B the iOS push integration land here; M2 merges to `main` as one unit). `main` is at `v0.1` (Plans 1A/1B/1C merged).
+`main`. All of M2 (Plans 2A + 2B, the notifier add-on) was merged from `phase-2a` into `main` on 2026-05-21. The repo is now public at `github.com/TaylorFinklea/refrigate` — also a Home Assistant custom add-on repository. `v0.1` is tagged; `v0.2` will be tagged after the physical-device verification.
 
 ## Last Session Summary
 
