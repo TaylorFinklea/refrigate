@@ -26,9 +26,17 @@ replaces the mobile experience with a native app:
 | `ios/` | The SwiftUI app for iPhone and iPad. |
 | `notifier/` | A Home Assistant add-on (Go service) that subscribes to Frigate's MQTT, and on each alert sends an APNs push with the snapshot. |
 
-Push notifications need a server-side relay (APNs requires server credentials),
-so the notifier runs alongside Frigate; the app registers its device token with
-it. See [`notifier/DOCS.md`](notifier/DOCS.md) for the add-on.
+Push notifications need a server-side sender (APNs requires server
+credentials), so the notifier runs alongside Frigate; the app registers its
+device token with it. See [`notifier/DOCS.md`](notifier/DOCS.md) for the add-on.
+
+## Running your own copy
+
+Refrigate is tied to one Apple Developer account — there is no shared push
+relay. To run your own, **fork the repo and re-base it onto your own Apple
+account**: a `rebrand.sh` script swaps the bundle identifiers, and
+**[FORKING.md](FORKING.md)** walks through the Apple Developer portal setup,
+the build, and standing up your own notifier add-on. Budget about an hour.
 
 ## Building the app
 

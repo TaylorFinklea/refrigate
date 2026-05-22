@@ -75,3 +75,14 @@
 - *HA base image + bashio* — the idiomatic base, but pins HA-base-image versions; plain `alpine` + `jq`/`curl` is self-contained and queries the Supervisor API directly.
 
 **Rationale**: The Go service is unchanged — it still takes env-var config and runs anywhere; `run.sh` is a thin adapter. The notifier's HTTP API stays on a mapped port (not HA Ingress) because the iOS app and its Notification Service Extension are not Home-Assistant-authenticated and must reach `/devices` + `/snapshot` directly through the user's reverse proxy.
+
+## [2026-05-22] Refrigate stays self-hosted; others fork rather than use a hosted relay
+
+**Context**: APNs requires a server-side sender that holds the app developer's key. For anyone other than the author to use Refrigate, there are two models: each person runs their own notifier under their own Apple Developer account (fork model), or the author runs a central relay holding their key and ships one app on the App Store (relay model — what Home Assistant does, funded via Nabu Casa).
+
+**Decision**: Refrigate stays a self-hosted, build-your-own project. The repo is open source (MIT); other people fork it and re-base it onto their own Apple Developer account — there is no hosted relay and no App Store distribution. `scripts/rebrand.sh` swaps the bundle identifiers and `FORKING.md` documents the rest, making a fork roughly a one-hour task.
+
+**Alternatives considered**:
+- *Run a hosted relay + App Store app* — gives others a frictionless experience, but converts a finishable project into an indefinite, unpaid operational + support + liability commitment for a security-notification service, and breaks the project's "no cloud component" principle.
+
+**Rationale**: A relay is a perpetual operational burden best carried by a funded organization, not a solo hobbyist. The community's need is already served by the HA Companion app + Frigate notification blueprints; Refrigate's value is a nicer native app, which the fork model delivers without the author operating anything. The decision is deliberately reversible — a relay can be added later if real demand appears; un-shipping a security service people depend on is not reversible. **Future agents: do not propose building a relay or a hosted backend unless the user reopens this.**

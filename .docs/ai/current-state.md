@@ -8,11 +8,12 @@
 
 ## Last Session Summary
 
-**Date**: 2026-05-21
+**Date**: 2026-05-22
 
 - Implemented **Plan 2A — the Go notifier service**: a single-binary Go service that subscribes to Frigate's `frigate/reviews` MQTT topic, filters to alert-onset events, fetches + re-serves the snapshot, and sends APNs pushes. 8 packages, ~28 Go unit tests.
 - Implemented **Plan 2B — the iOS push integration**: a new `Refrigate/Push/` package (`AlertPayload`, `NotificationRouter`, `NotifierSettings`, `PushRegistrationClient`, `PushManager`, `AppDelegate`), a `RefrigateNotificationService` Notification Service Extension that attaches the alert snapshot, app + extension entitlements (push + App Group `group.dev.finklea.refrigate`), a Settings → Notifications section, and a notification-tap deep-link to Event Detail via the new `EventDetailLoader`. 12 new unit tests.
-- **2026-05-21 follow-ups**: renamed the bundle identifiers to `dev.finklea.refrigate` + set `DEVELOPMENT_TEAM`; added the app icon; **packaged the notifier as a Home Assistant add-on** (`notifier/` is now a HA add-on — `config.yaml`, `run.sh`, alpine `Dockerfile`; repo root has `repository.yaml`).
+- **2026-05-21 follow-ups**: renamed the bundle identifiers to `dev.finklea.refrigate`; added the app icon; **packaged the notifier as a Home Assistant add-on** (`notifier/` is now a HA add-on — `config.yaml`, `run.sh`, alpine `Dockerfile`; repo root has `repository.yaml`).
+- **2026-05-22**: published the repo (public, MIT — `github.com/TaylorFinklea/refrigate`); scrubbed the Apple Team ID out of it (`project.yml` reads `DEVELOPMENT_TEAM` from the env, and the generated `.xcodeproj` is now gitignored); slimmed the notifier add-on config; added `FORKING.md` + `scripts/rebrand.sh`. Decided Refrigate stays self-hosted — others fork it, no hosted relay (see `decisions.md`).
 
 ## Build Status
 
