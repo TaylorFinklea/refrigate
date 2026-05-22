@@ -17,15 +17,25 @@ export APNS_KEY_PATH="$APNS_KEY_FILE"
 export APNS_KEY_ID="$(opt apns_key_id)"
 export APNS_TEAM_ID="$(opt apns_team_id)"
 export APNS_TOPIC="$(opt apns_topic)"
-export APNS_ENVIRONMENT="$(opt apns_environment)"
 
 # Frigate
 export FRIGATE_URL="$(opt frigate_url)"
 export FRIGATE_USERNAME="$(opt frigate_username)"
 export FRIGATE_PASSWORD="$(opt frigate_password)"
 
-# Notifier
-export REGISTRATION_SECRET="$(opt registration_secret)"
+# Notifier — when registration_secret is left blank, generate one on first run,
+# persist it across restarts, and log it so it can be entered in the iOS app.
+reg_secret="$(opt registration_secret)"
+if [ -z "$reg_secret" ]; then
+    secret_file=/data/registration_secret
+    if [ ! -s "$secret_file" ]; then
+        head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > "$secret_file"
+        chmod 600 "$secret_file"
+    fi
+    reg_secret="$(cat "$secret_file")"
+    echo "[refrigate-notifier] registration secret (enter this in the iOS app): ${reg_secret}"
+fi
+export REGISTRATION_SECRET="$reg_secret"
 export PUBLIC_URL="$(opt public_url)"
 export MQTT_TOPIC="$(opt mqtt_topic)"
 export DB_PATH="/data/notifier.db"

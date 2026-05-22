@@ -17,11 +17,10 @@ type Config struct {
 	FrigateUsername string
 	FrigatePassword string
 
-	APNSKeyPath     string
-	APNSKeyID       string
-	APNSTeamID      string
-	APNSTopic       string
-	APNSEnvironment string // "sandbox" or "production"
+	APNSKeyPath string
+	APNSKeyID   string
+	APNSTeamID  string
+	APNSTopic   string
 
 	RegistrationSecret string
 	PublicURL          string
@@ -44,7 +43,6 @@ func Load() (Config, error) {
 		APNSKeyID:          os.Getenv("APNS_KEY_ID"),
 		APNSTeamID:         os.Getenv("APNS_TEAM_ID"),
 		APNSTopic:          os.Getenv("APNS_TOPIC"),
-		APNSEnvironment:    os.Getenv("APNS_ENVIRONMENT"),
 		RegistrationSecret: os.Getenv("REGISTRATION_SECRET"),
 		PublicURL:          os.Getenv("PUBLIC_URL"),
 		ListenAddr:         envOr("LISTEN_ADDR", ":8080"),
@@ -58,7 +56,6 @@ func Load() (Config, error) {
 		"APNS_KEY_ID":         c.APNSKeyID,
 		"APNS_TEAM_ID":        c.APNSTeamID,
 		"APNS_TOPIC":          c.APNSTopic,
-		"APNS_ENVIRONMENT":    c.APNSEnvironment,
 		"REGISTRATION_SECRET": c.RegistrationSecret,
 		"PUBLIC_URL":          c.PublicURL,
 	}
@@ -66,9 +63,6 @@ func Load() (Config, error) {
 		if value == "" {
 			return Config{}, fmt.Errorf("required env var %s is not set", name)
 		}
-	}
-	if c.APNSEnvironment != "sandbox" && c.APNSEnvironment != "production" {
-		return Config{}, fmt.Errorf("APNS_ENVIRONMENT must be 'sandbox' or 'production', got %q", c.APNSEnvironment)
 	}
 	return c, nil
 }

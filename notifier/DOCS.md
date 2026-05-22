@@ -30,20 +30,25 @@ Frigate ──MQTT──▶ Refrigate Notifier ──APNs──▶ your iPhone
 
 ## Configuration
 
-| Option | Required | Notes |
-|--------|----------|-------|
-| `frigate_url` | yes | Base URL of Frigate, reachable from the add-on — e.g. `http://<HA-IP>:5000`. |
-| `frigate_username` / `frigate_password` | no | Only if your Frigate requires a login. Leave blank otherwise. |
-| `apns_key` | yes | The contents of your APNs `.p8` key — see below. |
-| `apns_key_id` | yes | The 10-character Key ID of that key. |
-| `apns_team_id` | yes | Your Apple Developer Team ID. |
-| `apns_topic` | yes | The app bundle ID. Default `dev.finklea.refrigate`. |
-| `apns_environment` | yes | `production` for a TestFlight / App Store build, `sandbox` for a build run from Xcode. |
-| `registration_secret` | yes | A long random string. The **same value** goes into the iOS app. |
-| `public_url` | yes | The notifier's externally reachable base URL — e.g. `https://frig.example.com/notifier`. |
-| `mqtt_topic` | no | Frigate's review topic. Default `frigate/reviews`. |
-| `mqtt_broker` | no | Leave blank to use Home Assistant's MQTT broker automatically. Set (e.g. `tcp://host:1883`) only to override. |
-| `mqtt_username` / `mqtt_password` | no | Only used alongside a manual `mqtt_broker`. |
+Most options are defaulted or auto-detected. In a typical Home Assistant
+setup you only set **three**: `apns_key`, `apns_key_id`, and `public_url`.
+
+| Option | Notes |
+|--------|-------|
+| `apns_key` | **Required.** The contents of your APNs `.p8` key — see below. |
+| `apns_key_id` | **Required.** The 10-character Key ID of that key. |
+| `public_url` | **Required.** The notifier's externally reachable base URL — e.g. `https://frig.example.com/notifier`. |
+| `apns_team_id` | Your Apple Developer Team ID. Defaults to `K7CBQW6MPG`. |
+| `apns_topic` | The app bundle ID. Defaults to `dev.finklea.refrigate`. |
+| `frigate_url` | Base URL of Frigate. Defaults to `http://ccab4aaf-frigate:5000` (the official Frigate add-on); change it if your Frigate runs elsewhere. |
+| `frigate_username` / `frigate_password` | Only if your Frigate requires a login. |
+| `registration_secret` | Leave blank: the add-on generates one on first start and prints it in the log — copy that into the iOS app. Set it only to pin a specific value. |
+| `mqtt_topic` | Frigate's review topic. Defaults to `frigate/reviews`. |
+| `mqtt_broker` / `mqtt_username` / `mqtt_password` | Leave blank to use Home Assistant's MQTT broker automatically. Set only to point at a different broker. |
+
+The APNs environment (sandbox vs production) is **not** configured here — the
+iOS app reports it per device when it registers, and the notifier routes each
+push accordingly.
 
 ### Pasting the APNs key
 
@@ -69,19 +74,20 @@ are not Home-Assistant-authenticated.
 ## In the iOS app
 
 Open **Refrigate → Settings → Notifications**, enter the `public_url` and the
-`registration_secret`, and turn **Enable Notifications** on. The status row
-should read "Registered".
+registration secret (printed in the add-on's startup log), and turn **Enable
+Notifications** on. The status row should read "Registered".
 
 ## Troubleshooting
 
 - **Add-on log says "no MQTT broker"** — configure the MQTT integration in
   Home Assistant, or set `mqtt_broker` manually.
-- **No pushes arrive** — check `apns_environment` matches the build: a build
-  run from Xcode registers as `sandbox`, a TestFlight build as `production`.
+- **No pushes arrive** — confirm the app shows "Registered" in Settings →
+  Notifications and the add-on log shows the push being sent. The sandbox vs
+  production APNs environment is chosen automatically per device.
 - **Snapshot missing from the push** — confirm `public_url` is reachable from
   the internet and resolves to port 8080.
-- **`POST /devices` rejected** — the `registration_secret` in the app must
-  match the add-on option exactly.
+- **`POST /devices` rejected** — the registration secret in the app must match
+  the add-on's exactly; find the add-on's value in its startup log.
 
 ## HTTP API
 

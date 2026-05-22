@@ -17,7 +17,6 @@ func requiredEnv() map[string]string {
 		"APNS_KEY_ID":         "ABC123",
 		"APNS_TEAM_ID":        "TEAM456",
 		"APNS_TOPIC":          "dev.finklea.refrigate",
-		"APNS_ENVIRONMENT":    "sandbox",
 		"REGISTRATION_SECRET": "s3cret",
 		"PUBLIC_URL":          "https://frig.example.com/notifier",
 	}
@@ -46,14 +45,5 @@ func TestLoadFailsOnMissingRequired(t *testing.T) {
 	setEnv(t, env)
 	if _, err := Load(); err == nil {
 		t.Fatal("Load should fail when APNS_KEY_ID is missing")
-	}
-}
-
-func TestLoadRejectsBadEnvironment(t *testing.T) {
-	env := requiredEnv()
-	env["APNS_ENVIRONMENT"] = "staging"
-	setEnv(t, env)
-	if _, err := Load(); err == nil {
-		t.Fatal("Load should reject APNS_ENVIRONMENT=staging")
 	}
 }

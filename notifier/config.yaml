@@ -1,5 +1,5 @@
 name: Refrigate Notifier
-version: "0.2.0"
+version: "0.2.1"
 slug: refrigate_notifier
 description: Relays Frigate review alerts to the Refrigate iOS app as APNs push notifications
 url: https://github.com/TaylorFinklea/refrigate
@@ -16,14 +16,13 @@ ports:
 ports_description:
   "8080/tcp": Notifier HTTP API — device registration + snapshot serving (put this behind your reverse proxy)
 options:
-  frigate_url: ""
+  frigate_url: "http://ccab4aaf-frigate:5000"
   frigate_username: ""
   frigate_password: ""
   apns_key: ""
   apns_key_id: ""
-  apns_team_id: ""
+  apns_team_id: K7CBQW6MPG
   apns_topic: dev.finklea.refrigate
-  apns_environment: production
   registration_secret: ""
   public_url: ""
   mqtt_topic: frigate/reviews
@@ -38,8 +37,7 @@ schema:
   apns_key_id: str
   apns_team_id: str
   apns_topic: str
-  apns_environment: "list(sandbox|production)"
-  registration_secret: password
+  registration_secret: "password?"
   public_url: str
   mqtt_topic: "str?"
   mqtt_broker: "str?"
