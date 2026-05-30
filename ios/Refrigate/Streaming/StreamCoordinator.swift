@@ -62,12 +62,16 @@ final class StreamCoordinator {
 
     /// Stream the chosen player's states to the coordinator's combined stream.
     /// On `.failed` swap to the alternate (if any); on `.playing` cancel the
-    /// fallback timer.
+    /// fallback timer. The `chosen === self.active` re-check guards against
+    /// a stale-state forward after a swap: the old player can emit one more
+    /// state between when swap() reassigns `active` and when the new bridge
+    /// cancels this task, and yielding that stale state would leak the prior
+    /// player's lifecycle into the combined stream.
     private func bridgeStates(of chosen: any StreamPlayer, alternate: (any StreamPlayer)?) {
         stateBridgeTask?.cancel()
         stateBridgeTask = Task { [weak self, chosen, alternate] in
             for await state in chosen.states {
-                guard let self else { return }
+                guard let self, chosen === self.active else { return }
                 self.stateContinuation.yield(state)
                 switch state {
                 case .failed:
@@ -85,6 +89,9 @@ final class StreamCoordinator {
     }
 
     private func swap(to next: any StreamPlayer, alternate: (any StreamPlayer)?) {
+        // Cancel the bridge first so the prior player's pending state (if
+        // any) can't get forwarded after we reassign `active`.
+        stateBridgeTask?.cancel()
         active?.stop()
         active = next
         stateContinuation.yield(.connecting)

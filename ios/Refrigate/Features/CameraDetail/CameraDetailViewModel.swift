@@ -31,6 +31,14 @@ final class CameraDetailViewModel {
         coordinator.stop()
     }
 
+    /// User-driven recovery from a failed stream. The previous coordinator
+    /// state is torn down, then start() re-runs with the current preference
+    /// so a transient network blip doesn't leave the view stranded.
+    func restart() {
+        stop()
+        start()
+    }
+
     func toggleMute() {
         muted.toggle()
         coordinator.setMuted(muted)

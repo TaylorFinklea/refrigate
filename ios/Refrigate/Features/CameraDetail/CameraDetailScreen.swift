@@ -11,6 +11,7 @@ struct CameraDetailScreen: View {
             }
             .padding(Spacing.refL)
         }
+        .refreshable { viewModel.restart() }
         .navigationTitle(viewModel.camera.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -21,11 +22,14 @@ struct CameraDetailScreen: View {
                     } label: {
                         Image(systemName: viewModel.preferWebRTC ? "bolt.fill" : "bolt.slash")
                     }
+                    .accessibilityLabel(viewModel.preferWebRTC ? "Low-latency on" : "Low-latency off")
+                    .help(viewModel.preferWebRTC ? "Low-latency WebRTC playback on. Tap to switch to HLS." : "Standard HLS playback. Tap to switch to low-latency WebRTC.")
                     Button {
                         viewModel.toggleMute()
                     } label: {
                         Image(systemName: viewModel.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                     }
+                    .accessibilityLabel(viewModel.muted ? "Unmute audio" : "Mute audio")
                 }
             }
         }
@@ -42,10 +46,12 @@ struct CameraDetailScreen: View {
                 ProgressView().tint(.white)
             }
             if case .failed(let reason) = viewModel.streamState {
-                VStack {
+                VStack(spacing: Spacing.refM) {
                     Image(systemName: "exclamationmark.triangle")
                         .foregroundStyle(Color.refDanger)
                     Text(reason).font(.refCaption).foregroundStyle(.white)
+                    Button("Retry") { viewModel.restart() }
+                        .buttonStyle(.borderedProminent)
                 }
                 .padding(Spacing.refL)
                 .background(Color.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 8))

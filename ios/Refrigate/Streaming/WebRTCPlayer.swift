@@ -27,7 +27,12 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
     init(signalingURL: URL) {
         self.signalingURL = signalingURL
 
-        RTCInitializeSSL()
+        // RTCInitializeSSL/RTCCleanupSSL are process-wide. Coupling them to
+        // each player's init/deinit invokes them repeatedly as users browse
+        // cameras and can race with an existing connection. Init once at
+        // first instantiation; never clean up — there's nothing to release
+        // until the app terminates.
+        _ = Self.sslInitOnce
         let encoder = RTCDefaultVideoEncoderFactory()
         let decoder = RTCDefaultVideoDecoderFactory()
         self.factory = RTCPeerConnectionFactory(encoderFactory: encoder, decoderFactory: decoder)
@@ -47,9 +52,9 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         super.init()
     }
 
-    deinit {
-        RTCCleanupSSL()
-    }
+    private static let sslInitOnce: Void = {
+        RTCInitializeSSL()
+    }()
 
     func start() {
         stateContinuation.yield(.connecting)
@@ -168,6 +173,11 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
                     let reason = describe(error)
                     log.error("WebSocket receive failed: \(reason, privacy: .public)")
                     self.stateContinuation.yield(.failed(reason: "WebRTC: signaling channel closed: \(reason)"))
+                    // Tear down so the peer connection, video track, and
+                    // socket don't leak when the channel closes — the
+                    // coordinator may swap players but the failed player
+                    // would otherwise hold its resources until process exit.
+                    self.teardown()
                     return
                 }
             }
