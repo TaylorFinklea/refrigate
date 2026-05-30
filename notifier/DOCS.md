@@ -43,7 +43,7 @@ setup you set **four**: `apns_key`, `apns_key_id`, `apns_team_id`, and
 | `apns_topic` | The app bundle ID. Defaults to `dev.finklea.refrigate`. |
 | `frigate_url` | Base URL of Frigate. Defaults to `http://ccab4aaf-frigate:5000` (the official Frigate add-on); change it if your Frigate runs elsewhere. |
 | `frigate_username` / `frigate_password` | Only if your Frigate requires a login. |
-| `registration_secret` | Leave blank: the add-on generates one on first start and prints it in the log — copy that into the iOS app. Set it only to pin a specific value. |
+| `registration_secret` | Leave blank: the add-on generates one **on first start only** and prints it in the log — copy that into the iOS app. Subsequent restarts reuse the stored value silently. Set it explicitly only to pin a specific value. To rotate, see "Rotating the registration secret" below. |
 | `mqtt_topic` | Frigate's review topic. Defaults to `frigate/reviews`. |
 | `mqtt_broker` / `mqtt_username` / `mqtt_password` | Leave blank to use Home Assistant's MQTT broker automatically. Set only to point at a different broker. |
 
@@ -78,17 +78,38 @@ Open **Refrigate → Settings → Notifications**, enter the `public_url` and th
 registration secret (printed in the add-on's startup log), and turn **Enable
 Notifications** on. The status row should read "Registered".
 
+## Rotating the registration secret
+
+The auto-generated secret is logged only on the boot that created it; on
+subsequent restarts the add-on uses the persisted value silently. If you
+ever need to rotate (e.g. you accidentally pasted the log into a public
+chat):
+
+1. Stop the **Refrigate Notifier** add-on.
+2. Remove the stored value: `rm /data/registration_secret` (via the
+   Terminal & SSH add-on, or the SSH add-on of your choice).
+3. Start the add-on again. The startup log will print a new secret.
+4. In the iOS app, **Settings → Notifications**, paste the new secret.
+   The "Retry Registration" button will re-handshake with the notifier.
+
 ## Troubleshooting
 
 - **Add-on log says "no MQTT broker"** — configure the MQTT integration in
   Home Assistant, or set `mqtt_broker` manually.
 - **No pushes arrive** — confirm the app shows "Registered" in Settings →
   Notifications and the add-on log shows the push being sent. The sandbox vs
-  production APNs environment is chosen automatically per device.
+  production APNs environment is chosen automatically per device; if the log
+  shows the notifier auto-correcting an environment, that's normal on a
+  Debug→TestFlight transition.
+- **`/readyz` returns 503** — the MQTT broker is down or unreachable. The
+  notifier auto-reconnects but won't deliver pushes until it does.
 - **Snapshot missing from the push** — confirm `public_url` is reachable from
   the internet and resolves to port 8080.
 - **`POST /devices` rejected** — the registration secret in the app must match
   the add-on's exactly; find the add-on's value in its startup log.
+- **`POST /devices` returns 429** — the per-IP rate limit is 10 req/min. A
+  legitimate client should never hit this; if you do, something is repeatedly
+  re-registering.
 
 ## HTTP API
 
@@ -97,4 +118,5 @@ Notifications** on. The status row should read "Registered".
 | `POST /devices` | `X-Registration-Secret` header | register `{token, environment}` |
 | `DELETE /devices/{token}` | `X-Registration-Secret` header | deregister |
 | `GET /snapshot/{reviewID}?t=<nonce>` | nonce in the URL | the cached alert snapshot |
-| `GET /healthz` | none | liveness |
+| `GET /healthz` | none | liveness — the process is running |
+| `GET /readyz` | none | readiness — MQTT is connected, pushes are flowing |

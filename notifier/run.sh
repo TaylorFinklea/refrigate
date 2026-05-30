@@ -24,16 +24,25 @@ export FRIGATE_USERNAME="$(opt frigate_username)"
 export FRIGATE_PASSWORD="$(opt frigate_password)"
 
 # Notifier — when registration_secret is left blank, generate one on first run,
-# persist it across restarts, and log it so it can be entered in the iOS app.
+# persist it across restarts, and log it once (only on generation) so it can be
+# entered in the iOS app. Subsequent restarts read the persisted file silently
+# so the secret doesn't keep accumulating in the add-on log buffer (which HA
+# users frequently copy-paste into issues and screenshots).
+#
+# To rotate: stop the add-on, `rm /data/registration_secret`, start the add-on,
+# re-enter the new value in the iOS app.
 reg_secret="$(opt registration_secret)"
 if [ -z "$reg_secret" ]; then
     secret_file=/data/registration_secret
     if [ ! -s "$secret_file" ]; then
         head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > "$secret_file"
         chmod 600 "$secret_file"
+        reg_secret="$(cat "$secret_file")"
+        echo "[refrigate-notifier] generated registration secret (enter this in the iOS app): ${reg_secret}"
+    else
+        reg_secret="$(cat "$secret_file")"
+        echo "[refrigate-notifier] using stored registration secret from /data/registration_secret"
     fi
-    reg_secret="$(cat "$secret_file")"
-    echo "[refrigate-notifier] registration secret (enter this in the iOS app): ${reg_secret}"
 fi
 export REGISTRATION_SECRET="$reg_secret"
 export PUBLIC_URL="$(opt public_url)"
