@@ -4,11 +4,21 @@
 
 ## Active Branch
 
-`main`. M2 is code-complete and hardened. Repo is public at `github.com/TaylorFinklea/refrigate` (also a Home Assistant custom add-on repository). `v0.1` is tagged; `v0.2` will be tagged after the physical-device verification.
+`main`. M2 is code-complete + hardened + UX-polished. Repo is public at `github.com/TaylorFinklea/refrigate` (also a Home Assistant custom add-on repository). `v0.1` is tagged; `v0.2` will be tagged after the physical-device verification.
 
 ## Last Session Summary
 
 **Date**: 2026-05-30
+
+After M2 hardening (recorded below), Phase 2 UX polish landed in 2 commits on `main`:
+
+11. `feat(ios): iPad sidebar + list-detail layout; friendly camera errors` — RootView gets `.tabViewStyle(.sidebarAdaptable)`; ConnectedCamerasList / ConnectedGrid / ConnectedEvents each become `NavigationSplitView` with placeholder `ContentUnavailableView` in the empty detail column. Events tab reconciles selected-vs-deepLink in a single `eventDetail` builder with a fresh-deep-link precedence rule. CamerasViewModel + GridScreen route errors through a new top-level `friendlyMessage(for:)` helper switching on FrigateError. Sign Out removed from CamerasListScreen toolbar (Settings still has it).
+
+12. `feat(ios): Phase 2 UX — events states, share, retry affordances` — EventsListScreen + ConnectedEvents gain `isInitialLoading` and a `LoadMorePhase` enum (idle | loading | endReached | failed) so the footer doesn't spin forever and a failed page surfaces "Try Again"; the empty state distinguishes "no events" from "no matches for this filter". EventDetailScreen gains a toolbar ShareLink (image + preview) and a "Try Again" / "Show Snapshot" recovery in the failed clip branch. EventDetailLoader carries failure messages by case (notFound vs unauthorized vs transport) with a retry closure. RefStateView.Style.error now accepts an optional retry rendered via ContentUnavailableView's actions slot. ConnectionScreen URL footer expands with LAN + reverse-proxy examples; credentials step now shows the server URL above the fields and has an "Edit Server URL" button calling new `backToURLStep()`. SettingsScreen maps `authMode` raw enum to "Basic Auth" / "Frigate Login" / "None" instead of "Jwt"; the Sign Out section footer documents the credential-update workaround until the in-app editor ships.
+
+## M2 Hardening (earlier this same session)
+
+**Date**: 2026-05-30 (earlier)
 
 Ran a multi-dimensional bug-sweep workflow over the whole project (wf_0e4a13b1-c3f, 7 finder agents × adversarial verification = 130 confirmed findings) then implemented the entire critical+high+reliability fix set in 8 commits before phone verification, per user-chosen scope ("All blockers + reliability fixes in one push, then phone, then UX").
 
@@ -37,9 +47,9 @@ Scope decisions (recorded in `.docs/ai/phases/m2-hardening-spec.md`):
 
 ## Known Limitations
 
-- **HLS Cookie refresh on relogin** — deferred from this hardening pass. The Cookie header is captured at `start()` and not rebuilt on mid-stream token rotation. This is an uncommon edge case (typical JWT lifetime is much longer than a live-view session) and tracked in roadmap → Next.
-- **Event clip playback in the iOS Simulator** — unchanged: Simulator can't decode 2560×1920 H.264. Needs physical-device verification.
-- **iPad layout** — still a stretched-iPhone TabView. Phase 2 UX work (deferred).
+- **HLS Cookie refresh on relogin** — deferred. The Cookie header is captured at `start()` and not rebuilt on mid-stream token rotation. Uncommon edge case (typical JWT lifetime is much longer than a live-view session).
+- **Event clip playback in the iOS Simulator** — unchanged: Simulator can't decode 2560×1920 H.264. The Event Detail screen's new "Show Snapshot" button is the in-app workaround. Real test still needs a physical device.
+- **In-app credentials editor** — deferred. Today, updating Frigate creds means Sign Out + sign back in (footer text in Settings → Server documents this). A sheet with re-entry + verify is on the Phase 2 backlog.
 
 ## Blockers
 

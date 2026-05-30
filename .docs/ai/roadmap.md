@@ -20,7 +20,9 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [ ] Install the Refrigate Notifier add-on in Home Assistant, then end-to-end verify M2 on a physical device
 
 ### Next
-- [ ] Phase 2 UX polish (deferred from M2 hardening): NavigationSplitView + .sidebarAdaptable TabView for iPad; ConnectionScreen test-connection action + URL-format hints; CamerasList/Grid friendly error messages + Sign Out removed from toolbar; EventsList loading vs empty distinction + load-more end-of-feed; EventDetailScreen ShareLink + retry on clip failure; EventDetailLoader retry on deep-link error; Settings credentials editor + friendly auth-mode labels; iOS 26 Liquid Glass adoption
+- [x] Phase 2 UX polish (2026-05-30): sidebarAdaptable TabView + per-tab NavigationSplitView for iPad; ConnectionScreen URL examples + Edit-Server-URL on credentials step; CamerasList/Grid friendly errors + Sign Out removed from toolbar; EventsList isInitialLoading + LoadMorePhase machine; EventDetailScreen ShareLink + clip-failure recovery; EventDetailLoader retry with case-specific copy; Settings friendly auth-mode labels
+- [ ] In-app credentials editor (defer-it from Phase 2): a sheet from Settings that re-enters basic/jwt creds and verifies before save, removing the "sign out and back in" workaround
+- [ ] iOS 26 Liquid Glass adoption (gated on `#available`, deployment target is iOS 18)
 - [ ] HLS Cookie refresh on relogin (mid-stream auth-rotation) — wire ReloginInterceptor to notify HLSPlayer
 - [ ] Verify event clip playback on a physical device (works in code; iOS Simulator can't decode 2560×1920 H.264)
 - [ ] iPad landscape 4-column grid polish
