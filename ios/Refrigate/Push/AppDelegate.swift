@@ -17,6 +17,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         center.setNotificationCategories([
             UNNotificationCategory(identifier: "FRIGATE_ALERT", actions: [], intentIdentifiers: [])
         ])
+        // Cold launches that opened the app from a notification tap deliver
+        // the payload here in addition to (sometimes ahead of) the
+        // didReceive: delegate callback. Surface it to the router either way.
+        if let remote = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
+            NotificationRouter.shared.handleNotification(userInfo: remote)
+        }
         Task { await PushManager.shared.syncIfEnabled() }
         return true
     }

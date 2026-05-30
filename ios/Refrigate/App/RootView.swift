@@ -30,6 +30,13 @@ struct RootView: View {
                 )
             }
         }
+        // Mounted at the top level so a notification tap that arrives while
+        // signed out is consumed (or discarded as stale) as soon as the user
+        // signs in — and never strands a deep-link inside the unmounted
+        // connected tree.
+        .onChange(of: router.pendingEventID) { _, _ in consumePendingDeepLink() }
+        .onChange(of: profileStore.active?.id) { _, _ in consumePendingDeepLink() }
+        .task { consumePendingDeepLink() }
     }
 
     @ViewBuilder
@@ -86,11 +93,19 @@ struct RootView: View {
     }
 
     /// Routes a tapped notification to the Events tab's Event Detail screen.
+    /// Only navigates when a profile is active and the pending value is
+    /// fresh — otherwise the value is dropped so a stale tap from a previous
+    /// session can't hijack the next sign-in.
     private func consumePendingDeepLink() {
-        guard let id = router.pendingEventID else { return }
+        guard router.pendingEventID != nil else { return }
+        guard profileStore.active != nil else { return }
+        guard router.hasFreshPending, let id = router.pendingEventID else {
+            router.clearPending()
+            return
+        }
         deepLinkEventID = id
         selectedTab = .events
-        router.pendingEventID = nil
+        router.clearPending()
     }
 
     private func makeHTTPClient(for profile: ServerProfile) -> FrigateHTTPClient {
@@ -116,6 +131,7 @@ struct RootView: View {
         if let profile = profileStore.active {
             try? keychain.clear(for: profile.id)
         }
+        router.clearPending()
         profileStore.clear()
     }
 }
