@@ -47,6 +47,9 @@ struct FrigateClient: Sendable {
     }
 
     /// Fetches events from `/api/events`. Empty `cameras`/`labels` mean "all".
+    /// Builds the query via URLComponents so camera or label names with
+    /// spaces, commas, or other reserved characters are percent-encoded
+    /// correctly instead of producing a malformed URL.
     func events(
         cameras: [String],
         labels: [String],
@@ -54,20 +57,24 @@ struct FrigateClient: Sendable {
         after: Date?,
         limit: Int
     ) async throws -> [FrigateEvent] {
-        var query: [String] = ["limit=\(limit)"]
+        var items: [URLQueryItem] = [URLQueryItem(name: "limit", value: "\(limit)")]
         if !cameras.isEmpty {
-            query.append("cameras=\(cameras.joined(separator: ","))")
+            items.append(URLQueryItem(name: "cameras", value: cameras.joined(separator: ",")))
         }
         if !labels.isEmpty {
-            query.append("labels=\(labels.joined(separator: ","))")
+            items.append(URLQueryItem(name: "labels", value: labels.joined(separator: ",")))
         }
         if let before {
-            query.append("before=\(Int(before.timeIntervalSince1970))")
+            items.append(URLQueryItem(name: "before", value: "\(Int(before.timeIntervalSince1970))"))
         }
         if let after {
-            query.append("after=\(Int(after.timeIntervalSince1970))")
+            items.append(URLQueryItem(name: "after", value: "\(Int(after.timeIntervalSince1970))"))
         }
-        return try await http.get("/api/events?\(query.joined(separator: "&"))")
+        var components = URLComponents()
+        components.path = "/api/events"
+        components.queryItems = items
+        let path = components.string ?? "/api/events"
+        return try await http.get(path)
     }
 
     /// Fetches a single event by id from `/api/events/<id>`. Used by the

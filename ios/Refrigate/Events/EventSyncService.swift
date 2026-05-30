@@ -26,8 +26,6 @@ actor EventSyncService {
         // Swift 6 strict concurrency checking.
         let all = try modelContext.fetch(FetchDescriptor<CachedEvent>())
             .sorted { $0.startTime > $1.startTime }
-        guard all.count > maxEvents else { return }
-
         let cutoff = Date().addingTimeInterval(-Double(retentionDays) * 86_400)
         for (index, event) in all.enumerated() {
             let withinCount = index < maxEvents
