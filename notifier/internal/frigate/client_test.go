@@ -1,6 +1,7 @@
 package frigate
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -29,7 +30,8 @@ func TestSnapshotLogsInThenFetches(t *testing.T) {
 	defer srv.Close()
 
 	c := NewClient(srv.URL, "user", "pass")
-	data, err := c.Snapshot("e1")
+	ctx := context.Background()
+	data, err := c.Snapshot(ctx, "e1")
 	if err != nil {
 		t.Fatalf("Snapshot: %v", err)
 	}
@@ -41,7 +43,7 @@ func TestSnapshotLogsInThenFetches(t *testing.T) {
 	}
 
 	// Second call reuses the cookie — no second login.
-	if _, err := c.Snapshot("e1"); err != nil {
+	if _, err := c.Snapshot(ctx, "e1"); err != nil {
 		t.Fatalf("second Snapshot: %v", err)
 	}
 	if loginHits != 1 {
@@ -75,10 +77,11 @@ func TestSnapshotRetriesOn401(t *testing.T) {
 	defer srv.Close()
 
 	c := NewClient(srv.URL, "user", "pass")
-	if _, err := c.Snapshot("e1"); err != nil { // login + fetch
+	ctx := context.Background()
+	if _, err := c.Snapshot(ctx, "e1"); err != nil { // login + fetch
 		t.Fatalf("first: %v", err)
 	}
-	if _, err := c.Snapshot("e1"); err != nil { // 401 -> relogin -> fetch
+	if _, err := c.Snapshot(ctx, "e1"); err != nil { // 401 -> relogin -> fetch
 		t.Fatalf("second: %v", err)
 	}
 	if logins != 2 {

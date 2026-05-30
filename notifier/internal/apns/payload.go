@@ -14,12 +14,16 @@ type Notification struct {
 }
 
 // BuildPayload encodes a Notification into the APNs JSON payload defined by
-// the Phase 2 spec's contract.
+// the Phase 2 spec's contract. Optional fields are omitted when empty so the
+// iOS AlertPayload parser sees a missing key rather than an empty string —
+// missing is unambiguous, empty-string can be mistaken for "deep-link to ''".
 func BuildPayload(n Notification) []byte {
 	refrigate := map[string]string{
 		"reviewId": n.ReviewID,
 		"camera":   n.Camera,
-		"eventId":  n.EventID,
+	}
+	if n.EventID != "" {
+		refrigate["eventId"] = n.EventID
 	}
 	if n.ImageURL != "" {
 		refrigate["imageURL"] = n.ImageURL

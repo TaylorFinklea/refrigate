@@ -11,6 +11,12 @@ import (
 	"refrigate-notifier/internal/store"
 )
 
+// alwaysReady satisfies LivenessProbe with a constant "ready" so tests
+// don't need to stand up an MQTT broker.
+type alwaysReady struct{}
+
+func (alwaysReady) Connected() bool { return true }
+
 func testServer(t *testing.T) (http.Handler, *store.Store, *snapshot.Cache) {
 	t.Helper()
 	s, err := store.Open(t.TempDir() + "/h.db")
@@ -19,7 +25,7 @@ func testServer(t *testing.T) (http.Handler, *store.Store, *snapshot.Cache) {
 	}
 	t.Cleanup(func() { s.Close() })
 	cache := snapshot.NewCache(time.Minute)
-	return NewServer(s, cache, "s3cret"), s, cache
+	return NewServer(s, cache, "s3cret", alwaysReady{}), s, cache
 }
 
 func TestRegisterDeviceRequiresSecret(t *testing.T) {

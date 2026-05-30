@@ -27,7 +27,13 @@ func Connect(broker, username, password, topic string, handle func([]byte)) (*Su
 		opts.SetUsername(username)
 		opts.SetPassword(password)
 	}
+	opts.SetConnectionLostHandler(func(_ mqtt.Client, err error) {
+		// Paho retries on its own; this just makes the drop visible so a
+		// "pushes stopped arriving" report has something to grep.
+		slog.Warn("mqtt: connection lost", "broker", broker, "err", err)
+	})
 	opts.SetOnConnectHandler(func(c mqtt.Client) {
+		slog.Info("mqtt: connected", "broker", broker)
 		if tok := c.Subscribe(topic, 1, func(_ mqtt.Client, m mqtt.Message) {
 			handle(m.Payload())
 		}); tok.Wait() && tok.Error() != nil {

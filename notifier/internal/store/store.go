@@ -22,8 +22,13 @@ type Store struct {
 }
 
 // Open opens (creating if needed) the SQLite store at path and migrates it.
+//
+// SQLite serializes writers; with WAL journaling, readers proceed without
+// blocking the writer and a busy_timeout absorbs the rare contention without
+// surfacing SQLITE_BUSY to callers. foreign_keys=on for future schema work.
 func Open(path string) (*Store, error) {
-	db, err := sql.Open("sqlite", path)
+	dsn := path + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(on)"
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
@@ -38,6 +43,14 @@ func Open(path string) (*Store, error) {
 		return nil, err
 	}
 	return &Store{db: db}, nil
+}
+
+// UpdateEnvironment swaps a token's stored APNs environment. Used by the
+// dispatcher when Apple's BadDeviceToken response says the token belongs to
+// the other environment than what the device claimed at registration.
+func (s *Store) UpdateEnvironment(token, environment string) error {
+	_, err := s.db.Exec(`UPDATE devices SET environment = ? WHERE token = ?`, environment, token)
+	return err
 }
 
 // Close releases the database handle.

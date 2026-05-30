@@ -2,9 +2,13 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"refrigate-notifier/internal/apns"
@@ -24,6 +28,12 @@ func main() {
 		slog.Error("config", "err", err)
 		os.Exit(1)
 	}
+
+	// Single root context cancelled on SIGINT/SIGTERM, so every long-lived
+	// subsystem (MQTT, HTTP, in-flight pushes) can drain instead of being
+	// killed mid-flight.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	deviceStore, err := store.Open(cfg.DBPath)
 	if err != nil {
@@ -52,7 +62,7 @@ func main() {
 				slog.Warn("decode review message", "err", err)
 				return
 			}
-			dispatcher.Handle(msg, time.Now())
+			dispatcher.Handle(ctx, msg, time.Now())
 		})
 	if err != nil {
 		slog.Error("mqtt connect", "err", err)
@@ -60,10 +70,39 @@ func main() {
 	}
 	defer sub.Close()
 
-	mux := httpapi.NewServer(deviceStore, snapshots, cfg.RegistrationSecret)
-	slog.Info("refrigate-notifier listening", "addr", cfg.ListenAddr)
-	if err := http.ListenAndServe(cfg.ListenAddr, mux); err != nil {
+	mux := httpapi.NewServer(deviceStore, snapshots, cfg.RegistrationSecret, sub)
+	srv := &http.Server{
+		Addr:              cfg.ListenAddr,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		// WriteTimeout is generous so /snapshot can finish streaming a
+		// JPEG over a slow uplink without being truncated.
+		WriteTimeout: 30 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+
+	serverErr := make(chan error, 1)
+	go func() {
+		slog.Info("refrigate-notifier listening", "addr", cfg.ListenAddr)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serverErr <- err
+		}
+		close(serverErr)
+	}()
+
+	select {
+	case <-ctx.Done():
+		slog.Info("shutdown signal received, draining")
+	case err := <-serverErr:
 		slog.Error("http server", "err", err)
 		os.Exit(1)
 	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		slog.Error("http shutdown", "err", err)
+	}
+	slog.Info("refrigate-notifier exited cleanly")
 }
