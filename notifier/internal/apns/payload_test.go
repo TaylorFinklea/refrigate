@@ -50,3 +50,23 @@ func TestBuildPayloadOmitsEmptyImageURL(t *testing.T) {
 		t.Error("imageURL should be omitted when empty")
 	}
 }
+
+// A review with no detections produces a Notification with EventID="". The
+// iOS AlertPayload parser treats `eventId` as the deep-link key, so an
+// empty-string value would route the tap to a navigation destination with
+// id "" — visibly broken. Omitting the key entirely lets the iOS side
+// parse it as nil and skip navigation.
+func TestBuildPayloadOmitsEmptyEventID(t *testing.T) {
+	raw := BuildPayload(Notification{
+		Title: "Motion — Yard", Body: "motion", ReviewID: "r3", Camera: "yard",
+	})
+	var got map[string]any
+	_ = json.Unmarshal(raw, &got)
+	ref := got["refrigate"].(map[string]any)
+	if _, present := ref["eventId"]; present {
+		t.Error("eventId should be omitted when empty so iOS sees missing-key, not empty-string")
+	}
+	if ref["reviewId"] != "r3" {
+		t.Errorf("reviewId still required, got %v", ref["reviewId"])
+	}
+}

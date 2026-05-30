@@ -48,3 +48,46 @@ func TestNoncesAreUnique(t *testing.T) {
 		t.Error("each Store call should mint a distinct nonce")
 	}
 }
+
+// At the max-entries cap, Store evicts the oldest entry instead of letting
+// the in-memory map grow unbounded.
+func TestStoreEvictsOldestAtCap(t *testing.T) {
+	c := NewCache(time.Hour)
+	base := time.Unix(1_000_000, 0)
+	// Fill exactly to the cap with strictly increasing storedAt.
+	for i := 0; i < maxEntries; i++ {
+		c.Store(fmtID(i), []byte("x"), base.Add(time.Duration(i)*time.Second))
+	}
+	if got := c.Len(); got != maxEntries {
+		t.Fatalf("len at cap = %d, want %d", got, maxEntries)
+	}
+	// One more entry forces eviction.
+	c.Store("overflow", []byte("y"), base.Add(time.Duration(maxEntries)*time.Second))
+	if got := c.Len(); got != maxEntries {
+		t.Fatalf("len after eviction = %d, want %d", got, maxEntries)
+	}
+	// The first entry (oldest storedAt) must be gone.
+	if _, ok := c.m[fmtID(0)]; ok {
+		t.Error("oldest entry should have been evicted at the cap")
+	}
+	// The overflow entry must be present.
+	if _, ok := c.m["overflow"]; !ok {
+		t.Error("new entry not stored")
+	}
+}
+
+func fmtID(i int) string {
+	return "review-" + itoa(i)
+}
+
+func itoa(i int) string {
+	if i == 0 {
+		return "0"
+	}
+	digits := []byte{}
+	for i > 0 {
+		digits = append([]byte{byte('0' + i%10)}, digits...)
+		i /= 10
+	}
+	return string(digits)
+}
