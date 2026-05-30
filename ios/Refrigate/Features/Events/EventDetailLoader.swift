@@ -15,7 +15,7 @@ struct EventDetailLoader: View {
     private enum Phase {
         case loading
         case loaded(CachedEvent)
-        case failed
+        case failed(String)
     }
 
     var body: some View {
@@ -31,10 +31,14 @@ struct EventDetailLoader: View {
                 snapshotURL: client.eventSnapshotURL(id: event.id),
                 clipURL: client.eventClipURL(id: event.id)
             )
-        case .failed:
+        case .failed(let message):
             RefStateView(style: .error(
                 title: "Event Unavailable",
-                message: "This event couldn't be loaded. It may have been removed from the server."
+                message: message,
+                retry: {
+                    phase = .loading
+                    Task { await load() }
+                }
             ))
             .navigationTitle("Event")
             .navigationBarTitleDisplayMode(.inline)
@@ -46,7 +50,31 @@ struct EventDetailLoader: View {
             let event = try await interceptor.execute { try await $0.event(id: eventID) }
             phase = .loaded(CachedEvent(from: event))
         } catch {
-            phase = .failed
+            phase = .failed(failureMessage(for: error))
         }
+    }
+
+    /// Maps the underlying FrigateError into copy that explains what the
+    /// user can do next. The generic "this event couldn't be loaded"
+    /// previous message hid the difference between "the event is gone"
+    /// (don't retry, it'll never work) and "the network blipped" (retry).
+    private func failureMessage(for error: Error) -> String {
+        if let frigate = error as? FrigateError {
+            switch frigate {
+            case .notFound:
+                return "This event no longer exists on the server. Frigate may have pruned it from history."
+            case .unauthorized:
+                return "Frigate rejected the saved credentials. Sign out and re-enter them in Settings."
+            case .transport:
+                return "Couldn't reach Frigate. Check your network."
+            case .http(let status, _):
+                return "Frigate returned HTTP \(status)."
+            case .invalidURL:
+                return "Server URL is invalid — fix it in Settings."
+            case .decoding:
+                return "Frigate returned an unexpected response."
+            }
+        }
+        return error.localizedDescription
     }
 }

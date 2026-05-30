@@ -19,6 +19,19 @@ struct EventDetailScreen: View {
         }
         .navigationTitle(event.displayLabel)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if let snapshot {
+                    ShareLink(
+                        item: Image(uiImage: snapshot),
+                        preview: SharePreview(
+                            event.displayLabel,
+                            image: Image(uiImage: snapshot)
+                        )
+                    )
+                }
+            }
+        }
         .task { await loadSnapshot() }
         .onDisappear { clipPlayer?.stop() }
     }
@@ -75,6 +88,26 @@ struct EventDetailScreen: View {
                         .foregroundStyle(Color.refForegroundMuted)
                         .multilineTextAlignment(.center)
                     #endif
+                    HStack(spacing: Spacing.refM) {
+                        Button("Try Again") {
+                            // Re-instantiate the player so the download +
+                            // re-mux pipeline runs again. The old instance
+                            // is dropped after stop() removes its temp
+                            // files.
+                            clipPlayer?.stop()
+                            clipPlayer = ClipPlayer(clipURL: clipURL)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Button("Show Snapshot") {
+                            // Drop back to the still — for the simulator
+                            // case, or just when the user wants the photo
+                            // and doesn't care about video right now.
+                            clipPlayer?.stop()
+                            clipPlayer = nil
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    .padding(.top, Spacing.refS)
                 }
                 .padding(Spacing.refL)
             }

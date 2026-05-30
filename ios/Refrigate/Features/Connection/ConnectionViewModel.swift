@@ -27,6 +27,16 @@ final class ConnectionViewModel {
         self.keychain = keychain
     }
 
+    /// Drop back to the URL step while preserving every field the user has
+    /// typed. The credentials step is reached after `probe()` discovers
+    /// auth, so if Frigate's auth detection was right but the URL is wrong
+    /// (typo, wrong port, wrong subdomain) the user otherwise has no way
+    /// to fix it without starting over.
+    func backToURLStep() {
+        errorMessage = nil
+        step = .url
+    }
+
     func probe() async {
         errorMessage = nil
         guard let url = normalizedURL(from: serverURLText) else {

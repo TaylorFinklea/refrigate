@@ -52,12 +52,23 @@ struct ConnectionScreen: View {
         } header: {
             Text("Frigate Server")
         } footer: {
-            Text("Refrigate connects directly to your Frigate server. Use the same URL you'd open in a browser.")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Use the same URL you'd open in a browser. Connect probes the server for the right auth mode before saving.")
+                Text("Examples:")
+                Text("• `http://192.168.1.42:5000` — LAN")
+                Text("• `https://frigate.example.com` — public reverse proxy")
+            }
         }
     }
 
     private func credentialsSection(mode: FrigateAuthMode) -> some View {
         Section {
+            // The URL the credentials are being entered for. Lets the user
+            // verify they're typing creds for the right server and gives
+            // an at-a-glance hint when the URL was wrong.
+            LabeledContent("Server", value: viewModel.serverURLText)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             TextField("Username", text: $viewModel.username)
                 .textContentType(.username)
                 .textInputAutocapitalization(.never)
@@ -74,6 +85,10 @@ struct ConnectionScreen: View {
                 }
             }
             .disabled(viewModel.isWorking || viewModel.username.isEmpty || viewModel.password.isEmpty)
+            Button("Edit Server URL") {
+                viewModel.backToURLStep()
+            }
+            .disabled(viewModel.isWorking)
         } header: {
             Text(mode == .basic ? "Basic Auth" : "Frigate Login")
         } footer: {

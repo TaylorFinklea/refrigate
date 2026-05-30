@@ -11,11 +11,15 @@ struct SettingsScreen: View {
             Section("Server") {
                 LabeledContent("Host", value: profile.serverURL.host ?? "—")
                 LabeledContent("URL", value: profile.serverURL.absoluteString)
-                LabeledContent("Auth", value: profile.authMode.capitalized)
+                LabeledContent("Auth", value: friendlyAuthMode(profile.authMode))
             }
             notificationsSection
             Section {
                 Button("Sign Out", role: .destructive, action: onSignOut)
+            } footer: {
+                if profile.authMode != "none" {
+                    Text("Sign out, then sign back in to update the credentials this app uses.")
+                }
             }
             Section("About") {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
@@ -23,6 +27,18 @@ struct SettingsScreen: View {
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Maps `ServerProfile.authMode` raw strings to display labels users
+    /// recognize. `.capitalized` rendered "Jwt" which means nothing to a
+    /// Frigate operator.
+    private func friendlyAuthMode(_ raw: String) -> String {
+        switch raw {
+        case "basic": return "Basic Auth"
+        case "jwt": return "Frigate Login"
+        case "none": return "None"
+        default: return raw.capitalized
+        }
     }
 
     private var notificationsSection: some View {

@@ -1,6 +1,16 @@
 import SwiftUI
 import SwiftData
 
+/// Where the events feed is in its pagination lifecycle. The list footer
+/// branches on this so a finished feed doesn't spin a "loading" indicator
+/// forever and a failed page surfaces a Retry instead of silently stalling.
+enum LoadMorePhase: Equatable {
+    case idle
+    case loading
+    case endReached
+    case failed(String)
+}
+
 struct EventsListScreen: View {
     // A bare @Query fetches every cached event. Filtering + sorting happen in
     // a computed property below rather than via a #Predicate / sort key path:
@@ -17,6 +27,8 @@ struct EventsListScreen: View {
     private let onSelect: (CachedEvent) -> Void
     private let onOpenFilter: () -> Void
     private let activeFilterCount: Int
+    private let isInitialLoading: Bool
+    private let loadMorePhase: LoadMorePhase
 
     init(
         filter: EventFilter,
@@ -26,7 +38,9 @@ struct EventsListScreen: View {
         onLoadMore: @escaping () async -> Void,
         onSelect: @escaping (CachedEvent) -> Void,
         onOpenFilter: @escaping () -> Void,
-        activeFilterCount: Int
+        activeFilterCount: Int,
+        isInitialLoading: Bool = false,
+        loadMorePhase: LoadMorePhase = .idle
     ) {
         self.filter = filter
         self.thumbnails = thumbnails
@@ -36,6 +50,8 @@ struct EventsListScreen: View {
         self.onSelect = onSelect
         self.onOpenFilter = onOpenFilter
         self.activeFilterCount = activeFilterCount
+        self.isInitialLoading = isInitialLoading
+        self.loadMorePhase = loadMorePhase
     }
 
     /// Cached events narrowed by the active filter, newest first.
@@ -55,11 +71,17 @@ struct EventsListScreen: View {
     var body: some View {
         Group {
             if events.isEmpty {
-                RefStateView(style: .empty(
-                    title: "No Events",
-                    message: "Nothing matches the current filter yet.",
-                    systemImage: "sparkles"
-                ))
+                if isInitialLoading {
+                    RefStateView(style: .loading(message: "Loading events…"))
+                } else {
+                    RefStateView(style: .empty(
+                        title: activeFilterCount > 0 ? "No Matching Events" : "No Events",
+                        message: activeFilterCount > 0
+                            ? "Try a wider time range or remove some filters."
+                            : "Frigate hasn't recorded any events yet.",
+                        systemImage: "sparkles"
+                    ))
+                }
             } else {
                 List {
                     ForEach(dayGroups, id: \.day) { group in
@@ -99,14 +121,47 @@ struct EventsListScreen: View {
         .refreshable { await onRefresh() }
     }
 
+    @ViewBuilder
     private var loadMoreFooter: some View {
-        HStack {
-            Spacer()
-            ProgressView()
-            Spacer()
+        switch loadMorePhase {
+        case .idle:
+            HStack {
+                Spacer()
+                ProgressView()
+                Spacer()
+            }
+            .listRowSeparator(.hidden)
+            .task { await onLoadMore() }
+        case .loading:
+            HStack {
+                Spacer()
+                ProgressView()
+                Spacer()
+            }
+            .listRowSeparator(.hidden)
+        case .endReached:
+            HStack {
+                Spacer()
+                Text("End of history")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+            .listRowSeparator(.hidden)
+        case .failed(let message):
+            VStack(spacing: 8) {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button("Try Again") {
+                    Task { await onLoadMore() }
+                }
+                .buttonStyle(.bordered)
+            }
+            .frame(maxWidth: .infinity)
+            .listRowSeparator(.hidden)
         }
-        .listRowSeparator(.hidden)
-        .task { await onLoadMore() }
     }
 
     private struct DayGroup {

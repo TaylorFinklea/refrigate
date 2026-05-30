@@ -225,6 +225,8 @@ private struct ConnectedEvents: View {
     @State private var showingFilter = false
     @State private var availableCameras: [String] = []
     @State private var oldestLoaded: Date?
+    @State private var isInitialLoading = true
+    @State private var loadMorePhase: LoadMorePhase = .idle
 
     private let standardLabels = ["person", "car", "dog", "cat", "bird", "bicycle"]
 
@@ -244,7 +246,9 @@ private struct ConnectedEvents: View {
                     selected = event
                 },
                 onOpenFilter: { showingFilter = true },
-                activeFilterCount: filter.activeCount
+                activeFilterCount: filter.activeCount,
+                isInitialLoading: isInitialLoading,
+                loadMorePhase: loadMorePhase
             )
             .id(filter)  // re-create the screen so onRefresh re-fetches when the filter changes
         } detail: {
@@ -264,6 +268,15 @@ private struct ConnectedEvents: View {
         // so the loader takes over the detail column on iPad.
         .onChange(of: deepLinkEventID.wrappedValue) { _, new in
             if new != nil { selected = nil }
+        }
+        // A filter change re-creates EventsListScreen via `.id(filter)`;
+        // reset the paging cursor + UI phase so the new query starts from
+        // its own initial-loading state instead of inheriting the prior
+        // filter's end-reached or failed phase.
+        .onChange(of: filter) { _, _ in
+            isInitialLoading = true
+            loadMorePhase = .idle
+            oldestLoaded = nil
         }
     }
 
@@ -306,13 +319,22 @@ private struct ConnectedEvents: View {
             try await syncService.ingest(events)
             try await syncService.prune()
             oldestLoaded = events.map(\.startTime).min()
+            // A fresh refresh re-opens the paging window — if the user
+            // earlier hit end-of-history, more recent events may have
+            // arrived since.
+            loadMorePhase = .idle
         } catch {
             // Refresh failure leaves the cached feed visible.
         }
+        isInitialLoading = false
     }
 
     private func loadMore() async {
-        guard let before = oldestLoaded else { return }
+        guard let before = oldestLoaded else {
+            loadMorePhase = .endReached
+            return
+        }
+        loadMorePhase = .loading
         do {
             let events = try await interceptor.execute { c in
                 try await c.events(
@@ -323,18 +345,24 @@ private struct ConnectedEvents: View {
                     limit: 50
                 )
             }
-            guard !events.isEmpty else { return }
+            if events.isEmpty {
+                oldestLoaded = nil
+                loadMorePhase = .endReached
+                return
+            }
             try await syncService.ingest(events)
             let pageOldest = events.map(\.startTime).min()
             // Only advance the cursor if this page actually went older,
             // otherwise the footer would loop forever on the same page.
             if let pageOldest, pageOldest < before {
                 oldestLoaded = pageOldest
+                loadMorePhase = .idle
             } else {
                 oldestLoaded = nil
+                loadMorePhase = .endReached
             }
         } catch {
-            // Leave the cursor; the footer will retry on next appearance.
+            loadMorePhase = .failed("Couldn't load more events.")
         }
     }
 }
