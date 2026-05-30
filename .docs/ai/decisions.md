@@ -86,3 +86,14 @@
 - *Run a hosted relay + App Store app* — gives others a frictionless experience, but converts a finishable project into an indefinite, unpaid operational + support + liability commitment for a security-notification service, and breaks the project's "no cloud component" principle.
 
 **Rationale**: A relay is a perpetual operational burden best carried by a funded organization, not a solo hobbyist. The community's need is already served by the HA Companion app + Frigate notification blueprints; Refrigate's value is a nicer native app, which the fork model delivers without the author operating anything. The decision is deliberately reversible — a relay can be added later if real demand appears; un-shipping a security service people depend on is not reversible. **Future agents: do not propose building a relay or a hosted backend unless the user reopens this.**
+
+## [2026-05-30] M2 hardening — split entitlements, opaque snapshot nonce, larger notifier refactor
+
+**Context**: Pre-phone-verification bug sweep (`wf_0e4a13b1-c3f`) surfaced 130 confirmed findings spanning iOS, Go notifier, HA add-on, security. User picked the most aggressive scope for each fork ahead of the M2 device verification: split entitlements over runtime entitlement-parsing, opaque event-ID + per-event nonce over secret-on-/snapshot, larger notifier refactor over minimal patches, and bundle-everything-pre-phone over staged.
+
+**Decision**: Landed the full critical + high + reliability fix set in one 8-commit pass on `main` before TestFlight verification. See `.docs/ai/phases/m2-hardening-spec.md` for the per-commit breakdown and `.docs/ai/current-state.md` for the resulting build state.
+
+**Rationale**: The aps-environment hardcoding alone would have silently broken pushes on TestFlight, wasting at least one round-trip with a confusing failure. Bundling the related reliability fixes (PushManager state machine, NSE timeout, snapshot cache hardening, APNs SendResult, HTTP server timeouts) means the first physical-device test is exercising the final intended behavior, not a known-degraded version.
+
+**Explicitly deferred** to Phase 2 (post-phone verification): iPad NavigationSplitView, ConnectionScreen test-connection action, SettingsScreen test/retry affordances (other than the openSettings CTA), EventsListScreen loading vs empty, EventDetailScreen ShareLink + retry, HLS Cookie refresh on mid-stream relogin, Liquid Glass adoption. These are all UX/edge-case improvements that benefit from real-device observation before being implemented.
+

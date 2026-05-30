@@ -4,63 +4,84 @@
 
 ## Active Branch
 
-`main`. All of M2 (Plans 2A + 2B, the notifier add-on) was merged from `phase-2a` into `main` on 2026-05-21. The repo is now public at `github.com/TaylorFinklea/refrigate` — also a Home Assistant custom add-on repository. `v0.1` is tagged; `v0.2` will be tagged after the physical-device verification.
+`main`. M2 is code-complete and hardened. Repo is public at `github.com/TaylorFinklea/refrigate` (also a Home Assistant custom add-on repository). `v0.1` is tagged; `v0.2` will be tagged after the physical-device verification.
 
 ## Last Session Summary
 
-**Date**: 2026-05-22
+**Date**: 2026-05-30
 
-- Implemented **Plan 2A — the Go notifier service**: a single-binary Go service that subscribes to Frigate's `frigate/reviews` MQTT topic, filters to alert-onset events, fetches + re-serves the snapshot, and sends APNs pushes. 8 packages, ~28 Go unit tests.
-- Implemented **Plan 2B — the iOS push integration**: a new `Refrigate/Push/` package (`AlertPayload`, `NotificationRouter`, `NotifierSettings`, `PushRegistrationClient`, `PushManager`, `AppDelegate`), a `RefrigateNotificationService` Notification Service Extension that attaches the alert snapshot, app + extension entitlements (push + App Group `group.dev.finklea.refrigate`), a Settings → Notifications section, and a notification-tap deep-link to Event Detail via the new `EventDetailLoader`. 12 new unit tests.
-- **2026-05-21 follow-ups**: renamed the bundle identifiers to `dev.finklea.refrigate`; added the app icon; **packaged the notifier as a Home Assistant add-on** (`notifier/` is now a HA add-on — `config.yaml`, `run.sh`, alpine `Dockerfile`; repo root has `repository.yaml`).
-- **2026-05-22**: published the repo (public, MIT — `github.com/TaylorFinklea/refrigate`); scrubbed the Apple Team ID out of it (`project.yml` reads `DEVELOPMENT_TEAM` from the env, and the generated `.xcodeproj` is now gitignored); slimmed the notifier add-on config; added `FORKING.md`, `scripts/rebrand.sh`, a `set-up-fork` agent skill (`.claude/skills/`), and a repo `AGENTS.md`. Decided Refrigate stays self-hosted — others fork it, no hosted relay (see `decisions.md`).
+Ran a multi-dimensional bug-sweep workflow over the whole project (wf_0e4a13b1-c3f, 7 finder agents × adversarial verification = 130 confirmed findings) then implemented the entire critical+high+reliability fix set in 8 commits before phone verification, per user-chosen scope ("All blockers + reliability fixes in one push, then phone, then UX").
+
+Commits (all on `main`):
+1. `fix(ios): split aps-environment per Debug/Release config` — **the critical TestFlight blocker**. Without it, Release builds got sandbox tokens but reported "production" to the notifier, so APNs returned BadDeviceToken on every push.
+2. `fix(ios): tighten push state machine and NSE budget` — PushManager: persist only on authorization granted; surface deregister failures; new `retryIfPending()` wired to Settings onChange; openSettings CTA for `.denied`. PushRegistrationClient: 15s timeout + 2-attempt retry on transport. NSE: ephemeral session with explicit timeouts + downloadTask cancellation in `serviceExtensionTimeWillExpire`.
+3. `fix(ios): cold-start deep-link safety` — moved deep-link consumer to RootView top-level; added 60s freshness window on NotificationRouter; `clearPending()` on sign-out; parse `launchOptions[.remoteNotification]` in AppDelegate.
+4. `fix(ios): EventSync prune respects retention; Frigate query percent-encoded` — dropped the count-cap guard in `prune()` so retention always runs; rewrote `events()` query with URLComponents/URLQueryItem.
+5. `fix(ios): stream lifecycle hardening` — RTCInitializeSSL once-per-process via static; teardown on receive failure; bridge generation guard via `chosen === self.active`; CameraDetailScreen retry button + `.refreshable`; VoiceOver labels on toolbar buttons; new `restart()` on view model.
+6. `fix(notifier): harden HTTP server, APNs handling, Frigate client` — large notifier diff: explicit `http.Server` w/ timeouts + signal.NotifyContext graceful shutdown; `MaxBytesReader` + `DisallowUnknownFields` on /devices + per-IP rate limit (golang.org/x/time/rate, 10/min burst 5) + 300ms auth-failure sleep; new `/readyz` mirrors MQTT health. Pusher.Send now returns `apns.SendResult{StatusCode, ApnsID, Reason}` with context; 400 BadDeviceToken triggers opposite-environment retry + persisted correction via new `Store.UpdateEnvironment`. Frigate client: 15s timeout, encoding/json login, `url.PathEscape` on event IDs, singleflight on login, `io.LimitReader(5 MiB)` on snapshot body. Snapshot cache: constant-time nonce compare, 256-entry FIFO cap. SQLite opens with WAL + busy_timeout + foreign_keys. MQTT: ConnectionLostHandler + OnConnect logging.
+7. `chore(notifier): HA add-on bootstrap and base image` — `run.sh` logs registration secret only on the boot that generates it; Dockerfile bumped `alpine:3.20`→`3.22`; DOCS.md documents rotation procedure, `/readyz`, the 429 rate-limit, and the auto-correcting APNs environment swap.
+8. `test(notifier): cover hardened paths` — payload omits empty eventId; cache FIFO eviction; /readyz; MaxBytesReader; DisallowUnknownFields; per-IP rate limit.
+
+Scope decisions (recorded in `.docs/ai/phases/m2-hardening-spec.md`):
+- APNs env: split entitlement files per config (Recommended path).
+- /snapshot auth: opaque event-ID + per-event nonce (already implemented in the snapshot cache; the verifier confirmed it after reading the code).
+- Notifier refactor: the larger option — `context.Context` threaded through Pusher.Send and SnapshotFetcher.Snapshot; slog was already in place; errgroup not actually needed yet.
+- Sequencing: all blockers + reliability fixes pre-phone.
 
 ## Build Status
 
-- iOS: builds clean on Xcode 26, iOS 18 deployment target, with the new extension target. Tests: 61/61 via `make test`.
-- Notifier (Go): `make notifier-test` + `make notifier-build` pass; `go vet` clean; `docker build` succeeds. All unit tests green.
-- The notifier and the push path are **not yet exercised against real MQTT / real APNs / a real device** — that verification needs the Apple Developer portal setup and the notifier deployed (see Blockers).
-- Event clip playback fails *in the iOS Simulator only* — see "Known Limitations".
+- iOS: `make test` green (61+ tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen.
+- Notifier: `make notifier-test` green; `go vet ./...` clean. New deps: `golang.org/x/time/rate` (per-IP limiter), `golang.org/x/sync/singleflight` (login dedup).
+- Notifier image not rebuilt this session (no Docker daemon assumed); rebuild before deploy to pick up the alpine:3.22 base.
+- The notifier and the push path are still **not yet exercised against real MQTT / real APNs / a real device** — verification is the remaining blocker.
 
 ## Known Limitations
 
-- **Event clip playback in the iOS Simulator.** Frigate cameras shoot 2560×1920 H.264; the iOS Simulator has no hardware video decoder and fails to play footage above ~1080p (`-11800/-12746`). The clip pipeline (download → passthrough re-mux → play) is correct and was diagnosed end-to-end: the file downloads fine, re-muxes to a standard MP4, and macOS VideoToolbox decodes it — only the Simulator's media pipeline fails. The Event Detail screen shows a simulator-specific message. **Needs verification on a physical device** (expected to work — iPhones decode 4K H.264 in hardware).
+- **HLS Cookie refresh on relogin** — deferred from this hardening pass. The Cookie header is captured at `start()` and not rebuilt on mid-stream token rotation. This is an uncommon edge case (typical JWT lifetime is much longer than a live-view session) and tracked in roadmap → Next.
+- **Event clip playback in the iOS Simulator** — unchanged: Simulator can't decode 2560×1920 H.264. Needs physical-device verification.
+- **iPad layout** — still a stretched-iPhone TabView. Phase 2 UX work (deferred).
 
 ## Blockers
 
-- Plans 2A + 2B are both code-complete. The bundle identifiers were renamed to `dev.finklea.refrigate` (2026-05-21); `DEVELOPMENT_TEAM` is read from an environment variable so the team ID stays out of the public repo. M2 is gated on user-side setup that can't be done from code:
-  - **Apple Developer portal**: enable Push Notifications + App Groups on the `dev.finklea.refrigate` App ID, create the App Group `group.dev.finklea.refrigate`, register the extension App ID `dev.finklea.refrigate.NotificationService`, and create an APNs `.p8` auth key (Key ID + Team ID feed the notifier).
-  - **Install the notifier add-on** in Home Assistant (add this repo as a custom add-on repository → install **Refrigate Notifier**), configure it, and expose its port 8080 through nginx at e.g. `frig.finklea.ninja/notifier/`.
+M2 is code-complete and hardened. Remaining is user-side setup:
+- **Apple Developer portal**: enable Push Notifications + App Groups on the `dev.finklea.refrigate` App ID, create the App Group `group.dev.finklea.refrigate`, register the extension App ID `dev.finklea.refrigate.NotificationService`, and create an APNs `.p8` auth key.
+- **Install the notifier add-on** in Home Assistant (add this repo as a custom add-on repository → install **Refrigate Notifier**), configure it, and expose its port 8080 through nginx at e.g. `frig.finklea.ninja/notifier/`.
 - Then verify end-to-end via a TestFlight build on a physical device: enable notifications in Settings, confirm a real Frigate alert pushes with the snapshot, and that tapping it opens Event Detail.
 
 ## Open Questions
 
 - Verify event clip playback on a physical device.
 - End-to-end M2 verification (above) — once portal + notifier deployment are done.
+- After phone verification: Phase 2 UX polish list (see roadmap "Next").
 
 ## Notifier notes
 
 - Module `refrigate-notifier` under `notifier/`. Run tests with `make notifier-test` (needs `go` on PATH — installed at `/opt/homebrew/bin/go`).
-- Pure-Go SQLite (`modernc.org/sqlite`) instead of the v1 spec's cgo `mattn/go-sqlite3` — keeps `CGO_ENABLED=0` so the binary is fully static.
-- Deps: `eclipse/paho.mqtt.golang`, `sideshow/apns2`, `modernc.org/sqlite`.
-- The APNs sender and MQTT subscriber are thin wrappers (no unit tests — integration-verified end-to-end). All branching logic (`review`, `notify`, `store`, `snapshot`, `httpapi`, `config`, `frigate`) is unit-tested.
-- **`notifier/` is a Home Assistant add-on.** `Dockerfile` (alpine + the static Go binary) builds the add-on image; `run.sh` maps the Supervisor's `/data/options.json` to the binary's env vars and discovers HA's MQTT broker; `config.yaml` is the add-on manifest. The Go service still takes pure env-var config — `make notifier-image` builds it, `docker run --entrypoint /usr/local/bin/refrigate-notifier` runs it outside HA. Repo root `repository.yaml` makes the whole repo a custom add-on repository.
+- Pure-Go SQLite (`modernc.org/sqlite`); `CGO_ENABLED=0`. WAL + `busy_timeout=5000` + `foreign_keys=on` enabled at open.
+- Deps: `eclipse/paho.mqtt.golang`, `sideshow/apns2`, `modernc.org/sqlite`, `golang.org/x/time/rate`, `golang.org/x/sync`.
+- HTTP server is `*http.Server` with explicit timeouts + `signal.NotifyContext` graceful shutdown. POST/DELETE /devices are rate-limited per IP (10 req/min, burst 5), bodies capped at 4 KiB, unknown JSON fields rejected. GET /readyz reports MQTT connectedness; GET /healthz is liveness.
+- APNs dispatcher: on 410 deletes the token; on 400 BadDeviceToken retries the opposite environment and persists the correction; logs every push with apns-id + status + reason.
+- Snapshot cache: 10-minute TTL + 256-entry FIFO cap; per-entry random 128-bit nonce; constant-time compare on Get.
+- Frigate client: 15s HTTP timeout; login body marshaled via encoding/json (so non-ASCII passwords work); singleflight collapses concurrent logins; event IDs URL-escaped; snapshot body capped at 5 MiB.
 
 ## Plan 2B (iOS push) notes
 
-- New package `ios/Refrigate/Push/`. Three singletons (`NotificationRouter`, `NotifierSettings`, `PushManager`, all `@Observable @MainActor`) bridge the UIKit `AppDelegate` to SwiftUI; the `AppDelegate` is installed via `@UIApplicationDelegateAdaptor`.
-- `AppDelegate` is `@MainActor`; `UIApplicationDelegate` is `@MainActor` in the SDK so it conforms cleanly, but `UNUserNotificationCenterDelegate` is *not*, so that conformance is `@preconcurrency`.
-- The **Notification Service Extension** (`ios/RefrigateNotificationService/`) overrides `SWIFT_STRICT_CONCURRENCY` to `minimal` — see `decisions.md`. It downloads the snapshot from the payload's absolute `imageURL`; it does not need the App Group at runtime.
-- `project.yml` is regenerated by `make generate`/`make test` (xcodegen). The extension's `Info.plist` is xcodegen-generated and committed. Entitlements files (`Refrigate.entitlements`, `RefrigateNotificationService.entitlements`) are hand-written and excluded from the `sources` globs.
-- Simulator builds (`make test`) don't enforce the push / App Group entitlements, so the suite is green without the portal setup. Device builds need the portal work in Blockers and `DEVELOPMENT_TEAM` set.
+- `PushManager.enableNotifications()` requests authorization **before** persisting `notificationsEnabled = true`; on `.denied`, SettingsScreen surfaces an "Open Settings" button that deep-links into iOS Settings.
+- `PushManager.syncIfEnabled()` reads `notificationSettings()` first and corrects the persisted enabled flag if iOS revoked authorization out of band.
+- `PushManager.retryIfPending()` is called from SettingsScreen `onChange` handlers so a URL/secret edit retries registration without re-toggling.
+- `PushManager.deregister()` surfaces transport failures via `.failed(...)` instead of swallowing them.
+- `PushRegistrationClient`: 15s timeoutInterval + 2-attempt retry (500ms / 1s) on transport.
+- `NotificationService` (NSE): ephemeral session with 15s request / 20s resource timeouts; downloadTask stored so `serviceExtensionTimeWillExpire` can cancel and deliver bestAttemptContent.
+- `NotificationRouter` has `pendingAt` + 60s freshness window + `clearPending()`; `RootView` mounts the deep-link consumer at the top level and gates consumption on `profileStore.active != nil`. `AppDelegate.didFinishLaunchingWithOptions` parses `launchOptions[.remoteNotification]` for cold-launch taps.
+- Entitlement split: `Refrigate.Debug.entitlements` (aps-environment=development) and `Refrigate.Release.entitlements` (production), wired via `project.yml` `settings.configs.{Debug,Release}.CODE_SIGN_ENTITLEMENTS`.
 - The notifier registration secret lives in the Keychain (`service: dev.finklea.refrigate.notifier`); the notifier URL + enabled flag live in the `group.dev.finklea.refrigate` UserDefaults suite.
 
 ## idb available
 
-`idb` (Facebook iOS Debug Bridge) is installed and working — reinstalled under Python 3.13 via `pipx reinstall fb-idb --python /opt/homebrew/bin/python3.13` (the default Python 3.14 broke its asyncio usage). Usable for driving the simulator: `idb ui tap`, `idb screenshot`, `idb ui describe-all`, `idb file pull --application <bundle-id>/<path>`.
+`idb` (Facebook iOS Debug Bridge) is installed and working — reinstalled under Python 3.13 via `pipx reinstall fb-idb --python /opt/homebrew/bin/python3.13`. Usable for driving the simulator.
 
 ## Plan 1C Deviations
 
 - `#Predicate` macro + `SortDescriptor` key paths over the non-Sendable `CachedEvent` `@Model` class trip Swift 6 strict concurrency. `EventsListScreen` uses a bare `@Query` (fetch-all) and filters/sorts in a computed property; `EventSyncService.prune` sorts in-memory. The prune cap (≤1000 rows) keeps in-memory filtering cheap.
-- `prune` semantics: an event is kept only if within the `maxEvents` most-recent AND newer than the retention window — dropped if outside *either*. "Keep if recent OR few" wouldn't bound an active server's cache.
+- `prune` semantics: an event is kept only if within the `maxEvents` most-recent AND newer than the retention window — dropped if outside *either*. (As of 2026-05-30, the early count-cap guard was removed so the retention sweep always runs, even when total count is below the cap.)
 - `EventFilter` is `Hashable` (not just `Equatable`) so SwiftUI's `.id(filter)` can force a re-fetch when the filter changes.
