@@ -47,33 +47,32 @@ struct RootView: View {
         let thumbnails = ThumbnailService(session: session, baseURL: profile.serverURL)
         let syncService = EventSyncService(modelContainer: modelContainer)
 
+        // `.sidebarAdaptable` surfaces the TabView as an iPad sidebar on
+        // regular-width devices and as the standard tab bar on iPhone /
+        // compact iPad. Inner NavigationSplitViews give each content tab a
+        // proper list+detail layout on iPad while collapsing to a pushable
+        // stack on iPhone — both form factors get a native experience from
+        // one codebase.
         TabView(selection: $selectedTab) {
-            NavigationStack {
-                ConnectedCamerasList(
-                    interceptor: interceptor,
-                    client: client,
-                    thumbnails: thumbnails,
-                    onSignOut: signOut
-                )
-            }
+            ConnectedCamerasList(
+                interceptor: interceptor,
+                client: client,
+                thumbnails: thumbnails
+            )
             .tabItem { Label("Cameras", systemImage: "list.bullet") }
             .tag(Tab.cameras)
 
-            NavigationStack {
-                ConnectedGrid(interceptor: interceptor, client: client, thumbnails: thumbnails)
-            }
-            .tabItem { Label("Grid", systemImage: "square.grid.2x2") }
-            .tag(Tab.grid)
+            ConnectedGrid(interceptor: interceptor, client: client, thumbnails: thumbnails)
+                .tabItem { Label("Grid", systemImage: "square.grid.2x2") }
+                .tag(Tab.grid)
 
-            NavigationStack {
-                ConnectedEvents(
-                    client: client,
-                    interceptor: interceptor,
-                    thumbnails: thumbnails,
-                    syncService: syncService,
-                    deepLinkEventID: $deepLinkEventID
-                )
-            }
+            ConnectedEvents(
+                client: client,
+                interceptor: interceptor,
+                thumbnails: thumbnails,
+                syncService: syncService,
+                deepLinkEventID: $deepLinkEventID
+            )
             .tabItem { Label("Events", systemImage: "sparkles") }
             .tag(Tab.events)
 
@@ -88,8 +87,7 @@ struct RootView: View {
             .tabItem { Label("Settings", systemImage: "gear") }
             .tag(Tab.settings)
         }
-        .onChange(of: router.pendingEventID) { _, _ in consumePendingDeepLink() }
-        .task { consumePendingDeepLink() }
+        .tabViewStyle(.sidebarAdaptable)
     }
 
     /// Routes a tapped notification to the Events tab's Event Detail screen.
@@ -140,18 +138,32 @@ private struct ConnectedCamerasList: View {
     let interceptor: ReloginInterceptor
     let client: FrigateClient
     let thumbnails: ThumbnailService
-    var onSignOut: () -> Void
     @State private var selected: Camera?
 
     var body: some View {
-        CamerasListScreen(
-            viewModel: CamerasViewModel(interceptor: interceptor),
-            thumbnails: thumbnails,
-            onSignOut: onSignOut,
-            onSelectCamera: { selected = $0 }
-        )
-        .navigationDestination(item: $selected) { camera in
-            CameraDetailScreen(viewModel: detailViewModel(for: camera))
+        NavigationSplitView {
+            CamerasListScreen(
+                viewModel: CamerasViewModel(interceptor: interceptor),
+                thumbnails: thumbnails,
+                onSelectCamera: { selected = $0 }
+            )
+        } detail: {
+            // Detail column re-builds when the selection changes, so the
+            // CameraDetailViewModel is created fresh per camera. On iPhone
+            // (compact width) NavigationSplitView collapses and SwiftUI
+            // pushes this view automatically when `selected` becomes
+            // non-nil.
+            NavigationStack {
+                if let camera = selected {
+                    CameraDetailScreen(viewModel: detailViewModel(for: camera))
+                } else {
+                    ContentUnavailableView(
+                        "Select a Camera",
+                        systemImage: "camera.viewfinder",
+                        description: Text("Pick a camera from the list to start the live view.")
+                    )
+                }
+            }
         }
     }
 
@@ -171,13 +183,24 @@ private struct ConnectedGrid: View {
     @State private var selected: Camera?
 
     var body: some View {
-        GridScreen(
-            viewModel: CamerasViewModel(interceptor: interceptor),
-            thumbnails: thumbnails,
-            onSelectCamera: { selected = $0 }
-        )
-        .navigationDestination(item: $selected) { camera in
-            CameraDetailScreen(viewModel: detailViewModel(for: camera))
+        NavigationSplitView {
+            GridScreen(
+                viewModel: CamerasViewModel(interceptor: interceptor),
+                thumbnails: thumbnails,
+                onSelectCamera: { selected = $0 }
+            )
+        } detail: {
+            NavigationStack {
+                if let camera = selected {
+                    CameraDetailScreen(viewModel: detailViewModel(for: camera))
+                } else {
+                    ContentUnavailableView(
+                        "Select a Camera",
+                        systemImage: "square.grid.2x2",
+                        description: Text("Tap a tile to open its live view.")
+                    )
+                }
+            }
         }
     }
 
@@ -206,26 +229,28 @@ private struct ConnectedEvents: View {
     private let standardLabels = ["person", "car", "dog", "cat", "bird", "bicycle"]
 
     var body: some View {
-        EventsListScreen(
-            filter: filter,
-            thumbnails: thumbnails,
-            snapshotURL: { client.eventSnapshotURL(id: $0.id) },
-            onRefresh: { await refresh() },
-            onLoadMore: { await loadMore() },
-            onSelect: { selected = $0 },
-            onOpenFilter: { showingFilter = true },
-            activeFilterCount: filter.activeCount
-        )
-        .id(filter)  // re-create the screen so onRefresh re-fetches when the filter changes
-        .navigationDestination(item: $selected) { event in
-            EventDetailScreen(
-                event: event,
-                snapshotURL: client.eventSnapshotURL(id: event.id),
-                clipURL: client.eventClipURL(id: event.id)
+        NavigationSplitView {
+            EventsListScreen(
+                filter: filter,
+                thumbnails: thumbnails,
+                snapshotURL: { client.eventSnapshotURL(id: $0.id) },
+                onRefresh: { await refresh() },
+                onLoadMore: { await loadMore() },
+                onSelect: { event in
+                    // A tap from the list wins over a stale deep-link
+                    // landing in the detail column; clearing here keeps
+                    // the precedence rule below trivially right.
+                    deepLinkEventID.wrappedValue = nil
+                    selected = event
+                },
+                onOpenFilter: { showingFilter = true },
+                activeFilterCount: filter.activeCount
             )
-        }
-        .navigationDestination(item: deepLinkEventID) { eventID in
-            EventDetailLoader(eventID: eventID, interceptor: interceptor, client: client)
+            .id(filter)  // re-create the screen so onRefresh re-fetches when the filter changes
+        } detail: {
+            NavigationStack {
+                eventDetail
+            }
         }
         .sheet(isPresented: $showingFilter) {
             EventFilterSheet(
@@ -235,6 +260,30 @@ private struct ConnectedEvents: View {
             )
         }
         .task { await loadCameraOptions() }
+        // When a notification deep-link arrives, drop any in-detail event
+        // so the loader takes over the detail column on iPad.
+        .onChange(of: deepLinkEventID.wrappedValue) { _, new in
+            if new != nil { selected = nil }
+        }
+    }
+
+    @ViewBuilder
+    private var eventDetail: some View {
+        if let eventID = deepLinkEventID.wrappedValue {
+            EventDetailLoader(eventID: eventID, interceptor: interceptor, client: client)
+        } else if let event = selected {
+            EventDetailScreen(
+                event: event,
+                snapshotURL: client.eventSnapshotURL(id: event.id),
+                clipURL: client.eventClipURL(id: event.id)
+            )
+        } else {
+            ContentUnavailableView(
+                "Select an Event",
+                systemImage: "sparkles",
+                description: Text("Pick an event from the list to see its detection details.")
+            )
+        }
     }
 
     private func loadCameraOptions() async {

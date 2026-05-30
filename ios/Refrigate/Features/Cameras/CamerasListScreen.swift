@@ -25,25 +25,36 @@ final class CamerasViewModel {
             }
             state = .loaded(cameras)
         } catch {
-            state = .failed(String(describing: error))
+            state = .failed(friendlyMessage(for: error))
         }
     }
+}
+
+/// Translates a thrown FrigateError into copy users can act on. Mirrors the
+/// pattern in ConnectionViewModel so two screens producing the "we couldn't
+/// reach Frigate" outcome don't say it two different ways.
+func friendlyMessage(for error: Error) -> String {
+    if let frigate = error as? FrigateError {
+        switch frigate {
+        case .invalidURL: return "Invalid server URL — fix it in Settings."
+        case .transport: return "Couldn't reach Frigate. Check your network and the server URL in Settings."
+        case .http(let status, _): return "Frigate returned HTTP \(status)."
+        case .unauthorized: return "Frigate rejected the saved credentials. Sign out and re-enter them."
+        case .notFound: return "Frigate didn't recognize the request."
+        case .decoding: return "Frigate returned an unexpected response."
+        }
+    }
+    return error.localizedDescription
 }
 
 struct CamerasListScreen: View {
     @State var viewModel: CamerasViewModel
     let thumbnails: ThumbnailService
-    var onSignOut: () -> Void = {}
     var onSelectCamera: (Camera) -> Void = { _ in }
 
     var body: some View {
         content
             .navigationTitle("Cameras")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Sign Out", role: .destructive, action: onSignOut)
-                }
-            }
             .task { await viewModel.load() }
             .refreshable { await viewModel.load() }
     }

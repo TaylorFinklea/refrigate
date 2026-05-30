@@ -37,6 +37,10 @@ struct GridScreen: View {
                 }
             }
         case .failed(let message):
+            // CamerasViewModel already mapped the underlying FrigateError via
+            // friendlyMessage(for:) so a server-unreachable failure reads as
+            // "check your network and the server URL" rather than the
+            // String(describing:) developer trace.
             RefStateView(style: .error(title: "Couldn't load cameras", message: message))
         }
     }
