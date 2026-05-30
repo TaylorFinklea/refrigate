@@ -37,11 +37,12 @@ struct PushRegistrationClient: Sendable {
     func register(token: String, environment: String, notifierURL: URL, secret: String) async throws {
         struct Body: Encodable { let token: String; let environment: String }
         var request = URLRequest(url: notifierURL.appendingPathComponent("devices"))
+        request.timeoutInterval = 15
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(secret, forHTTPHeaderField: "X-Registration-Secret")
         request.httpBody = try JSONEncoder().encode(Body(token: token, environment: environment))
-        try await send(request)
+        try await sendWithRetry(request)
     }
 
     /// `DELETE {notifierURL}/devices/{token}` — deregisters on sign-out so the
@@ -49,9 +50,28 @@ struct PushRegistrationClient: Sendable {
     func deregister(token: String, notifierURL: URL, secret: String) async throws {
         let url = notifierURL.appendingPathComponent("devices").appendingPathComponent(token)
         var request = URLRequest(url: url)
+        request.timeoutInterval = 15
         request.httpMethod = "DELETE"
         request.setValue(secret, forHTTPHeaderField: "X-Registration-Secret")
-        try await send(request)
+        try await sendWithRetry(request)
+    }
+
+    /// Wraps `send` with 2 retries on transport failures (500ms, then 1s
+    /// backoff). Auth/server errors are returned immediately — retrying
+    /// won't help, and the user has affordances in Settings to address them.
+    private func sendWithRetry(_ request: URLRequest) async throws {
+        var attempt = 0
+        while true {
+            do {
+                try await send(request)
+                return
+            } catch PushRegistrationError.transport {
+                attempt += 1
+                if attempt >= 3 { throw PushRegistrationError.transport }
+                let backoff = UInt64(attempt) * 500_000_000
+                try? await Task.sleep(nanoseconds: backoff)
+            }
+        }
     }
 
     private func send(_ request: URLRequest) async throws {

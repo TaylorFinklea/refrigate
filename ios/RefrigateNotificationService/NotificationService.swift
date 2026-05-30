@@ -8,6 +8,7 @@ import UserNotifications
 final class NotificationService: UNNotificationServiceExtension {
     private var contentHandler: ((UNNotificationContent) -> Void)?
     private var bestAttemptContent: UNMutableNotificationContent?
+    private var downloadTask: URLSessionDownloadTask?
 
     override func didReceive(
         _ request: UNNotificationRequest,
@@ -18,24 +19,40 @@ final class NotificationService: UNNotificationServiceExtension {
 
         guard let bestAttemptContent,
               let imageURL = Self.imageURL(from: request.content.userInfo) else {
-            contentHandler(request.content)
+            deliver()
             return
         }
 
-        URLSession.shared.downloadTask(with: imageURL) { location, _, _ in
+        // Bounded session so a stalled snapshot fetch doesn't burn the NSE's
+        // ~30s budget. Both timeouts are well under the OS limit.
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 15
+        config.timeoutIntervalForResource = 20
+        let session = URLSession(configuration: config)
+        downloadTask = session.downloadTask(with: imageURL) { [weak self] location, _, _ in
             if let location, let attachment = Self.attachment(downloadedTo: location) {
                 bestAttemptContent.attachments = [attachment]
             }
-            contentHandler(bestAttemptContent)
-        }.resume()
+            self?.deliver()
+        }
+        downloadTask?.resume()
     }
 
-    /// Called when the extension's time budget is nearly up — deliver whatever
-    /// we have, image or not, rather than letting the OS drop the push.
+    /// Called when the extension's time budget is nearly up — cancel any
+    /// in-flight download, deliver whatever we have (image or not) rather
+    /// than letting the OS drop the push.
     override func serviceExtensionTimeWillExpire() {
-        if let contentHandler, let bestAttemptContent {
-            contentHandler(bestAttemptContent)
-        }
+        downloadTask?.cancel()
+        deliver()
+    }
+
+    /// Hands the best-effort content to the system, nilling the handler so
+    /// a late completion (e.g. download finishing after expiration kicked in)
+    /// doesn't double-deliver.
+    private func deliver() {
+        guard let handler = contentHandler, let content = bestAttemptContent else { return }
+        contentHandler = nil
+        handler(content)
     }
 
     /// Pulls `refrigate.imageURL` out of the APNs payload.

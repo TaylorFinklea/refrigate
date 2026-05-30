@@ -32,23 +32,49 @@ final class PushManager {
         self.client = client
     }
 
-    /// The user turned the Notifications toggle on. Persist the choice, then
-    /// request authorization and an APNs token.
+    /// The user turned the Notifications toggle on. Requests authorization
+    /// first; only persists `notificationsEnabled = true` if it's granted, so
+    /// the toggle never sits in a misleading on-but-denied state.
     func enableNotifications() async {
+        let granted = await requestAuthorization()
+        guard granted else {
+            settings.notificationsEnabled = false
+            settings.persist()
+            status = .denied
+            return
+        }
         settings.notificationsEnabled = true
         settings.persist()
-        await requestAndRegister()
+        status = .requesting
+        UIApplication.shared.registerForRemoteNotifications()
     }
 
     /// Called on launch. Re-registers when the user has notifications on —
-    /// APNs tokens can rotate between launches, and `requestAuthorization`
-    /// returns the existing decision without re-prompting.
+    /// APNs tokens can rotate between launches. If iOS no longer reports
+    /// authorization, the persisted enabled flag is corrected so the UI
+    /// matches reality.
     func syncIfEnabled() async {
         guard settings.notificationsEnabled else {
             status = .disabled
             return
         }
-        await requestAndRegister()
+        let center = UNUserNotificationCenter.current()
+        let current = await center.notificationSettings()
+        let authorized: Bool
+        switch current.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            authorized = true
+        default:
+            authorized = false
+        }
+        guard authorized else {
+            settings.notificationsEnabled = false
+            settings.persist()
+            status = .denied
+            return
+        }
+        status = .requesting
+        UIApplication.shared.registerForRemoteNotifications()
     }
 
     /// APNs handed us a device token (via `AppDelegate`). Hex-encode it and
@@ -66,30 +92,55 @@ final class PushManager {
     }
 
     /// Turn notifications off and tell the notifier to stop pushing here.
-    /// Used by the Settings toggle and by sign-out.
+    /// Used by the Settings toggle and by sign-out. Surfaces transport
+    /// failures so the user can retry instead of silently leaving the
+    /// notifier sending pushes to a device that's "off".
     func deregister() async {
         settings.notificationsEnabled = false
         settings.persist()
-        status = .disabled
-        guard let token = deviceToken, let url = settings.notifierURL else { return }
-        try? await client.deregister(token: token, notifierURL: url, secret: settings.registrationSecret)
+        guard let token = deviceToken, let url = settings.notifierURL else {
+            status = .disabled
+            return
+        }
+        do {
+            try await client.deregister(token: token, notifierURL: url, secret: settings.registrationSecret)
+            status = .disabled
+        } catch PushRegistrationError.unauthorized {
+            status = .failed("The notifier rejected the registration secret.")
+        } catch {
+            status = .failed("Couldn't tell the notifier to stop. Try again.")
+        }
     }
 
-    private func requestAndRegister() async {
+    /// Re-try registration with the notifier when something the user just
+    /// edited (URL, secret) might have unblocked a previously failed attempt.
+    /// SettingsScreen calls this after persisting field changes.
+    func retryIfPending() {
+        guard settings.notificationsEnabled,
+              let token = deviceToken,
+              settings.notifierURL != nil,
+              !settings.registrationSecret.isEmpty else {
+            return
+        }
+        if case .registered = status { return }
+        Task { await register(token: token) }
+    }
+
+    /// Opens the system Settings app on this app's notification preferences,
+    /// so a user whose status is `.denied` can re-enable permission.
+    func openSystemSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
+
+    private func requestAuthorization() async -> Bool {
         let center = UNUserNotificationCenter.current()
-        let granted: Bool
         do {
-            granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            return try await center.requestAuthorization(options: [.alert, .sound, .badge])
         } catch {
             status = .failed(error.localizedDescription)
-            return
+            return false
         }
-        guard granted else {
-            status = .denied
-            return
-        }
-        status = .requesting
-        UIApplication.shared.registerForRemoteNotifications()
     }
 
     private func register(token: String) async {

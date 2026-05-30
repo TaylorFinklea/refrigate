@@ -32,11 +32,18 @@ struct SettingsScreen: View {
                 .keyboardType(.URL)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
-                .onChange(of: notifierSettings.notifierURLString) { notifierSettings.persist() }
+                .onChange(of: notifierSettings.notifierURLString) {
+                    notifierSettings.persist()
+                    pushManager.retryIfPending()
+                }
             SecureField("Registration Secret", text: $notifierSettings.registrationSecret)
-                .onChange(of: notifierSettings.registrationSecret) { notifierSettings.persist() }
+                .onChange(of: notifierSettings.registrationSecret) {
+                    notifierSettings.persist()
+                    pushManager.retryIfPending()
+                }
             Toggle("Enable Notifications", isOn: notificationsToggle)
             LabeledContent("Status", value: statusText)
+            statusAction
         } header: {
             Text("Notifications")
         } footer: {
@@ -57,6 +64,23 @@ struct SettingsScreen: View {
                 }
             }
         )
+    }
+
+    /// Contextual recovery action under the status row. `.denied` → jump to
+    /// the system Settings (only path to re-grant). `.failed` → retry the
+    /// notifier handshake without toggling off and on.
+    @ViewBuilder
+    private var statusAction: some View {
+        switch pushManager.status {
+        case .denied:
+            Button("Open Settings") { pushManager.openSystemSettings() }
+        case .failed:
+            Button("Retry Registration") {
+                Task { await pushManager.enableNotifications() }
+            }
+        default:
+            EmptyView()
+        }
     }
 
     private var statusText: String {
