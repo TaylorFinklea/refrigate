@@ -97,3 +97,19 @@
 
 **Explicitly deferred** to Phase 2 (post-phone verification): iPad NavigationSplitView, ConnectionScreen test-connection action, SettingsScreen test/retry affordances (other than the openSettings CTA), EventsListScreen loading vs empty, EventDetailScreen ShareLink + retry, HLS Cookie refresh on mid-stream relogin, Liquid Glass adoption. These are all UX/edge-case improvements that benefit from real-device observation before being implemented.
 
+## [2026-06-02] Pre-emptively declare both iOS privacy keys and an explicit Refrigate scheme
+
+**Context**: First iPad launch crashed with `__abort_with_payload` from WebRTC's `signaling_thread` / `caulk.messenger.shared:high` — iOS terminates any process that touches `AVAudioSession` in `playAndRecord` mode without `NSMicrophoneUsageDescription`. Stasel/Google's `RTCPeerConnectionFactory` configures playAndRecord on init regardless of whether you ever `setActive(true)` or add a recording transceiver. Receive-only transceivers don't change this. Separately, while verifying the fix, `make test` (which runs `xcodebuild ... -scheme Refrigate`) failed because the host's `xcodegen` 2.45.4 doesn't write `Refrigate.xcscheme` for app targets even though it lists them in `xcschememanagement.plist` — earlier sessions only worked because Xcode had been opened locally and Xcode auto-saved the scheme into `xcuserdata` (which `make clean`/regen wipes).
+
+**Decision**: Two pre-emptive additions to `project.yml`:
+1. `info.properties.NSMicrophoneUsageDescription` (the actual crash blocker) and `info.properties.NSLocalNetworkUsageDescription` (a near-future blocker — iOS 14+ silently blocks RFC1918 connections without it, and the documented setup uses `http://192.168.1.42:5000` as the canonical LAN example).
+2. An explicit `schemes.Refrigate` block so the scheme regenerates deterministically — every run target (run, test, profile, analyze, archive) declared with the configs we use.
+
+**Alternatives considered**:
+- *Drop the audio transceiver* in `WebRTCPlayer.makePeerConnection` to skip the prompt — but `RTCPeerConnectionFactory` still configures `AVAudioSession.playAndRecord` at init, so the crash would still happen on the first stream open. Even if it didn't, `setMuted(_:)` and Phase 4's two-way audio plan rely on audio transceivers existing.
+- *Edit `Refrigate/Info.plist` directly* — works once, but xcodegen overwrites it from `info.properties` on the next regen.
+- *Change the Makefile to `-scheme RefrigateTests`* — works (the test target depends on the app), but the broken scheme would still hurt anyone running `xcodebuild build -scheme Refrigate` or opening Xcode.
+
+**Rationale**: Both keys are required for the documented setup (LAN Frigate + WebRTC live view); declaring both pre-emptively avoids burning a TestFlight round-trip on a second privacy-key crash. Declaring the schemes block is the only way to make `make test` reproducible regardless of xcodegen version drift; the implicit-scheme behavior turns out to have been version-dependent. Strings deliberately reference "Refrigate" rather than "this app" so App Store review (when it happens) has clear context for the mic permission.
+
+

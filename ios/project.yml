@@ -4,6 +4,24 @@ options:
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
+schemes:
+  Refrigate:
+    build:
+      targets:
+        Refrigate: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - RefrigateTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
 settings:
   base:
     SWIFT_VERSION: "5.10"
@@ -36,6 +54,8 @@ targets:
           UIColorName: ""
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
+        NSMicrophoneUsageDescription: Refrigate plays live audio from your Frigate cameras. WebRTC requires this permission even though Refrigate never records from the microphone.
+        NSLocalNetworkUsageDescription: Refrigate connects to your Frigate server on your local network.
     dependencies:
       - package: KeychainAccess
       - package: WebRTC

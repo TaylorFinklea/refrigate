@@ -16,6 +16,7 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] Write + implement Plan 2B — iOS push integration (push entitlement, registration, Notification Service Extension, deep-link)
 - [x] Package the notifier as a Home Assistant add-on (`notifier/` + repo-root `repository.yaml`)
 - [x] M2 hardening pass driven by 2026-05-30 bug-sweep (`.docs/ai/phases/m2-hardening-spec.md`) — aps-environment split, push state machine, NSE timeout, cold-start deep-link safety, EventSync + Frigate query encoding, WebRTC/stream lifecycle, notifier HTTP hardening, APNs SendResult + env-swap, Frigate client correctness, snapshot cache cap, SQLite WAL, HA add-on bootstrap, Alpine bump, test coverage
+- [x] iPad first-launch privacy crash fix (2026-06-02) — `NSMicrophoneUsageDescription` (WebRTC `AVAudioSession.playAndRecord` init) + `NSLocalNetworkUsageDescription` (RFC1918 Frigate URLs); explicit `schemes.Refrigate` block so `make test` survives xcodegen version drift
 - [ ] Apple Developer portal setup for `dev.finklea.refrigate` (push capability, App Group, APNs `.p8` key)
 - [ ] Install the Refrigate Notifier add-on in Home Assistant, then end-to-end verify M2 on a physical device
 

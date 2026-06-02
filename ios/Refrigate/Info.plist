@@ -18,6 +18,10 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Refrigate connects to your Frigate server on your local network.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Refrigate plays live audio from your Frigate cameras. WebRTC requires this permission even though Refrigate never records from the microphone.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

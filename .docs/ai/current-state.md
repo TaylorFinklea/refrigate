@@ -8,7 +8,13 @@
 
 ## Last Session Summary
 
-**Date**: 2026-05-30
+**Date**: 2026-06-02
+
+iPad crash fix + xcodegen scheme regression repair, in one commit on `main`:
+
+13. `fix(ios): add NSMicrophoneUsageDescription + NSLocalNetworkUsageDescription; restore Refrigate scheme` — first physical-device launch on iPad terminated with `__abort_with_payload` from `signaling_thread` / `caulk.messenger.shared:high` because `RTCPeerConnectionFactory` initializes `AVAudioSession` for `playAndRecord` (it always does, even when every transceiver is `recvOnly`), and iOS aborts on first touch without a mic usage description. Added two privacy keys via `project.yml` `info.properties`: `NSMicrophoneUsageDescription` (the crash blocker) and `NSLocalNetworkUsageDescription` (proactive — `192.168.x` Frigate URLs would otherwise be silently blocked on iOS 14+). While verifying, discovered the host's `xcodegen` (2.45.4) no longer auto-generates a `Refrigate.xcscheme`, so `make test`'s `-scheme Refrigate` was failing post-regen (`make test` only worked while Xcode-created user-scheme persisted under `xcuserdata`, which `make clean`/regen wipes). Added an explicit `schemes:` block to `project.yml` so the scheme regenerates deterministically. `make test` green; `make notifier-test` green.
+
+## Previous Session — Phase 2 UX polish (2026-05-30)
 
 After M2 hardening (recorded below), Phase 2 UX polish landed in 2 commits on `main`:
 
@@ -40,7 +46,7 @@ Scope decisions (recorded in `.docs/ai/phases/m2-hardening-spec.md`):
 
 ## Build Status
 
-- iOS: `make test` green (61+ tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen.
+- iOS: `make test` green (61+ tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
 - Notifier: `make notifier-test` green; `go vet ./...` clean. New deps: `golang.org/x/time/rate` (per-IP limiter), `golang.org/x/sync/singleflight` (login dedup).
 - Notifier image not rebuilt this session (no Docker daemon assumed); rebuild before deploy to pick up the alpine:3.22 base.
 - The notifier and the push path are still **not yet exercised against real MQTT / real APNs / a real device** — verification is the remaining blocker.
