@@ -27,6 +27,11 @@ final class HLSPlayer: NSObject, StreamPlayer {
         self.stateContinuation = continuation
         playerView.playerLayer.player = player
         playerView.playerLayer.videoGravity = .resizeAspect
+        // Transparent so CameraDetailScreen's snapshot fallback shows
+        // through between init and first AVPlayer frame — pairs with the
+        // RefThumbnail background layer.
+        playerView.backgroundColor = .clear
+        playerView.playerLayer.backgroundColor = UIColor.clear.cgColor
     }
 
     func start() {

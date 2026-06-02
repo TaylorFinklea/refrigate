@@ -3,6 +3,7 @@ import SwiftUI
 struct ConnectionScreen: View {
     @Bindable var viewModel: ConnectionViewModel
     var onConnected: () -> Void = {}
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         NavigationStack {
@@ -24,6 +25,12 @@ struct ConnectionScreen: View {
                     }
                 }
             }
+            // Cap Form width on iPad — the previous unbounded width pushed
+            // the helper copy onto a single 900pt line and left 60% of the
+            // screen empty. Two frames: the inner one caps the Form, the
+            // outer one centers it in the available width.
+            .frame(maxWidth: horizontalSizeClass == .regular ? 640 : .infinity)
+            .frame(maxWidth: .infinity)
             .navigationTitle("Add Server")
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: viewModel.step) { _, new in

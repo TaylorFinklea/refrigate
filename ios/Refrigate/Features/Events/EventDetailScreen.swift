@@ -19,19 +19,6 @@ struct EventDetailScreen: View {
         }
         .navigationTitle(event.displayLabel)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if let snapshot {
-                    ShareLink(
-                        item: Image(uiImage: snapshot),
-                        preview: SharePreview(
-                            event.displayLabel,
-                            image: Image(uiImage: snapshot)
-                        )
-                    )
-                }
-            }
-        }
         .task { await loadSnapshot() }
         .onDisappear { clipPlayer?.stop() }
     }
@@ -138,6 +125,31 @@ struct EventDetailScreen: View {
                         .background(.black.opacity(0.6), in: Capsule())
                         .foregroundStyle(.white)
                 }
+            }
+        }
+        // Share button overlaid on the snapshot — previously this lived in
+        // `.toolbar { ToolbarItem(placement: .topBarTrailing) }` but that
+        // placement is silently consumed by iOS 26's sidebarAdaptable
+        // TabView when the view is in a NavigationSplitView detail column,
+        // so the share affordance never rendered on iPad. An overlaid
+        // button works on both form factors and is more discoverable
+        // (you can see exactly what you're sharing).
+        .overlay(alignment: .topTrailing) {
+            if let snapshot {
+                ShareLink(
+                    item: Image(uiImage: snapshot),
+                    preview: SharePreview(
+                        event.displayLabel,
+                        image: Image(uiImage: snapshot)
+                    )
+                ) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.refHeadline)
+                        .foregroundStyle(.white)
+                        .padding(Spacing.refS)
+                        .background(.black.opacity(0.6), in: Circle())
+                }
+                .padding(Spacing.refM)
             }
         }
     }

@@ -8,7 +8,22 @@
 
 ## Last Session Summary
 
-**Date**: 2026-06-02
+**Date**: 2026-06-02 (later — sim drive + bug fix pass)
+
+After the iPad-crash fix landed (bullet 13), the user asked for a full simulator drive and bug fix burn. Did both. Two new commits on `main`:
+
+14. `build(ios): move DEVELOPMENT_TEAM to Local.xcconfig` — Team ID kept getting clobbered to "None" every time `make generate` ran without `DEVELOPMENT_TEAM` exported (which is every non-interactive shell — subagents, the commit agent, etc). The env-var line in `project.yml` (`DEVELOPMENT_TEAM: "${DEVELOPMENT_TEAM}"`) expanded to empty under those conditions. Replaced with a gitignored `ios/Local.xcconfig` file (contains the actual team ID) referenced from `project.yml`'s top-level `configFiles: Debug/Release: Local.xcconfig`. The pbxproj now writes `baseConfigurationReference = Local.xcconfig` and Xcode reads the team at build time. Every regen preserves the reference; the value never lives in git. Template at `ios/Local.xcconfig.template` documents the pattern for forks. A new feedback memory at `~/.claude/projects/-Users-tfinklea-git-refrigate/memory/feedback_team_id_xcconfig.md` records the rule so future sessions don't re-introduce the env-var form.
+
+15. `fix(ios): polish pass from simulator drive — 4 bugs` — drove both iPhone + iPad sims against `demo.frigate.video`, hit 6 bugs (catalogued in the test report), fixed the 5 actionable ones in this commit (Bug #6 — score=0% — needs real-server data to confirm, deferred):
+    - **Bug #3 (CRITICAL)** — tapping a camera/event on iPhone did nothing because `NavigationSplitView + Button { selected = $0 }` doesn't push to detail on compact width. Converted Cameras + Events to `List(selection:) + .tag(item)` with the binding owned by the parent — the same code drives compact-mode push and regular-mode column-detail update. The Grid tab uses LazyVGrid which has no selection binding; dropped its NavigationSplitView wrap entirely (which also resolved Bug #8 — the 3-column grid was being squashed into a ~330pt iPad sidebar) and switched to a plain NavigationStack + `NavigationLink(value:)` per `GridTile` + `.navigationDestination(for: Camera.self)`.
+    - **Bug #1** — ConnectionScreen + SettingsScreen Forms spanned the full iPad width (~1000pt) with body text on a single 900pt line and 60% empty void below. Added `.frame(maxWidth: regular ? 640 : .infinity)` + outer `.frame(maxWidth: .infinity)` for centering, gated on `@Environment(\.horizontalSizeClass)`.
+    - **Bug #7** — `EventDetailScreen`'s `ShareLink` lived in `.toolbar { ToolbarItem(placement: .topBarTrailing) }` which iOS 26's `.sidebarAdaptable` TabView consumed silently — the share button never rendered on iPad. Moved to `.overlay(alignment: .topTrailing)` on the snapshot ZStack with a black-pill icon button. Renders on both form factors; also more discoverable (you see exactly what you're sharing).
+    - **Bug #5** — black video void with no UX feedback. WebRTC `VideoSurface` painted solid black under the Metal view, hiding everything until first decoded frame. Set the container, RTCMTLVideoView, HLS PlayerView, AVPlayerLayer, and placeholder UIView backgrounds to `.clear`, then layered `RefThumbnail(camera:, refreshInterval: 5)` behind `VideoSurface` in `CameraDetailScreen`'s ZStack. On hardware the snapshot is briefly visible during WebRTC negotiation (~500ms); on the simulator (which can't decode WebRTC H.264) it stays visible permanently. User always sees something useful instead of a black void.
+    - **Bug #8** — folded into #3's Grid rework.
+
+`make test` green (61+ tests) after every change. Simulator drive confirmed Bug #3 fix actually navigates and Bug #5 actually surfaces the snapshot.
+
+## Previous Session Bullet 13 (iPad-crash fix earlier in this same date)
 
 iPad crash fix + xcodegen scheme regression repair, in one commit on `main`:
 

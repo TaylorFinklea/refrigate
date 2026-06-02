@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CameraDetailScreen: View {
     @State var viewModel: CameraDetailViewModel
+    let thumbnails: ThumbnailService
 
     var body: some View {
         ScrollView {
@@ -39,6 +40,20 @@ struct CameraDetailScreen: View {
 
     private var videoSurface: some View {
         ZStack {
+            // Snapshot polled every 5s sits behind the live video. During
+            // WebRTC negotiation (~500ms on hardware) the user sees the
+            // latest still instead of a black void; once frames arrive the
+            // Metal view covers it. On the iOS Simulator — which can't
+            // decode WebRTC H.264 frames — the still stays visible so the
+            // user still sees something useful instead of suspecting the
+            // app is broken.
+            RefThumbnail(
+                camera: viewModel.camera.name,
+                service: thumbnails,
+                refreshInterval: 5,
+                contentMode: .fit
+            )
+            .aspectRatio(16.0/9.0, contentMode: .fit)
             VideoSurface(viewProvider: { viewModel.playerView })
                 .aspectRatio(16.0/9.0, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

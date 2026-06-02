@@ -5,6 +5,7 @@ struct SettingsScreen: View {
     var onSignOut: () -> Void
     @Bindable var notifierSettings: NotifierSettings
     let pushManager: PushManager
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         Form {
@@ -25,6 +26,10 @@ struct SettingsScreen: View {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
             }
         }
+        // Cap Form width on iPad (matches ConnectionScreen) so labels and
+        // footer text don't stretch across 1000pt of empty real estate.
+        .frame(maxWidth: horizontalSizeClass == .regular ? 640 : .infinity)
+        .frame(maxWidth: .infinity)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
     }

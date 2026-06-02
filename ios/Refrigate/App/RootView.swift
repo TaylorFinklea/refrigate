@@ -145,17 +145,19 @@ private struct ConnectedCamerasList: View {
             CamerasListScreen(
                 viewModel: CamerasViewModel(interceptor: interceptor),
                 thumbnails: thumbnails,
-                onSelectCamera: { selected = $0 }
+                selection: $selected
             )
         } detail: {
-            // Detail column re-builds when the selection changes, so the
-            // CameraDetailViewModel is created fresh per camera. On iPhone
-            // (compact width) NavigationSplitView collapses and SwiftUI
-            // pushes this view automatically when `selected` becomes
-            // non-nil.
+            // The selection binding is what makes NavigationSplitView push
+            // CameraDetailScreen onto the navigation stack on iPhone (compact
+            // width) AND swap the detail column on iPad — earlier Button +
+            // @State pattern only set state, which iPad picked up but iPhone
+            // silently ignored. `.id(selected.id)` rebuilds the screen per
+            // camera so the WebRTC factory and stream coordinator are fresh.
             NavigationStack {
                 if let camera = selected {
-                    CameraDetailScreen(viewModel: detailViewModel(for: camera))
+                    CameraDetailScreen(viewModel: detailViewModel(for: camera), thumbnails: thumbnails)
+                        .id(camera.id)
                 } else {
                     ContentUnavailableView(
                         "Select a Camera",
@@ -180,26 +182,21 @@ private struct ConnectedGrid: View {
     let interceptor: ReloginInterceptor
     let client: FrigateClient
     let thumbnails: ThumbnailService
-    @State private var selected: Camera?
 
     var body: some View {
-        NavigationSplitView {
+        // Grid uses a plain NavigationStack — not NavigationSplitView — so
+        // the LazyVGrid takes the full main area on iPad instead of being
+        // squashed into a ~330pt sidebar with a "Select a Camera"
+        // placeholder duplicating what the Cameras tab already does.
+        // Tapping a GridTile (which wraps content in NavigationLink) pushes
+        // CameraDetailScreen via the .navigationDestination below.
+        NavigationStack {
             GridScreen(
                 viewModel: CamerasViewModel(interceptor: interceptor),
-                thumbnails: thumbnails,
-                onSelectCamera: { selected = $0 }
+                thumbnails: thumbnails
             )
-        } detail: {
-            NavigationStack {
-                if let camera = selected {
-                    CameraDetailScreen(viewModel: detailViewModel(for: camera))
-                } else {
-                    ContentUnavailableView(
-                        "Select a Camera",
-                        systemImage: "square.grid.2x2",
-                        description: Text("Tap a tile to open its live view.")
-                    )
-                }
+            .navigationDestination(for: Camera.self) { camera in
+                CameraDetailScreen(viewModel: detailViewModel(for: camera), thumbnails: thumbnails)
             }
         }
     }
@@ -238,13 +235,20 @@ private struct ConnectedEvents: View {
                 snapshotURL: { client.eventSnapshotURL(id: $0.id) },
                 onRefresh: { await refresh() },
                 onLoadMore: { await loadMore() },
-                onSelect: { event in
-                    // A tap from the list wins over a stale deep-link
-                    // landing in the detail column; clearing here keeps
-                    // the precedence rule below trivially right.
-                    deepLinkEventID.wrappedValue = nil
-                    selected = event
-                },
+                // List(selection:) drives both compact-mode push and
+                // regular-mode detail-column update. Bridge it through a
+                // computed binding so a tap also clears any stale deep-link —
+                // user intent should always win over a notification from a
+                // previous session.
+                selection: Binding(
+                    get: { selected },
+                    set: { newValue in
+                        if newValue != nil {
+                            deepLinkEventID.wrappedValue = nil
+                        }
+                        selected = newValue
+                    }
+                ),
                 onOpenFilter: { showingFilter = true },
                 activeFilterCount: filter.activeCount,
                 isInitialLoading: isInitialLoading,

@@ -3,10 +3,9 @@ import SwiftUI
 struct GridTile: View {
     let camera: Camera
     let service: ThumbnailService
-    var onTap: (Camera) -> Void
 
     var body: some View {
-        Button { onTap(camera) } label: {
+        NavigationLink(value: camera) {
             VStack(alignment: .leading, spacing: Spacing.refS) {
                 RefThumbnail(camera: camera.name, service: service, refreshInterval: 5)
                     .aspectRatio(16.0/9.0, contentMode: .fit)

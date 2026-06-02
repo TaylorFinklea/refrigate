@@ -17,6 +17,8 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] Package the notifier as a Home Assistant add-on (`notifier/` + repo-root `repository.yaml`)
 - [x] M2 hardening pass driven by 2026-05-30 bug-sweep (`.docs/ai/phases/m2-hardening-spec.md`) — aps-environment split, push state machine, NSE timeout, cold-start deep-link safety, EventSync + Frigate query encoding, WebRTC/stream lifecycle, notifier HTTP hardening, APNs SendResult + env-swap, Frigate client correctness, snapshot cache cap, SQLite WAL, HA add-on bootstrap, Alpine bump, test coverage
 - [x] iPad first-launch privacy crash fix (2026-06-02) — `NSMicrophoneUsageDescription` (WebRTC `AVAudioSession.playAndRecord` init) + `NSLocalNetworkUsageDescription` (RFC1918 Frigate URLs); explicit `schemes.Refrigate` block so `make test` survives xcodegen version drift
+- [x] DEVELOPMENT_TEAM kept in gitignored `ios/Local.xcconfig` (2026-06-02) — env-var indirection broke under non-interactive shells, so every regen clobbered the Team ID. `project.yml` now references the xcconfig; team ID survives every regen and stays out of git
+- [x] Simulator drive + polish pass (2026-06-02) — bugs #3 (NavigationLink on iPhone), #1 (iPad form widths), #5 (snapshot fallback behind WebRTC view), #7 (ShareLink overlay), #8 (iPad Grid de-NavigationSplitView'd). Bug #6 (event score=0%) deferred for real-server verification — demo may legitimately have 0-score events
 - [ ] Apple Developer portal setup for `dev.finklea.refrigate` (push capability, App Group, APNs `.p8` key)
 - [ ] Install the Refrigate Notifier add-on in Home Assistant, then end-to-end verify M2 on a physical device
 

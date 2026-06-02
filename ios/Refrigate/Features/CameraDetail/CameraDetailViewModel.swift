@@ -12,7 +12,13 @@ final class CameraDetailViewModel {
 
     private let coordinator: StreamCoordinator
     var playerView: UIView { coordinator.active?.view ?? placeholder }
-    private let placeholder = UIView()
+    /// Transparent so the snapshot fallback in CameraDetailScreen shows
+    /// through while the coordinator is idle / between player swaps.
+    private let placeholder: UIView = {
+        let v = UIView()
+        v.backgroundColor = .clear
+        return v
+    }()
 
     private var stateObservationTask: Task<Void, Never>?
 

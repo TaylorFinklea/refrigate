@@ -50,7 +50,12 @@ func friendlyMessage(for error: Error) -> String {
 struct CamerasListScreen: View {
     @State var viewModel: CamerasViewModel
     let thumbnails: ThumbnailService
-    var onSelectCamera: (Camera) -> Void = { _ in }
+    /// Drives NavigationSplitView column-detail rendering. A `List(selection:)`
+    /// binding handles compact-width push and regular-width detail-column update
+    /// from one source of truth — previously a Button+callback pattern set
+    /// parent @State directly, which silently no-ops on iPhone because
+    /// NavigationSplitView won't push to detail without a selection signal.
+    @Binding var selection: Camera?
 
     var body: some View {
         content
@@ -72,11 +77,11 @@ struct CamerasListScreen: View {
                     systemImage: "camera"
                 ))
             } else {
-                List(cameras) { camera in
-                    Button { onSelectCamera(camera) } label: {
+                List(selection: $selection) {
+                    ForEach(cameras) { camera in
                         CamerasListRow(camera: camera, service: thumbnails)
+                            .tag(camera)
                     }
-                    .buttonStyle(.plain)
                 }
             }
         case .failed(let message):

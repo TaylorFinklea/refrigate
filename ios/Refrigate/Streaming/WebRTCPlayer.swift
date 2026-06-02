@@ -39,6 +39,11 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
 
         let mtl = RTCMTLVideoView()
         mtl.videoContentMode = .scaleAspectFit
+        // Transparent so a snapshot rendered behind the Metal view shows
+        // through until the first decoded frame arrives. Without this the
+        // Metal view paints solid black between init and first-frame
+        // delivery (forever, in the simulator's case).
+        mtl.backgroundColor = .clear
         self.videoView = mtl
         self.view = mtl
 

@@ -3,7 +3,6 @@ import SwiftUI
 struct GridScreen: View {
     @State var viewModel: CamerasViewModel
     let thumbnails: ThumbnailService
-    var onSelectCamera: (Camera) -> Void = { _ in }
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -30,7 +29,7 @@ struct GridScreen: View {
                 ScrollView {
                     LazyVGrid(columns: gridColumns, spacing: Spacing.refL) {
                         ForEach(cameras) { camera in
-                            GridTile(camera: camera, service: thumbnails, onTap: onSelectCamera)
+                            GridTile(camera: camera, service: thumbnails)
                         }
                     }
                     .padding(Spacing.refL)

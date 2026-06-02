@@ -8,7 +8,11 @@ struct VideoSurface: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIView {
         let container = UIView()
-        container.backgroundColor = .black
+        // Clear so CameraDetailScreen can render the latest snapshot
+        // behind this view in a ZStack — when the WebRTC Metal view hasn't
+        // produced a first frame yet (or the simulator can't decode), the
+        // user sees the still instead of a black void.
+        container.backgroundColor = .clear
         attach(viewProvider(), to: container)
         return container
     }

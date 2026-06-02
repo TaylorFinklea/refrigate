@@ -24,7 +24,7 @@ struct EventsListScreen: View {
     private let snapshotURL: (CachedEvent) -> URL
     private let onRefresh: () async -> Void
     private let onLoadMore: () async -> Void
-    private let onSelect: (CachedEvent) -> Void
+    @Binding private var selection: CachedEvent?
     private let onOpenFilter: () -> Void
     private let activeFilterCount: Int
     private let isInitialLoading: Bool
@@ -36,7 +36,7 @@ struct EventsListScreen: View {
         snapshotURL: @escaping (CachedEvent) -> URL,
         onRefresh: @escaping () async -> Void,
         onLoadMore: @escaping () async -> Void,
-        onSelect: @escaping (CachedEvent) -> Void,
+        selection: Binding<CachedEvent?>,
         onOpenFilter: @escaping () -> Void,
         activeFilterCount: Int,
         isInitialLoading: Bool = false,
@@ -47,7 +47,7 @@ struct EventsListScreen: View {
         self.snapshotURL = snapshotURL
         self.onRefresh = onRefresh
         self.onLoadMore = onLoadMore
-        self.onSelect = onSelect
+        self._selection = selection
         self.onOpenFilter = onOpenFilter
         self.activeFilterCount = activeFilterCount
         self.isInitialLoading = isInitialLoading
@@ -83,18 +83,21 @@ struct EventsListScreen: View {
                     ))
                 }
             } else {
-                List {
+                // List(selection:) tags rows by CachedEvent so a tap on iPhone
+                // pushes EventDetail and a tap on iPad updates the detail
+                // column. Same code, both form factors. The previous
+                // Button-based pattern silently did nothing on iPhone because
+                // NavigationSplitView needs a selection signal to push.
+                List(selection: $selection) {
                     ForEach(dayGroups, id: \.day) { group in
                         Section(group.title) {
                             ForEach(group.events) { event in
-                                Button { onSelect(event) } label: {
-                                    EventRow(
-                                        event: event,
-                                        snapshotURL: snapshotURL(event),
-                                        thumbnails: thumbnails
-                                    )
-                                }
-                                .buttonStyle(.plain)
+                                EventRow(
+                                    event: event,
+                                    snapshotURL: snapshotURL(event),
+                                    thumbnails: thumbnails
+                                )
+                                .tag(event)
                             }
                         }
                     }
