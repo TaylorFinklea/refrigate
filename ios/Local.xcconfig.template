@@ -1,0 +1,11 @@
+// Local signing configuration template.
+//
+// 1. Copy this file to `Local.xcconfig` (same directory) — the copy is
+//    gitignored.
+// 2. Fill in DEVELOPMENT_TEAM with your Apple Developer Team ID.
+// 3. Run `make generate` and build as normal.
+//
+// The team ID lives only in your local copy; nothing committed to the repo
+// ever references it directly.
+
+DEVELOPMENT_TEAM =

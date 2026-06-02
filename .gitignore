@@ -16,6 +16,11 @@ build/
 *.dSYM.zip
 *.dSYM
 
+# Local signing — DEVELOPMENT_TEAM lives here, never in the repo. Copy
+# ios/Local.xcconfig.template to ios/Local.xcconfig and fill in your Apple
+# Developer Team ID before building.
+ios/Local.xcconfig
+
 # Swift Package Manager
 .swiftpm/
 Package.resolved
