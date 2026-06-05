@@ -112,4 +112,11 @@
 
 **Rationale**: Both keys are required for the documented setup (LAN Frigate + WebRTC live view); declaring both pre-emptively avoids burning a TestFlight round-trip on a second privacy-key crash. Declaring the schemes block is the only way to make `make test` reproducible regardless of xcodegen version drift; the implicit-scheme behavior turns out to have been version-dependent. Strings deliberately reference "Refrigate" rather than "this app" so App Store review (when it happens) has clear context for the mic permission.
 
+## [2026-06-05] Credential edits verify before save and refresh captured clients
+
+**Context**: The Phase 2 UX defer-it for updating Frigate credentials from Settings removes the previous sign-out/sign-in workaround. The saved credentials live in Keychain, while connected tabs hold already-created `FrigateHTTPClient`, `ReloginInterceptor`, and `@State` view models that do not automatically observe keychain mutations.
+
+**Decision**: Settings presents a dedicated Update Credentials sheet only for basic/jwt profiles. It preloads the saved username but requires the user to enter a password, verifies basic credentials with `/api/config`, verifies Frigate-login credentials with `/api/login`, and saves to Keychain only after verification succeeds. On save, `RootView` increments `credentialRevision` and applies that revision as `.id(...)` to the Cameras/Grid/Events tabs so their captured clients and state-backed view models rebuild with fresh auth.
+
+**Rationale**: Verification-before-save prevents replacing a working keychain entry with bad credentials. The revision refresh avoids a subtle stale-auth state where the keychain is updated but already-mounted tab view models continue using clients built from the old credential.
 

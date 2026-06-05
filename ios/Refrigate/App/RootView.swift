@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var router = NotificationRouter.shared
     @State private var selectedTab: Tab = .cameras
     @State private var deepLinkEventID: String?
+    @State private var credentialRevision = 0
     private let keychain = KeychainStore()
     private let session: HTTPSession = URLSession.shared
 
@@ -59,10 +60,12 @@ struct RootView: View {
                 client: client,
                 thumbnails: thumbnails
             )
+            .id(credentialRevision)
             .tabItem { Label("Cameras", systemImage: "list.bullet") }
             .tag(Tab.cameras)
 
             ConnectedGrid(interceptor: interceptor, client: client, thumbnails: thumbnails)
+                .id(credentialRevision)
                 .tabItem { Label("Grid", systemImage: "square.grid.2x2") }
                 .tag(Tab.grid)
 
@@ -73,6 +76,7 @@ struct RootView: View {
                 syncService: syncService,
                 deepLinkEventID: $deepLinkEventID
             )
+            .id(credentialRevision)
             .tabItem { Label("Events", systemImage: "sparkles") }
             .tag(Tab.events)
 
@@ -80,6 +84,9 @@ struct RootView: View {
                 SettingsScreen(
                     profile: profile,
                     onSignOut: signOut,
+                    session: session,
+                    keychain: keychain,
+                    onCredentialsUpdated: refreshCredentialConsumers,
                     notifierSettings: NotifierSettings.shared,
                     pushManager: PushManager.shared
                 )
@@ -131,6 +138,10 @@ struct RootView: View {
         }
         router.clearPending()
         profileStore.clear()
+    }
+
+    private func refreshCredentialConsumers() {
+        credentialRevision += 1
     }
 }
 

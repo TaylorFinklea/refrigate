@@ -4,11 +4,24 @@
 
 ## Active Branch
 
-`main`. M2 is code-complete + hardened + UX-polished. Repo is public at `github.com/TaylorFinklea/refrigate` (also a Home Assistant custom add-on repository). `v0.1` is tagged; `v0.2` will be tagged after the physical-device verification.
+`in-app-credentials-editor`. M2 is code-complete + hardened + UX-polished. Repo is public at `github.com/TaylorFinklea/refrigate` (also a Home Assistant custom add-on repository). `v0.1` is tagged; `v0.2` will be tagged after the physical-device verification.
 
 ## Last Session Summary
 
-**Date**: 2026-06-02 (later — sim drive + bug fix pass)
+**Date**: 2026-06-05 — in-app credentials editor
+
+Implemented the first implementable roadmap `Next` item because active Plan was empty and remaining `Now` items are human-side setup/device verification:
+- Settings -> Server now has `Update Credentials` for basic/jwt profiles; the old sign-out workaround copy is gone.
+- New `CredentialEditorSheet` + `CredentialEditorViewModel`: preloads saved username only, requires a new password, verifies basic via `/api/config`, verifies Frigate login via `/api/login`, and saves to Keychain only after verification succeeds.
+- Failed credential updates leave the previous keychain entry intact and surface "Credentials were rejected."
+- `RootView` bumps `credentialRevision` on save and IDs the data tabs so captured clients/view models rebuild with fresh auth.
+- Camera auth failure copy now points to Settings credential update.
+
+Verify: `make test` green (65 tests).
+
+## Previous Session — simulator drive + bug fix pass
+
+**Date**: 2026-06-02 (later)
 
 After the iPad-crash fix landed (bullet 13), the user asked for a full simulator drive and bug fix burn. Did both. Two new commits on `main`:
 
@@ -61,7 +74,7 @@ Scope decisions (recorded in `.docs/ai/phases/m2-hardening-spec.md`):
 
 ## Build Status
 
-- iOS: `make test` green (61+ tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
+- iOS: `make test` green (65 tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
 - Notifier: `make notifier-test` green; `go vet ./...` clean. New deps: `golang.org/x/time/rate` (per-IP limiter), `golang.org/x/sync/singleflight` (login dedup).
 - Notifier image not rebuilt this session (no Docker daemon assumed); rebuild before deploy to pick up the alpine:3.22 base.
 - The notifier and the push path are still **not yet exercised against real MQTT / real APNs / a real device** — verification is the remaining blocker.
@@ -70,7 +83,6 @@ Scope decisions (recorded in `.docs/ai/phases/m2-hardening-spec.md`):
 
 - **HLS Cookie refresh on relogin** — deferred. The Cookie header is captured at `start()` and not rebuilt on mid-stream token rotation. Uncommon edge case (typical JWT lifetime is much longer than a live-view session).
 - **Event clip playback in the iOS Simulator** — unchanged: Simulator can't decode 2560×1920 H.264. The Event Detail screen's new "Show Snapshot" button is the in-app workaround. Real test still needs a physical device.
-- **In-app credentials editor** — deferred. Today, updating Frigate creds means Sign Out + sign back in (footer text in Settings → Server documents this). A sheet with re-entry + verify is on the Phase 2 backlog.
 
 ## Blockers
 
@@ -83,7 +95,7 @@ M2 is code-complete and hardened. Remaining is user-side setup:
 
 - Verify event clip playback on a physical device.
 - End-to-end M2 verification (above) — once portal + notifier deployment are done.
-- After phone verification: Phase 2 UX polish list (see roadmap "Next").
+- Remaining post-phone work: see roadmap "Next".
 
 ## Notifier notes
 

@@ -39,7 +39,7 @@ func friendlyMessage(for error: Error) -> String {
         case .invalidURL: return "Invalid server URL — fix it in Settings."
         case .transport: return "Couldn't reach Frigate. Check your network and the server URL in Settings."
         case .http(let status, _): return "Frigate returned HTTP \(status)."
-        case .unauthorized: return "Frigate rejected the saved credentials. Sign out and re-enter them."
+        case .unauthorized: return "Frigate rejected the saved credentials. Update them in Settings."
         case .notFound: return "Frigate didn't recognize the request."
         case .decoding: return "Frigate returned an unexpected response."
         }

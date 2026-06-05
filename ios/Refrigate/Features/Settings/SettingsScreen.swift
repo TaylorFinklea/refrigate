@@ -3,9 +3,19 @@ import SwiftUI
 struct SettingsScreen: View {
     let profile: ServerProfile
     var onSignOut: () -> Void
+    let session: HTTPSession
+    let keychain: KeychainStore
+    var onCredentialsUpdated: () -> Void = {}
     @Bindable var notifierSettings: NotifierSettings
     let pushManager: PushManager
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var activeSheet: SettingsSheet?
+
+    private enum SettingsSheet: String, Identifiable {
+        case credentials
+
+        var id: String { rawValue }
+    }
 
     var body: some View {
         Form {
@@ -13,14 +23,15 @@ struct SettingsScreen: View {
                 LabeledContent("Host", value: profile.serverURL.host ?? "—")
                 LabeledContent("URL", value: profile.serverURL.absoluteString)
                 LabeledContent("Auth", value: friendlyAuthMode(profile.authMode))
+                if profile.authMode != "none" {
+                    Button("Update Credentials") {
+                        activeSheet = .credentials
+                    }
+                }
             }
             notificationsSection
             Section {
                 Button("Sign Out", role: .destructive, action: onSignOut)
-            } footer: {
-                if profile.authMode != "none" {
-                    Text("Sign out, then sign back in to update the credentials this app uses.")
-                }
             }
             Section("About") {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
@@ -32,6 +43,17 @@ struct SettingsScreen: View {
         .frame(maxWidth: .infinity)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .credentials:
+                CredentialEditorSheet(
+                    profile: profile,
+                    session: session,
+                    keychain: keychain,
+                    onSaved: onCredentialsUpdated
+                )
+            }
+        }
     }
 
     /// Maps `ServerProfile.authMode` raw strings to display labels users
