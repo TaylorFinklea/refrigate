@@ -38,7 +38,7 @@ struct RefStateView: View {
             } actions: {
                 if let retry {
                     Button("Try Again", action: retry)
-                        .buttonStyle(.borderedProminent)
+                        .refPrimaryActionButtonStyle()
                 }
             }
         }

@@ -7,9 +7,9 @@ struct RefChip: View {
     var body: some View {
         Text(text)
             .font(.refCaption)
+            .foregroundStyle(tint)
             .padding(.horizontal, Spacing.refS)
             .padding(.vertical, Spacing.refXS)
-            .background(tint.opacity(0.18), in: Capsule())
-            .foregroundStyle(tint)
+            .refGlassCapsule(tint: tint)
     }
 }

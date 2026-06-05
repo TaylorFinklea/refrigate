@@ -13,9 +13,11 @@ struct MetadataSection: View {
                 if !camera.trackedObjects.isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.refS) {
                         Text("Tracked objects").font(.refBody).foregroundStyle(Color.refForegroundMuted)
-                        FlowLayout(spacing: Spacing.refS) {
-                            ForEach(camera.trackedObjects, id: \.self) { object in
-                                RefChip(text: object)
+                        RefGlassGroup(spacing: Spacing.refS) {
+                            FlowLayout(spacing: Spacing.refS) {
+                                ForEach(camera.trackedObjects, id: \.self) { object in
+                                    RefChip(text: object)
+                                }
                             }
                         }
                     }

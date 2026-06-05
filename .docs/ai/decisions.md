@@ -135,3 +135,11 @@
 **Decision**: Thumbnail network fetches use `.reloadIgnoringLocalCacheData`, `Cache-Control: no-cache`, and `Pragma: no-cache`. Forced refreshes append a monotonic `_refrigate_thumb=<n>` query param.
 
 **Rationale**: `/latest.jpg` is a moving resource but its URL is stable. The app-level in-memory freshness cache is the only cache we want for this path; HTTP-level caches make polling appear broken.
+
+## [2026-06-05] Liquid Glass adoption stays centralized in design-system wrappers
+
+**Context**: The app targets iOS 18+ but should adopt iOS 26 Liquid Glass where available. The same visual surfaces recur across the app: cards, chips, grouped chips, media overlays, and action buttons.
+
+**Decision**: Add `RefGlass.swift` as the only place that directly calls iOS 26 Liquid Glass APIs for this pass. It exposes availability-gated wrappers for `glassEffect`, `GlassEffectContainer`, `.glass`, and `.glassProminent`, with fallbacks matching the previous iOS 18 surfaces.
+
+**Rationale**: Centralizing the availability checks prevents scattered one-off glass styling and keeps pre-iOS 26 behavior explicit. Feature views opt into project-owned design-system modifiers instead of depending directly on platform API shape.

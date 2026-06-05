@@ -62,11 +62,11 @@ struct CameraDetailScreen: View {
                         .font(.refCaption)
                         .foregroundStyle(.white.opacity(0.85))
                     Button("Retry") { viewModel.restart() }
-                        .buttonStyle(.borderedProminent)
+                        .refPrimaryActionButtonStyle()
                 }
                 .accessibilityHint(reason)
                 .padding(Spacing.refL)
-                .background(Color.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 8))
+                .refGlassOverlay(cornerRadius: 8, tint: .black.opacity(0.58))
             }
         }
     }

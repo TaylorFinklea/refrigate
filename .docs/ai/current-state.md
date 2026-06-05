@@ -8,7 +8,20 @@
 
 ## Last Session Summary
 
-**Date**: 2026-06-05 — physical-device product-test fixes: live HLS fallback + frozen thumbnails
+**Date**: 2026-06-05 — Liquid Glass design-system adoption
+
+Implemented roadmap `Next` item "iOS 26 Liquid Glass adoption":
+- Added `RefGlassGroup` + shared availability-gated modifiers in `RefGlass.swift`.
+- iOS 26+: cards/chips/media overlays/buttons use native `glassEffect`, `GlassEffectContainer`, `.glass`, and `.glassProminent`.
+- Pre-iOS 26 fallback preserves existing elevated surfaces, capsules, black media overlays, and bordered buttons.
+- Applied to `RefCard`, `RefChip`, `RefStateView`, Camera Detail live-failure overlay/retry, Event Detail clip controls/share/play controls, and grouped chip rows.
+- Apple docs checked for current API shape: `glassEffect(_:in:)`, `GlassEffectContainer`, `.glass`, `.glassProminent`.
+
+Verify: red compile run failed on missing shared glass wrappers; `make test` green after implementation (71 tests).
+
+## Previous Session — physical-device product-test fixes
+
+**Date**: 2026-06-05 — live HLS fallback + frozen thumbnails
 
 1. User product-tested the new build on device and captured Camera Detail showing the latest snapshot behind a blocking raw AVPlayer error:
 `HLS: The requested URL was not found on this server. [CoreMediaErrorDomain -12938]`.
@@ -105,7 +118,7 @@ Scope decisions (recorded in `.docs/ai/phases/m2-hardening-spec.md`):
 
 ## Build Status
 
-- iOS: `make test` green (69 tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
+- iOS: `make test` green (71 tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
 - Notifier: `make notifier-test` green; `go vet ./...` clean. New deps: `golang.org/x/time/rate` (per-IP limiter), `golang.org/x/sync/singleflight` (login dedup).
 - Notifier image not rebuilt this session (no Docker daemon assumed); rebuild before deploy to pick up the alpine:3.22 base.
 - The notifier and the push path are still **not yet exercised against real MQTT / real APNs / a real device** — verification is the remaining blocker.

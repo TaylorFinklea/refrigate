@@ -84,7 +84,7 @@ struct EventDetailScreen: View {
                             clipPlayer?.stop()
                             clipPlayer = ClipPlayer(clipURL: clipURL)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .refPrimaryActionButtonStyle()
                         Button("Show Snapshot") {
                             // Drop back to the still — for the simulator
                             // case, or just when the user wants the photo
@@ -92,7 +92,7 @@ struct EventDetailScreen: View {
                             clipPlayer?.stop()
                             clipPlayer = nil
                         }
-                        .buttonStyle(.bordered)
+                        .refSecondaryActionButtonStyle()
                     }
                     .padding(.top, Spacing.refS)
                 }
@@ -122,8 +122,8 @@ struct EventDetailScreen: View {
                     Label("Play Clip", systemImage: "play.circle.fill")
                         .font(.refHeadline)
                         .padding(Spacing.refM)
-                        .background(.black.opacity(0.6), in: Capsule())
                         .foregroundStyle(.white)
+                        .refGlassCapsule(tint: .black.opacity(0.46), interactive: true)
                 }
             }
         }
@@ -147,7 +147,7 @@ struct EventDetailScreen: View {
                         .font(.refHeadline)
                         .foregroundStyle(.white)
                         .padding(Spacing.refS)
-                        .background(.black.opacity(0.6), in: Circle())
+                        .refGlassCircle(tint: .black.opacity(0.46), interactive: true)
                 }
                 .padding(Spacing.refM)
             }
@@ -173,9 +173,11 @@ struct EventDetailScreen: View {
                 if !event.zones.isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.refS) {
                         Text("Zones").font(.refBody).foregroundStyle(Color.refForegroundMuted)
-                        HStack {
-                            ForEach(event.zones, id: \.self) { zone in
-                                RefChip(text: zone)
+                        RefGlassGroup(spacing: Spacing.refS) {
+                            HStack {
+                                ForEach(event.zones, id: \.self) { zone in
+                                    RefChip(text: zone)
+                                }
                             }
                         }
                     }

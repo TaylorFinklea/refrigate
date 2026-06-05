@@ -27,7 +27,7 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 ### Next
 - [x] Phase 2 UX polish (2026-05-30): sidebarAdaptable TabView + per-tab NavigationSplitView for iPad; ConnectionScreen URL examples + Edit-Server-URL on credentials step; CamerasList/Grid friendly errors + Sign Out removed from toolbar; EventsList isInitialLoading + LoadMorePhase machine; EventDetailScreen ShareLink + clip-failure recovery; EventDetailLoader retry with case-specific copy; Settings friendly auth-mode labels
 - [x] In-app credentials editor (defer-it from Phase 2): Settings -> Update Credentials sheet re-enters basic/jwt creds, verifies against Frigate before keychain save, and refreshes connected tabs after save
-- [ ] iOS 26 Liquid Glass adoption (gated on `#available`, deployment target is iOS 18)
+- [x] iOS 26 Liquid Glass adoption (2026-06-05) — availability-gated `RefGlass.swift` design-system wrappers for cards, chips, grouped controls, media overlays, and primary/secondary buttons; iOS 18 fallback preserves existing surfaces
 - [ ] Physical-device WebRTC live verification — after HLS fallback removal, confirm same camera reaches live frames; if not, capture WebRTC logs/candidates/codecs and fix the true live transport issue
 - [ ] Verify event clip playback on a physical device (works in code; iOS Simulator can't decode 2560×1920 H.264)
 - [ ] iPad landscape 4-column grid polish

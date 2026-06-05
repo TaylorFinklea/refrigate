@@ -11,6 +11,6 @@ struct RefCard<Content: View>: View {
         content
             .padding(Spacing.refL)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.refSurfaceElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .refGlassCard(cornerRadius: 12)
     }
 }
