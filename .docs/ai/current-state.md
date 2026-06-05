@@ -8,7 +8,20 @@
 
 ## Last Session Summary
 
-**Date**: 2026-06-05 — Liquid Glass design-system adoption
+**Date**: 2026-06-05 — thumbnail update clock badge
+
+User requested a HomeKit-like thumbnail "last updated" affordance on Cameras + Grid while physical-device testing.
+- Added `ThumbnailSnapshot(image, updatedAt)` and `ThumbnailService.snapshot/refreshSnapshot` so UI reflects last successful JPEG fetch time.
+- `RefThumbnail` can report `lastUpdatedAt` through a binding while preserving existing image-only APIs.
+- Added `ThumbnailUpdateBadge`: tiny clock pill; compact relative text (`Now`, `2m`, `2h`, `2d`) and tap-to-toggle exact "Updated ..." time.
+- Wired badge into Cameras list rows and Grid tiles only; Camera Detail live fallback remains unbadged.
+- Grid tile keeps thumbnail/title navigation, with badge button outside the `NavigationLink` label to avoid nested controls.
+
+Verify: `make test` green (77 tests). New tests cover cached/refresh snapshot timestamps and compact timestamp formatting.
+
+## Previous Session — Liquid Glass design-system adoption
+
+**Date**: 2026-06-05
 
 Implemented roadmap `Next` item "iOS 26 Liquid Glass adoption":
 - Added `RefGlassGroup` + shared availability-gated modifiers in `RefGlass.swift`.
@@ -118,7 +131,7 @@ Scope decisions (recorded in `.docs/ai/phases/m2-hardening-spec.md`):
 
 ## Build Status
 
-- iOS: `make test` green (71 tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
+- iOS: `make test` green (77 tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
 - Notifier: `make notifier-test` green; `go vet ./...` clean. New deps: `golang.org/x/time/rate` (per-IP limiter), `golang.org/x/sync/singleflight` (login dedup).
 - Notifier image not rebuilt this session (no Docker daemon assumed); rebuild before deploy to pick up the alpine:3.22 base.
 - The notifier and the push path are still **not yet exercised against real MQTT / real APNs / a real device** — verification is the remaining blocker.

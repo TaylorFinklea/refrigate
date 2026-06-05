@@ -143,3 +143,11 @@
 **Decision**: Add `RefGlass.swift` as the only place that directly calls iOS 26 Liquid Glass APIs for this pass. It exposes availability-gated wrappers for `glassEffect`, `GlassEffectContainer`, `.glass`, and `.glassProminent`, with fallbacks matching the previous iOS 18 surfaces.
 
 **Rationale**: Centralizing the availability checks prevents scattered one-off glass styling and keeps pre-iOS 26 behavior explicit. Feature views opt into project-owned design-system modifiers instead of depending directly on platform API shape.
+
+## [2026-06-05] Thumbnail update badges reflect successful fetch time
+
+**Context**: Cameras and Grid now show a HomeKit-like last-updated affordance for camera thumbnails. The app polls thumbnails on an interval, but a poll can fail or return a cached service value.
+
+**Decision**: The badge timestamp is sourced from `ThumbnailService`'s cached `fetchedAt` / successful network refresh time through `ThumbnailSnapshot`, not from view appearance, timer ticks, or requested poll time.
+
+**Rationale**: Users are trying to answer "how stale is the visible JPEG?" A request timestamp would claim freshness even when the fetch failed, and a render timestamp would make cached images look newer than they are.

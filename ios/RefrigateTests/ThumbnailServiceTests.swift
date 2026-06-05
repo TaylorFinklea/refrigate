@@ -36,6 +36,28 @@ import UIKit
         #expect(session.requests.count == firstCount + 1)
     }
 
+    @Test func snapshotCarriesCachedFetchTime() async throws {
+        let session = MockHTTPSession.ok(jpegData: jpegData(), url: URL(string: "https://frigate.local/api/cam/latest.jpg")!)
+        let service = ThumbnailService(session: session, baseURL: URL(string: "https://frigate.local")!)
+
+        let first = try await service.snapshot(for: ThumbnailKey(camera: "cam"))
+        let second = try await service.snapshot(for: ThumbnailKey(camera: "cam"))
+
+        #expect(first.updatedAt == second.updatedAt)
+        #expect(session.requests.count == 1)
+    }
+
+    @Test func refreshSnapshotCarriesRefreshTime() async throws {
+        let session = MockHTTPSession.ok(jpegData: jpegData(), url: URL(string: "https://frigate.local/api/cam/latest.jpg")!)
+        let service = ThumbnailService(session: session, baseURL: URL(string: "https://frigate.local")!)
+
+        let first = try await service.snapshot(for: ThumbnailKey(camera: "cam"))
+        let second = try await service.refreshSnapshot(ThumbnailKey(camera: "cam"))
+
+        #expect(second.updatedAt >= first.updatedAt)
+        #expect(session.requests.count == 2)
+    }
+
     @Test func thumbnailFetchesBypassURLCache() async throws {
         let session = MockHTTPSession.ok(jpegData: jpegData(), url: URL(string: "https://frigate.local/api/cam/latest.jpg")!)
         let service = ThumbnailService(session: session, baseURL: URL(string: "https://frigate.local")!)
