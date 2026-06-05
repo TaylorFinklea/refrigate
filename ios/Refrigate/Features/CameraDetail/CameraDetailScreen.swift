@@ -17,21 +17,12 @@ struct CameraDetailScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: Spacing.refS) {
-                    Button {
-                        viewModel.togglePreference()
-                    } label: {
-                        Image(systemName: viewModel.preferWebRTC ? "bolt.fill" : "bolt.slash")
-                    }
-                    .accessibilityLabel(viewModel.preferWebRTC ? "Low-latency on" : "Low-latency off")
-                    .help(viewModel.preferWebRTC ? "Low-latency WebRTC playback on. Tap to switch to HLS." : "Standard HLS playback. Tap to switch to low-latency WebRTC.")
-                    Button {
-                        viewModel.toggleMute()
-                    } label: {
-                        Image(systemName: viewModel.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                    }
-                    .accessibilityLabel(viewModel.muted ? "Unmute audio" : "Mute audio")
+                Button {
+                    viewModel.toggleMute()
+                } label: {
+                    Image(systemName: viewModel.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                 }
+                .accessibilityLabel(viewModel.muted ? "Unmute audio" : "Mute audio")
             }
         }
         .onAppear { viewModel.start() }
@@ -64,10 +55,16 @@ struct CameraDetailScreen: View {
                 VStack(spacing: Spacing.refM) {
                     Image(systemName: "exclamationmark.triangle")
                         .foregroundStyle(Color.refDanger)
-                    Text(reason).font(.refCaption).foregroundStyle(.white)
+                    Text("Live Stream Unavailable")
+                        .font(.refHeadline)
+                        .foregroundStyle(.white)
+                    Text("Showing the latest snapshot.")
+                        .font(.refCaption)
+                        .foregroundStyle(.white.opacity(0.85))
                     Button("Retry") { viewModel.restart() }
                         .buttonStyle(.borderedProminent)
                 }
+                .accessibilityHint(reason)
                 .padding(Spacing.refL)
                 .background(Color.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 8))
             }

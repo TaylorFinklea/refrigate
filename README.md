@@ -15,7 +15,7 @@ replaces the mobile experience with a native app:
 
 - Rich push notifications with the detection snapshot on the lock screen.
 - Tap a notification to deep-link straight to that event.
-- Sub-second live latency via WebRTC (go2rtc).
+- Sub-second live latency via WebRTC (go2rtc), with snapshot fallback when live transport is unavailable.
 - Native iPad layouts from the same codebase.
 - No cloud, no analytics — connects directly to your self-hosted Frigate.
 
@@ -93,7 +93,7 @@ make notifier-image    # docker build the add-on image
 
 - `ios/` — the SwiftUI app
   - `Refrigate/Frigate/` — typed Frigate API client
-  - `Refrigate/Streaming/` — WebRTC + HLS live view
+  - `Refrigate/Streaming/` — WebRTC live view + media playback primitives
   - `Refrigate/Events/` — SwiftData event cache
   - `Refrigate/Push/` — APNs registration, deep-link routing
   - `Refrigate/Features/` — one folder per screen

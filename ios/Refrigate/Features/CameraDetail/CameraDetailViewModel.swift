@@ -8,7 +8,6 @@ final class CameraDetailViewModel {
     let camera: Camera
     var streamState: StreamState = .idle
     var muted: Bool = true
-    var preferWebRTC: Bool = true
 
     private let coordinator: StreamCoordinator
     var playerView: UIView { coordinator.active?.view ?? placeholder }
@@ -28,7 +27,7 @@ final class CameraDetailViewModel {
     }
 
     func start() {
-        coordinator.start(preferring: preferWebRTC ? .webrtc : .hls)
+        coordinator.start(preferring: .webrtc)
         observeCoordinator()
     }
 
@@ -48,13 +47,6 @@ final class CameraDetailViewModel {
     func toggleMute() {
         muted.toggle()
         coordinator.setMuted(muted)
-    }
-
-    func togglePreference() {
-        preferWebRTC.toggle()
-        coordinator.stop()
-        coordinator.start(preferring: preferWebRTC ? .webrtc : .hls)
-        observeCoordinator()
     }
 
     private func observeCoordinator() {

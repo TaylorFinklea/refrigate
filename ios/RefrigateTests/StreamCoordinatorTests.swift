@@ -48,6 +48,29 @@ import UIKit
         #expect(webrtc.stopped)
     }
 
+    @Test func staysOnWebRTCWhenNoFallbackIsConfigured() async throws {
+        let webrtc = StubPlayer()
+        let coordinator = StreamCoordinator(webrtc: webrtc, fallbackAfter: .milliseconds(100))
+
+        coordinator.start(preferring: .webrtc)
+        webrtc.continuation.yield(.failed(reason: "signaling failed"))
+        try await Task.sleep(for: .milliseconds(50))
+
+        #expect(coordinator.active === webrtc)
+        #expect(!webrtc.stopped)
+    }
+
+    @Test func timeoutDoesNotSwapWhenNoFallbackIsConfigured() async throws {
+        let webrtc = StubPlayer()
+        let coordinator = StreamCoordinator(webrtc: webrtc, fallbackAfter: .milliseconds(100))
+
+        coordinator.start(preferring: .webrtc)
+        try await Task.sleep(for: .milliseconds(200))
+
+        #expect(coordinator.active === webrtc)
+        #expect(!webrtc.stopped)
+    }
+
     @Test func fallsBackToHlsAfterHandshakeTimeout() async throws {
         let webrtc = StubPlayer()
         let hls = StubPlayer()

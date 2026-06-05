@@ -120,3 +120,10 @@
 
 **Rationale**: Verification-before-save prevents replacing a working keychain entry with bad credentials. The revision refresh avoids a subtle stale-auth state where the keychain is updated but already-mounted tab view models continue using clients built from the old credential.
 
+## [2026-06-05] Camera Detail live view has no HLS fallback
+
+**Context**: A physical-device product test showed Camera Detail falling back from WebRTC to `HLSPlayer` and presenting a raw AVPlayer error: `HLS: The requested URL was not found on this server. [CoreMediaErrorDomain -12938]`. The app built that player from `/api/<camera>/master.m3u8`, but current Frigate live view uses WebRTC/MSE/jsmpeg; HLS playlists are documented for VOD/recording playback, not per-camera live view.
+
+**Decision**: Camera Detail is WebRTC-only for live video, with the existing polled snapshot behind the video surface as the fallback visual. `StreamCoordinator` supports an optional fallback player for future recording/VOD use, but Camera Detail passes no fallback and no longer exposes a WebRTC/HLS toggle.
+
+**Rationale**: Falling back to a known-invalid live HLS endpoint masks the real WebRTC problem and produces a worse product experience than a current snapshot. The next physical-device test should verify WebRTC itself rather than chase AVPlayer/HLS errors.

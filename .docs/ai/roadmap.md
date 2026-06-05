@@ -19,6 +19,7 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] iPad first-launch privacy crash fix (2026-06-02) — `NSMicrophoneUsageDescription` (WebRTC `AVAudioSession.playAndRecord` init) + `NSLocalNetworkUsageDescription` (RFC1918 Frigate URLs); explicit `schemes.Refrigate` block so `make test` survives xcodegen version drift
 - [x] DEVELOPMENT_TEAM kept in gitignored `ios/Local.xcconfig` (2026-06-02) — env-var indirection broke under non-interactive shells, so every regen clobbered the Team ID. `project.yml` now references the xcconfig; team ID survives every regen and stays out of git
 - [x] Simulator drive + polish pass (2026-06-02) — bugs #3 (NavigationLink on iPhone), #1 (iPad form widths), #5 (snapshot fallback behind WebRTC view), #7 (ShareLink overlay), #8 (iPad Grid de-NavigationSplitView'd). Bug #6 (event score=0%) deferred for real-server verification — demo may legitimately have 0-score events
+- [x] Physical-device live-view product-test fix (2026-06-05) — removed invalid `/api/<camera>/master.m3u8` HLS live fallback after device showed raw CoreMedia 404 overlay; Camera Detail is now WebRTC + latest-snapshot fallback only, with friendly failure copy
 - [ ] Apple Developer portal setup for `dev.finklea.refrigate` (push capability, App Group, APNs `.p8` key)
 - [ ] Install the Refrigate Notifier add-on in Home Assistant, then end-to-end verify M2 on a physical device
 
@@ -26,7 +27,7 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] Phase 2 UX polish (2026-05-30): sidebarAdaptable TabView + per-tab NavigationSplitView for iPad; ConnectionScreen URL examples + Edit-Server-URL on credentials step; CamerasList/Grid friendly errors + Sign Out removed from toolbar; EventsList isInitialLoading + LoadMorePhase machine; EventDetailScreen ShareLink + clip-failure recovery; EventDetailLoader retry with case-specific copy; Settings friendly auth-mode labels
 - [x] In-app credentials editor (defer-it from Phase 2): Settings -> Update Credentials sheet re-enters basic/jwt creds, verifies against Frigate before keychain save, and refreshes connected tabs after save
 - [ ] iOS 26 Liquid Glass adoption (gated on `#available`, deployment target is iOS 18)
-- [ ] HLS Cookie refresh on relogin (mid-stream auth-rotation) — wire ReloginInterceptor to notify HLSPlayer
+- [ ] Physical-device WebRTC live verification — after HLS fallback removal, confirm same camera reaches live frames; if not, capture WebRTC logs/candidates/codecs and fix the true live transport issue
 - [ ] Verify event clip playback on a physical device (works in code; iOS Simulator can't decode 2560×1920 H.264)
 - [ ] iPad landscape 4-column grid polish
 - [ ] AVAudioSession setup at app launch (for live audio routing)

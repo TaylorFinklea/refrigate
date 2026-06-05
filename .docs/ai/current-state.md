@@ -8,7 +8,27 @@
 
 ## Last Session Summary
 
-**Date**: 2026-06-05 — in-app credentials editor
+**Date**: 2026-06-05 — physical-device product-test fix: invalid live HLS fallback
+
+User product-tested the new build on device and captured Camera Detail showing the latest snapshot behind a blocking raw AVPlayer error:
+`HLS: The requested URL was not found on this server. [CoreMediaErrorDomain -12938]`.
+
+Root cause:
+- `StreamCoordinator` timed out WebRTC after 6s and auto-swapped to `HLSPlayer`.
+- Camera Detail built that HLS player from `FrigateClient.hlsURL(camera:)` -> `/api/<camera>/master.m3u8`.
+- Current Frigate live docs use WebRTC/MSE/jsmpeg for live; HLS playlists are VOD/recording endpoints. Project `decisions.md` already said HLS is not actually used for Frigate 0.14+ live view.
+
+Fix:
+- `StreamCoordinator` now supports no fallback player; it only swaps when an alternate is configured.
+- Camera Detail wiring no longer constructs `HLSPlayer`; live camera path is WebRTC + snapshot fallback.
+- Removed the misleading WebRTC/HLS toolbar toggle; mute remains.
+- Failure overlay now says "Live Stream Unavailable" / "Showing the latest snapshot." instead of raw CoreMedia text, with the raw reason kept as an accessibility hint.
+
+Verify: `make test` green (67 tests). New tests cover no-fallback failure and no-fallback timeout behavior.
+
+## Previous Session — in-app credentials editor
+
+**Date**: 2026-06-05
 
 Implemented the first implementable roadmap `Next` item because active Plan was empty and remaining `Now` items are human-side setup/device verification:
 - Settings -> Server now has `Update Credentials` for basic/jwt profiles; the old sign-out workaround copy is gone.
@@ -74,14 +94,14 @@ Scope decisions (recorded in `.docs/ai/phases/m2-hardening-spec.md`):
 
 ## Build Status
 
-- iOS: `make test` green (65 tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
+- iOS: `make test` green (67 tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
 - Notifier: `make notifier-test` green; `go vet ./...` clean. New deps: `golang.org/x/time/rate` (per-IP limiter), `golang.org/x/sync/singleflight` (login dedup).
 - Notifier image not rebuilt this session (no Docker daemon assumed); rebuild before deploy to pick up the alpine:3.22 base.
 - The notifier and the push path are still **not yet exercised against real MQTT / real APNs / a real device** — verification is the remaining blocker.
 
 ## Known Limitations
 
-- **HLS Cookie refresh on relogin** — deferred. The Cookie header is captured at `start()` and not rebuilt on mid-stream token rotation. Uncommon edge case (typical JWT lifetime is much longer than a live-view session).
+- **Live stream fallback** — Camera Detail is now WebRTC + latest-snapshot fallback only. HLS is not a Frigate live endpoint; keep `HLSPlayer` for future recording/VOD playback only.
 - **Event clip playback in the iOS Simulator** — unchanged: Simulator can't decode 2560×1920 H.264. The Event Detail screen's new "Show Snapshot" button is the in-app workaround. Real test still needs a physical device.
 
 ## Blockers
@@ -94,6 +114,7 @@ M2 is code-complete and hardened. Remaining is user-side setup:
 ## Open Questions
 
 - Verify event clip playback on a physical device.
+- Re-test same physical-device Camera Detail path: no raw HLS/CoreMedia overlay; if WebRTC still doesn't reach live frames, capture WebRTC logs/candidate/codec details.
 - End-to-end M2 verification (above) — once portal + notifier deployment are done.
 - Remaining post-phone work: see roadmap "Next".
 

@@ -26,11 +26,6 @@ struct FrigateClient: Sendable {
         URL(string: "/api/\(camera)/latest.jpg", relativeTo: http.baseURL)!
     }
 
-    /// URL of the master HLS playlist for a camera.
-    func hlsURL(camera: String) -> URL {
-        URL(string: "/api/\(camera)/master.m3u8", relativeTo: http.baseURL)!
-    }
-
     /// WebSocket URL for go2rtc's WebRTC signaling for a camera. Frigate proxies
     /// go2rtc's WebSocket signaling endpoint at `/live/webrtc/api/ws`. The scheme
     /// flips http→ws and https→wss automatically.

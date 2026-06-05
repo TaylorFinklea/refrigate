@@ -10,7 +10,7 @@ final class StreamCoordinator {
 
     private(set) var active: (any StreamPlayer)?
     private let webrtc: any StreamPlayer
-    private let hls: any StreamPlayer
+    private let hls: (any StreamPlayer)?
     private let fallbackAfter: Duration
 
     private var fallbackTask: Task<Void, Never>?
@@ -22,7 +22,7 @@ final class StreamCoordinator {
     let states: AsyncStream<StreamState>
     private let stateContinuation: AsyncStream<StreamState>.Continuation
 
-    init(webrtc: any StreamPlayer, hls: any StreamPlayer, fallbackAfter: Duration = .seconds(4)) {
+    init(webrtc: any StreamPlayer, hls: (any StreamPlayer)? = nil, fallbackAfter: Duration = .seconds(4)) {
         self.webrtc = webrtc
         self.hls = hls
         self.fallbackAfter = fallbackAfter
@@ -32,14 +32,15 @@ final class StreamCoordinator {
     }
 
     func start(preferring preference: Preference) {
-        let chosen: any StreamPlayer = preference == .webrtc ? webrtc : hls
-        let alternate: any StreamPlayer = preference == .webrtc ? hls : webrtc
+        let chosen: any StreamPlayer = if preference == .hls, let hls { hls } else { webrtc }
+        let alternate: (any StreamPlayer)? = if chosen === webrtc { hls } else { webrtc }
         active = chosen
         stateContinuation.yield(.connecting)
         chosen.start()
         bridgeStates(of: chosen, alternate: alternate)
 
         fallbackTask?.cancel()
+        guard let alternate else { return }
         fallbackTask = Task { [weak self, alternate] in
             try? await Task.sleep(for: self?.fallbackAfter ?? .seconds(4))
             guard let self, !Task.isCancelled else { return }
