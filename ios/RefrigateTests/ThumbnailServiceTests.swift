@@ -36,6 +36,30 @@ import UIKit
         #expect(session.requests.count == firstCount + 1)
     }
 
+    @Test func thumbnailFetchesBypassURLCache() async throws {
+        let session = MockHTTPSession.ok(jpegData: jpegData(), url: URL(string: "https://frigate.local/api/cam/latest.jpg")!)
+        let service = ThumbnailService(session: session, baseURL: URL(string: "https://frigate.local")!)
+
+        _ = try await service.image(for: ThumbnailKey(camera: "cam"))
+
+        let request = try #require(session.requests.first)
+        #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
+        #expect(request.value(forHTTPHeaderField: "Cache-Control") == "no-cache")
+        #expect(request.value(forHTTPHeaderField: "Pragma") == "no-cache")
+    }
+
+    @Test func refreshUsesCacheBustingURL() async throws {
+        let session = MockHTTPSession.ok(jpegData: jpegData(), url: URL(string: "https://frigate.local/api/cam/latest.jpg")!)
+        let service = ThumbnailService(session: session, baseURL: URL(string: "https://frigate.local")!)
+
+        _ = try await service.refresh(ThumbnailKey(camera: "cam"))
+        _ = try await service.refresh(ThumbnailKey(camera: "cam"))
+
+        let urls = session.requests.compactMap(\.url)
+        #expect(urls.map(\.path) == ["/api/cam/latest.jpg", "/api/cam/latest.jpg"])
+        #expect(urls.map(\.query) == ["_refrigate_thumb=1", "_refrigate_thumb=2"])
+    }
+
     @Test func surfacesHTTPFailures() async throws {
         let session = MockHTTPSession.status(503)
         let service = ThumbnailService(session: session, baseURL: URL(string: "https://frigate.local")!)

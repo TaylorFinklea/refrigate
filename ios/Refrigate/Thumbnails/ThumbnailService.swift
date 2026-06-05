@@ -9,6 +9,7 @@ actor ThumbnailService {
 
     private var cache: [ThumbnailKey: Entry] = [:]
     private var inFlight: [ThumbnailKey: Task<UIImage, Error>] = [:]
+    private var cacheBuster = 0
     private let session: HTTPSession
     private let baseURL: URL
     private let freshness: TimeInterval
@@ -50,9 +51,11 @@ actor ThumbnailService {
             return try await existing.value
         }
 
-        let task = Task<UIImage, Error> { [session, baseURL] in
-            let url = URL(string: "/api/\(key.camera)/latest.jpg", relativeTo: baseURL)!
-            let request = URLRequest(url: url, timeoutInterval: 10)
+        let url = thumbnailURL(for: key, cacheBusting: force)
+        let task = Task<UIImage, Error> { [session, url] in
+            var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+            request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+            request.setValue("no-cache", forHTTPHeaderField: "Pragma")
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 throw FrigateError.http(status: (response as? HTTPURLResponse)?.statusCode ?? -1, body: nil)
@@ -68,5 +71,17 @@ actor ThumbnailService {
         let image = try await task.value
         cache[key] = Entry(image: image, fetchedAt: Date())
         return image
+    }
+
+    private func thumbnailURL(for key: ThumbnailKey, cacheBusting: Bool) -> URL {
+        var components = URLComponents()
+        components.path = "/api/\(key.camera)/latest.jpg"
+        if cacheBusting {
+            cacheBuster += 1
+            components.queryItems = [
+                URLQueryItem(name: "_refrigate_thumb", value: "\(cacheBuster)")
+            ]
+        }
+        return URL(string: components.string ?? "/api/\(key.camera)/latest.jpg", relativeTo: baseURL)!
     }
 }

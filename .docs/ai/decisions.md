@@ -127,3 +127,11 @@
 **Decision**: Camera Detail is WebRTC-only for live video, with the existing polled snapshot behind the video surface as the fallback visual. `StreamCoordinator` supports an optional fallback player for future recording/VOD use, but Camera Detail passes no fallback and no longer exposes a WebRTC/HLS toggle.
 
 **Rationale**: Falling back to a known-invalid live HLS endpoint masks the real WebRTC problem and produces a worse product experience than a current snapshot. The next physical-device test should verify WebRTC itself rather than chase AVPlayer/HLS errors.
+
+## [2026-06-05] Camera thumbnails bypass URL caches
+
+**Context**: A physical-device product test showed live view working but Cameras/Grid thumbnails staying frozen. Both surfaces use `RefThumbnail`, which was already polling, and `ThumbnailService.refresh` was already issuing a new request. The requests all used the same `/api/<camera>/latest.jpg` URL with default URLSession cache behavior, which lets URLSession, reverse proxies, or Frigate response headers reuse the first JPEG.
+
+**Decision**: Thumbnail network fetches use `.reloadIgnoringLocalCacheData`, `Cache-Control: no-cache`, and `Pragma: no-cache`. Forced refreshes append a monotonic `_refrigate_thumb=<n>` query param.
+
+**Rationale**: `/latest.jpg` is a moving resource but its URL is stable. The app-level in-memory freshness cache is the only cache we want for this path; HTTP-level caches make polling appear broken.
