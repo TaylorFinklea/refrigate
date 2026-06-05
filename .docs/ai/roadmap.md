@@ -22,6 +22,7 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] Physical-device live-view product-test fix (2026-06-05) — removed invalid `/api/<camera>/master.m3u8` HLS live fallback after device showed raw CoreMedia 404 overlay; Camera Detail is now WebRTC + latest-snapshot fallback only, with friendly failure copy
 - [x] Physical-device thumbnail product-test fix (2026-06-05) — Cameras/Grid thumbnail polling now bypasses URL caches and appends `_refrigate_thumb=<n>` on forced refresh so `/api/<camera>/latest.jpg` does not freeze behind URLSession/proxy caching
 - [x] Physical-device thumbnail timestamp affordance (2026-06-05) — Cameras/Grid thumbnails show a HomeKit-like clock badge for last successful update time, with tap-to-toggle exact timestamp
+- [x] Unified camera browser (2026-06-05) — removed separate Grid tab; Cameras tab has persisted list / compact grid / large grid layout toggle
 - [ ] Apple Developer portal setup for `dev.finklea.refrigate` (push capability, App Group, APNs `.p8` key)
 - [ ] Install the Refrigate Notifier add-on in Home Assistant, then end-to-end verify M2 on a physical device
 

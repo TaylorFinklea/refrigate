@@ -14,7 +14,7 @@ struct RootView: View {
     private let session: HTTPSession = URLSession.shared
 
     private enum Tab: Hashable {
-        case cameras, grid, events, settings
+        case cameras, events, settings
     }
 
     var body: some View {
@@ -50,12 +50,11 @@ struct RootView: View {
 
         // `.sidebarAdaptable` surfaces the TabView as an iPad sidebar on
         // regular-width devices and as the standard tab bar on iPhone /
-        // compact iPad. Inner NavigationSplitViews give each content tab a
-        // proper list+detail layout on iPad while collapsing to a pushable
-        // stack on iPhone — both form factors get a native experience from
-        // one codebase.
+        // compact iPad. Cameras owns its list/grid mode switching inside one
+        // navigation stack so the user doesn't bounce between duplicate tabs
+        // to choose the same camera.
         TabView(selection: $selectedTab) {
-            ConnectedCamerasList(
+            ConnectedCameras(
                 interceptor: interceptor,
                 client: client,
                 thumbnails: thumbnails
@@ -63,11 +62,6 @@ struct RootView: View {
             .id(credentialRevision)
             .tabItem { Label("Cameras", systemImage: "list.bullet") }
             .tag(Tab.cameras)
-
-            ConnectedGrid(interceptor: interceptor, client: client, thumbnails: thumbnails)
-                .id(credentialRevision)
-                .tabItem { Label("Grid", systemImage: "square.grid.2x2") }
-                .tag(Tab.grid)
 
             ConnectedEvents(
                 client: client,
@@ -145,68 +139,20 @@ struct RootView: View {
     }
 }
 
-private struct ConnectedCamerasList: View {
-    let interceptor: ReloginInterceptor
-    let client: FrigateClient
-    let thumbnails: ThumbnailService
-    @State private var selected: Camera?
-
-    var body: some View {
-        NavigationSplitView {
-            CamerasListScreen(
-                viewModel: CamerasViewModel(interceptor: interceptor),
-                thumbnails: thumbnails,
-                selection: $selected
-            )
-        } detail: {
-            // The selection binding is what makes NavigationSplitView push
-            // CameraDetailScreen onto the navigation stack on iPhone (compact
-            // width) AND swap the detail column on iPad — earlier Button +
-            // @State pattern only set state, which iPad picked up but iPhone
-            // silently ignored. `.id(selected.id)` rebuilds the screen per
-            // camera so the WebRTC factory and stream coordinator are fresh.
-            NavigationStack {
-                if let camera = selected {
-                    CameraDetailScreen(viewModel: detailViewModel(for: camera), thumbnails: thumbnails)
-                        .id(camera.id)
-                } else {
-                    ContentUnavailableView(
-                        "Select a Camera",
-                        systemImage: "camera.viewfinder",
-                        description: Text("Pick a camera from the list to start the live view.")
-                    )
-                }
-            }
-        }
-    }
-
-    @MainActor
-    private func detailViewModel(for camera: Camera) -> CameraDetailViewModel {
-        let webrtc = WebRTCPlayer(signalingURL: client.webrtcURL(camera: camera.name))
-        let coordinator = StreamCoordinator(webrtc: webrtc, fallbackAfter: .seconds(6))
-        return CameraDetailViewModel(camera: camera, coordinator: coordinator)
-    }
-}
-
-private struct ConnectedGrid: View {
+private struct ConnectedCameras: View {
     let interceptor: ReloginInterceptor
     let client: FrigateClient
     let thumbnails: ThumbnailService
 
     var body: some View {
-        // Grid uses a plain NavigationStack — not NavigationSplitView — so
-        // the LazyVGrid takes the full main area on iPad instead of being
-        // squashed into a ~330pt sidebar with a "Select a Camera"
-        // placeholder duplicating what the Cameras tab already does.
-        // Tapping a GridTile (which wraps content in NavigationLink) pushes
-        // CameraDetailScreen via the .navigationDestination below.
         NavigationStack {
-            GridScreen(
+            CamerasScreen(
                 viewModel: CamerasViewModel(interceptor: interceptor),
                 thumbnails: thumbnails
             )
             .navigationDestination(for: Camera.self) { camera in
                 CameraDetailScreen(viewModel: detailViewModel(for: camera), thumbnails: thumbnails)
+                    .id(camera.id)
             }
         }
     }

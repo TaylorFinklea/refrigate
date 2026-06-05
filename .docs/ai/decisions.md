@@ -151,3 +151,11 @@
 **Decision**: The badge timestamp is sourced from `ThumbnailService`'s cached `fetchedAt` / successful network refresh time through `ThumbnailSnapshot`, not from view appearance, timer ticks, or requested poll time.
 
 **Rationale**: Users are trying to answer "how stale is the visible JPEG?" A request timestamp would claim freshness even when the fetch failed, and a render timestamp would make cached images look newer than they are.
+
+## [2026-06-05] Cameras and Grid are one camera browser
+
+**Context**: The separate Cameras and Grid tabs both loaded the same cameras and navigated to the same Camera Detail screen. During physical-device testing, the user said separate camera/grid navigation was not useful and asked for a view toggle instead.
+
+**Decision**: Remove the standalone Grid tab and make Cameras a single `NavigationStack` with a persisted layout picker: list, compact grid, and large one-column grid. The compact grid keeps the old Grid density, and the large grid is always one full-width camera tile per row.
+
+**Rationale**: View density is a display preference, not a separate navigation destination. Keeping it inside Cameras avoids duplicate tabs and keeps future camera browsing affordances in one place.

@@ -47,19 +47,21 @@ func friendlyMessage(for error: Error) -> String {
     return error.localizedDescription
 }
 
-struct CamerasListScreen: View {
+struct CamerasScreen: View {
     @State var viewModel: CamerasViewModel
     let thumbnails: ThumbnailService
-    /// Drives NavigationSplitView column-detail rendering. A `List(selection:)`
-    /// binding handles compact-width push and regular-width detail-column update
-    /// from one source of truth — previously a Button+callback pattern set
-    /// parent @State directly, which silently no-ops on iPhone because
-    /// NavigationSplitView won't push to detail without a selection signal.
-    @Binding var selection: Camera?
+
+    @AppStorage("cameraBrowserLayout") private var layoutRawValue = CameraBrowserLayout.list.rawValue
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         content
             .navigationTitle("Cameras")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    layoutPicker
+                }
+            }
             .task { await viewModel.load() }
             .refreshable { await viewModel.load() }
     }
@@ -77,15 +79,59 @@ struct CamerasListScreen: View {
                     systemImage: "camera"
                 ))
             } else {
-                List(selection: $selection) {
-                    ForEach(cameras) { camera in
-                        CamerasListRow(camera: camera, service: thumbnails)
-                            .tag(camera)
-                    }
-                }
+                cameraBrowser(cameras)
             }
         case .failed(let message):
             RefStateView(style: .error(title: "Couldn't load cameras", message: message))
         }
+    }
+
+    @ViewBuilder
+    private func cameraBrowser(_ cameras: [Camera]) -> some View {
+        if layout.isGrid {
+            ScrollView {
+                LazyVGrid(columns: gridColumns(for: layout), spacing: Spacing.refL) {
+                    ForEach(cameras) { camera in
+                        GridTile(camera: camera, service: thumbnails)
+                    }
+                }
+                .padding(Spacing.refL)
+            }
+        } else {
+            List {
+                ForEach(cameras) { camera in
+                    CamerasListRow(camera: camera, service: thumbnails)
+                }
+            }
+        }
+    }
+
+    private var layout: CameraBrowserLayout {
+        CameraBrowserLayout.storedValue(layoutRawValue)
+    }
+
+    private var layoutSelection: Binding<CameraBrowserLayout> {
+        Binding(
+            get: { CameraBrowserLayout.storedValue(layoutRawValue) },
+            set: { layoutRawValue = $0.rawValue }
+        )
+    }
+
+    private var layoutPicker: some View {
+        Picker("Camera layout", selection: layoutSelection) {
+            ForEach(CameraBrowserLayout.allCases) { layout in
+                Label(layout.title, systemImage: layout.systemImage)
+                    .tag(layout)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelStyle(.iconOnly)
+        .frame(width: 138)
+        .accessibilityLabel("Camera layout")
+    }
+
+    private func gridColumns(for layout: CameraBrowserLayout) -> [GridItem] {
+        let count = layout.gridColumnCount(horizontalSizeClass: horizontalSizeClass)
+        return Array(repeating: GridItem(.flexible(), spacing: Spacing.refL), count: count)
     }
 }

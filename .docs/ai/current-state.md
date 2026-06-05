@@ -8,7 +8,21 @@
 
 ## Last Session Summary
 
-**Date**: 2026-06-05 — thumbnail update clock badge
+**Date**: 2026-06-05 — unified Cameras browser
+
+User found separate Cameras and Grid navigation not useful.
+- Removed the separate Grid tab; bottom/sidebar nav is now Cameras, Events, Settings.
+- Cameras tab now owns a persisted segmented layout picker: list, compact grid, large grid.
+- Compact grid preserves the previous Grid tab density: 2 columns compact width, 3 columns regular width.
+- Large grid is always one column, full-width camera tiles.
+- Camera list rows now keep the thumbnail update badge tappable while row metadata navigates to Camera Detail.
+- Camera Detail navigation for all camera layouts now flows through one `NavigationStack`.
+
+Verify: `make test` green (81 tests). New tests cover layout fallback and compact/large grid column counts.
+
+## Previous Session — thumbnail update clock badge
+
+**Date**: 2026-06-05
 
 User requested a HomeKit-like thumbnail "last updated" affordance on Cameras + Grid while physical-device testing.
 - Added `ThumbnailSnapshot(image, updatedAt)` and `ThumbnailService.snapshot/refreshSnapshot` so UI reflects last successful JPEG fetch time.
@@ -131,7 +145,7 @@ Scope decisions (recorded in `.docs/ai/phases/m2-hardening-spec.md`):
 
 ## Build Status
 
-- iOS: `make test` green (77 tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
+- iOS: `make test` green (81 tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
 - Notifier: `make notifier-test` green; `go vet ./...` clean. New deps: `golang.org/x/time/rate` (per-IP limiter), `golang.org/x/sync/singleflight` (login dedup).
 - Notifier image not rebuilt this session (no Docker daemon assumed); rebuild before deploy to pick up the alpine:3.22 base.
 - The notifier and the push path are still **not yet exercised against real MQTT / real APNs / a real device** — verification is the remaining blocker.
