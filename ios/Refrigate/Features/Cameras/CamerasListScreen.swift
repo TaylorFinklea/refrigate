@@ -52,15 +52,28 @@ struct CamerasScreen: View {
     let thumbnails: ThumbnailService
 
     @AppStorage("cameraBrowserLayout") private var layoutRawValue = CameraBrowserLayout.list.rawValue
+    @AppStorage("cameraOrder") private var cameraOrderRawValue = CameraOrder.empty.rawValue
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var showingReorder = false
 
     var body: some View {
         content
             .navigationTitle("Cameras")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        showingReorder = true
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
+                    .disabled(!canReorder)
+                    .accessibilityLabel("Reorder cameras")
+
                     layoutPicker
                 }
+            }
+            .sheet(isPresented: $showingReorder) {
+                CameraReorderSheet(cameras: loadedCameras, order: cameraOrderSelection)
             }
             .task { await viewModel.load() }
             .refreshable { await viewModel.load() }
@@ -88,22 +101,44 @@ struct CamerasScreen: View {
 
     @ViewBuilder
     private func cameraBrowser(_ cameras: [Camera]) -> some View {
-        if layout.isGrid {
-            ScrollView {
-                LazyVGrid(columns: gridColumns(for: layout), spacing: Spacing.refL) {
-                    ForEach(cameras) { camera in
-                        GridTile(camera: camera, service: thumbnails)
-                    }
-                }
-                .padding(Spacing.refL)
+        let orderedCameras = cameraOrder.ordered(cameras)
+        ScrollView {
+            if layout.isGrid {
+                cameraGrid(orderedCameras)
+            } else {
+                cameraList(orderedCameras)
             }
-        } else {
-            List {
-                ForEach(cameras) { camera in
-                    CamerasListRow(camera: camera, service: thumbnails)
+        }
+    }
+
+    private func cameraList(_ cameras: [Camera]) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.refS) {
+            ForEach(cameras) { camera in
+                CamerasListRow(camera: camera, service: thumbnails)
+                    .padding(.horizontal, Spacing.refL)
+                    .padding(.vertical, Spacing.refXS)
+            }
+        }
+        .padding(.vertical, Spacing.refS)
+    }
+
+    private func cameraGrid(_ cameras: [Camera]) -> some View {
+        let columnCount = layout.gridColumnCount(horizontalSizeClass: horizontalSizeClass)
+        return VStack(spacing: Spacing.refL) {
+            ForEach(cameraGridRows(cameras, columnCount: columnCount)) { row in
+                HStack(alignment: .top, spacing: Spacing.refL) {
+                    ForEach(row.cameras) { camera in
+                        GridTile(camera: camera, service: thumbnails)
+                            .frame(maxWidth: .infinity)
+                    }
+                    ForEach(0..<row.placeholderCount, id: \.self) { _ in
+                        Color.clear
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             }
         }
+        .padding(Spacing.refL)
     }
 
     private var layout: CameraBrowserLayout {
@@ -115,6 +150,29 @@ struct CamerasScreen: View {
             get: { CameraBrowserLayout.storedValue(layoutRawValue) },
             set: { layoutRawValue = $0.rawValue }
         )
+    }
+
+    private var cameraOrder: CameraOrder {
+        CameraOrder.storedValue(cameraOrderRawValue)
+    }
+
+    private var cameraOrderSelection: Binding<CameraOrder> {
+        Binding(
+            get: { CameraOrder.storedValue(cameraOrderRawValue) },
+            set: { cameraOrderRawValue = $0.rawValue }
+        )
+    }
+
+    private var loadedCameras: [Camera] {
+        if case .loaded(let cameras) = viewModel.state {
+            return cameras
+        }
+
+        return []
+    }
+
+    private var canReorder: Bool {
+        loadedCameras.count > 1
     }
 
     private var layoutPicker: some View {
@@ -130,8 +188,22 @@ struct CamerasScreen: View {
         .accessibilityLabel("Camera layout")
     }
 
-    private func gridColumns(for layout: CameraBrowserLayout) -> [GridItem] {
-        let count = layout.gridColumnCount(horizontalSizeClass: horizontalSizeClass)
-        return Array(repeating: GridItem(.flexible(), spacing: Spacing.refL), count: count)
+    private func cameraGridRows(_ cameras: [Camera], columnCount: Int) -> [CameraGridRow] {
+        guard columnCount > 0 else { return [] }
+
+        return stride(from: 0, to: cameras.count, by: columnCount).map { startIndex in
+            let rowCameras = Array(cameras[startIndex..<min(startIndex + columnCount, cameras.count)])
+            return CameraGridRow(
+                id: rowCameras.map(\.id).joined(separator: "|"),
+                cameras: rowCameras,
+                placeholderCount: columnCount - rowCameras.count
+            )
+        }
     }
+}
+
+private struct CameraGridRow: Identifiable {
+    let id: String
+    let cameras: [Camera]
+    let placeholderCount: Int
 }

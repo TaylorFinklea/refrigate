@@ -8,6 +8,17 @@
 
 ## Last Session Summary
 
+**Date**: 2026-06-05 — camera browser preload + reorder
+
+User found bottom cameras did not load thumbnails until scrolled into view, and wanted camera rearranging next.
+- Replaced main Cameras tab `List` / `LazyVGrid` rendering with non-lazy `ScrollView` + `VStack` / fixed-row `HStack` grids so every `RefThumbnail` appears and starts polling with the screen.
+- Added persisted `CameraOrder` backed by `@AppStorage("cameraOrder")`; known cameras follow saved order, new cameras append in server order, missing cameras are ignored.
+- Added toolbar reorder button and `CameraReorderSheet` with native move handles; order applies across list / compact grid / large grid.
+
+Verify: red `CameraOrderTests` failed on missing model; `make test` green (86 tests).
+
+## Previous Session — thumbnail elapsed timer fix
+
 **Date**: 2026-06-05 — thumbnail elapsed timer fix
 
 User found the thumbnail refresh timer misleading.
