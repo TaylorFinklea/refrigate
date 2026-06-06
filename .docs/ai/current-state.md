@@ -8,6 +8,16 @@
 
 ## Last Session Summary
 
+**Date**: 2026-06-05 — thumbnail elapsed timer fix
+
+User found the thumbnail refresh timer misleading.
+- `ThumbnailTimestampFormatter.compactText` now shows elapsed seconds under 60s (`45s`), whole minutes under 1h, whole hours through exactly 24h, then `Long ago`.
+- `ThumbnailUpdateBadge` timeline ticks every 1s so the visible seconds count advances between refreshes.
+
+Verify: red formatter tests caught old `Now` + `1d` behavior; `make test` green (82 tests).
+
+## Previous Session — unified Cameras browser
+
 **Date**: 2026-06-05 — unified Cameras browser
 
 User found separate Cameras and Grid navigation not useful.

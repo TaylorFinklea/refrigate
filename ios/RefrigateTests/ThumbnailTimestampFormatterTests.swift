@@ -3,11 +3,11 @@ import Testing
 @testable import Refrigate
 
 @Suite struct ThumbnailTimestampFormatterTests {
-    @Test func compactTextShowsNowForFreshThumbnails() {
+    @Test func compactTextShowsElapsedSecondsForFreshThumbnails() {
         let now = Date(timeIntervalSince1970: 1_000)
         let updatedAt = now.addingTimeInterval(-45)
 
-        #expect(ThumbnailTimestampFormatter.compactText(for: updatedAt, now: now) == "Now")
+        #expect(ThumbnailTimestampFormatter.compactText(for: updatedAt, now: now) == "45s")
     }
 
     @Test func compactTextShowsWholeMinutes() {
@@ -24,10 +24,17 @@ import Testing
         #expect(ThumbnailTimestampFormatter.compactText(for: updatedAt, now: now) == "2h")
     }
 
-    @Test func compactTextShowsWholeDays() {
+    @Test func compactTextShowsTwentyFourHoursAtBoundary() {
         let now = Date(timeIntervalSince1970: 700_000)
-        let updatedAt = now.addingTimeInterval(-172_800)
+        let updatedAt = now.addingTimeInterval(-86_400)
 
-        #expect(ThumbnailTimestampFormatter.compactText(for: updatedAt, now: now) == "2d")
+        #expect(ThumbnailTimestampFormatter.compactText(for: updatedAt, now: now) == "24h")
+    }
+
+    @Test func compactTextShowsLongAgoAfterTwentyFourHours() {
+        let now = Date(timeIntervalSince1970: 700_000)
+        let updatedAt = now.addingTimeInterval(-86_401)
+
+        #expect(ThumbnailTimestampFormatter.compactText(for: updatedAt, now: now) == "Long ago")
     }
 }

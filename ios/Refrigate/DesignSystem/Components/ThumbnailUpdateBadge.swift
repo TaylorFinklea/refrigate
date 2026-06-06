@@ -2,27 +2,21 @@ import SwiftUI
 
 enum ThumbnailTimestampFormatter {
     static func compactText(for updatedAt: Date, now: Date) -> String {
-        let elapsed = max(0, now.timeIntervalSince(updatedAt))
-        if elapsed < 60 {
-            return "Now"
+        let elapsedSeconds = max(0, Int(now.timeIntervalSince(updatedAt)))
+        if elapsedSeconds < 60 {
+            return "\(elapsedSeconds)s"
         }
 
-        let minutes = Int(elapsed / 60)
+        let minutes = elapsedSeconds / 60
         if minutes < 60 {
             return "\(minutes)m"
         }
 
-        let hours = Int(elapsed / 3_600)
-        if hours < 24 {
-            return "\(hours)h"
+        if elapsedSeconds <= 86_400 {
+            return "\(elapsedSeconds / 3_600)h"
         }
 
-        let days = Int(elapsed / 86_400)
-        if days < 7 {
-            return "\(days)d"
-        }
-
-        return updatedAt.formatted(.dateTime.month(.abbreviated).day())
+        return "Long ago"
     }
 
     static func exactText(for updatedAt: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
@@ -41,7 +35,7 @@ struct ThumbnailUpdateBadge: View {
 
     var body: some View {
         if let updatedAt {
-            TimelineView(.periodic(from: .now, by: 15)) { timeline in
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) {
                         showsExactTime.toggle()
