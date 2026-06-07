@@ -24,6 +24,7 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] Physical-device thumbnail timestamp affordance (2026-06-05) — Cameras/Grid thumbnails show a HomeKit-like clock badge for last successful update time, with tap-to-toggle exact timestamp
 - [x] Unified camera browser (2026-06-05) — removed separate Grid tab; Cameras tab has persisted list / compact grid / large grid layout toggle
 - [x] Camera browser preload + reorder (2026-06-05) — main Cameras tab no longer lazy-renders thumbnail rows/tiles, so every camera starts thumbnail polling with the screen; toolbar reorder sheet persists camera order across layouts
+- [ ] Camera Detail Timeline implementation plan — design approved in harness-deck; spec written at `.docs/ai/phases/camera-detail-timeline-spec.md`; next step after user review is writing the task plan
 - [ ] Apple Developer portal setup for `dev.finklea.refrigate` (push capability, App Group, APNs `.p8` key)
 - [ ] Install the Refrigate Notifier add-on in Home Assistant, then end-to-end verify M2 on a physical device
 

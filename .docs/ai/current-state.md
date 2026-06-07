@@ -8,6 +8,17 @@
 
 ## Last Session Summary
 
+**Date**: 2026-06-07 — Camera Detail Timeline design spec
+
+Harness-deck product discovery approved Camera Detail Timeline direction.
+- Spec: `.docs/ai/phases/camera-detail-timeline-spec.md`.
+- Decision: timeline review starts inside Camera Detail; remembered Live/Timeline, default Timeline; events+motion lane; adaptive MP4/GIF preview; old→new capped destination-side previews.
+- Pending: user review of written spec, then write implementation plan.
+
+Verify: `hdeck validate .harness/20260606-camera-timeline-design-proposal/report.json` green. No app code changed.
+
+## Previous Session — camera browser preload + reorder
+
 **Date**: 2026-06-05 — camera browser preload + reorder
 
 User found bottom cameras did not load thumbnails until scrolled into view, and wanted camera rearranging next.

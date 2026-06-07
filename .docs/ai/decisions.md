@@ -159,3 +159,11 @@
 **Decision**: Remove the standalone Grid tab and make Cameras a single `NavigationStack` with a persisted layout picker: list, compact grid, and large one-column grid. The compact grid keeps the old Grid density, and the large grid is always one full-width camera tile per row.
 
 **Rationale**: View density is a display preference, not a separate navigation destination. Keeping it inside Cameras avoids duplicate tabs and keeps future camera browsing affordances in one place.
+
+## [2026-06-06] Timeline review starts as Camera Detail stitched previews
+
+**Context**: The user identified Scrypted/Unifi-style stitched motion review as one of the most important workflows: they usually inspect animated motion previews, not full recordings. The app currently has Camera Detail live view and Event Detail snapshot/clip playback, but no timeline.
+
+**Decision**: The first timeline slice will live inside Camera Detail. Camera Detail gets remembered Live/Timeline modes, defaulting to Timeline. Timeline mode shows today's events + motion for that camera and plays stitched old-to-new transition previews using Frigate preview endpoints. The preview loader adaptively probes MP4/GIF and remembers the working format. Large jumps are capped near the destination. Recording-aware lane, top-level timeline, and Event Detail animated hero are follow-ups.
+
+**Rationale**: This ships the user's fastest daily review loop first without requiring full recording playback or a new top-level navigation surface. Keeping it in Camera Detail preserves per-camera context, exercises the preview-loading boundary needed by later timeline/event-preview work, and avoids overbuilding the full NVR timeline before the stitched-preview behavior is proven against the user's real Frigate server.
