@@ -3,30 +3,76 @@ import SwiftUI
 struct CameraDetailScreen: View {
     @State var viewModel: CameraDetailViewModel
     let thumbnails: ThumbnailService
+    let client: FrigateClient
+
+    @AppStorage(CameraDetailMode.storageKey) private var modeRawValue = CameraDetailMode.defaultMode.rawValue
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.refL) {
-                videoSurface
+                Picker("Mode", selection: modeBinding) {
+                    ForEach(CameraDetailMode.allCases) { mode in
+                        Label(mode.title, systemImage: mode.systemImage)
+                            .tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                switch currentMode {
+                case .timeline:
+                    CameraTimelineScreen(camera: viewModel.camera, client: client, thumbnails: thumbnails)
+                case .live:
+                    videoSurface
+                }
+
                 MetadataSection(camera: viewModel.camera)
             }
             .padding(Spacing.refL)
         }
-        .refreshable { viewModel.restart() }
+        .refreshable {
+            if currentMode == .live {
+                viewModel.restart()
+            }
+        }
         .navigationTitle(viewModel.camera.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    viewModel.toggleMute()
-                } label: {
-                    Image(systemName: viewModel.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+            if currentMode == .live {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        viewModel.toggleMute()
+                    } label: {
+                        Image(systemName: viewModel.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    }
+                    .accessibilityLabel(viewModel.muted ? "Unmute audio" : "Mute audio")
                 }
-                .accessibilityLabel(viewModel.muted ? "Unmute audio" : "Mute audio")
             }
         }
-        .onAppear { viewModel.start() }
+        .onAppear {
+            if currentMode == .live {
+                viewModel.start()
+            }
+        }
+        .onChange(of: currentMode) { _, mode in
+            switch mode {
+            case .timeline:
+                viewModel.stop()
+            case .live:
+                viewModel.start()
+            }
+        }
         .onDisappear { viewModel.stop() }
+    }
+
+    private var currentMode: CameraDetailMode {
+        CameraDetailMode.persisted(rawValue: modeRawValue)
+    }
+
+    private var modeBinding: Binding<CameraDetailMode> {
+        Binding(
+            get: { currentMode },
+            set: { modeRawValue = $0.rawValue }
+        )
     }
 
     private var videoSurface: some View {

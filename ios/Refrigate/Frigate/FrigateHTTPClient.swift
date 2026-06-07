@@ -30,6 +30,10 @@ struct FrigateHTTPClient: Sendable {
         return try decode(data)
     }
 
+    func getData(_ path: String, accept: String? = nil, timeout: TimeInterval? = nil) async throws -> Data {
+        try await performRaw(method: "GET", path: path, accept: accept, timeout: timeout)
+    }
+
     func post<T: Decodable, Body: Encodable>(_ path: String, body: Body) async throws -> T {
         let data = try await performRaw(method: "POST", path: path, body: body)
         return try decode(data)
@@ -50,15 +54,19 @@ struct FrigateHTTPClient: Sendable {
     private func performRaw(
         method: String,
         path: String,
-        body: Encodable? = nil
+        body: Encodable? = nil,
+        accept: String? = "application/json",
+        timeout: TimeInterval? = nil
     ) async throws -> Data {
         guard let url = URL(string: path, relativeTo: baseURL) else {
             throw FrigateError.invalidURL
         }
 
-        var request = URLRequest(url: url, timeoutInterval: defaultTimeout)
+        var request = URLRequest(url: url, timeoutInterval: timeout ?? defaultTimeout)
         request.httpMethod = method
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let accept {
+            request.setValue(accept, forHTTPHeaderField: "Accept")
+        }
         if let header = authorization.headerValue {
             request.setValue(header, forHTTPHeaderField: "Authorization")
         }

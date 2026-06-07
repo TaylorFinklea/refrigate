@@ -1,6 +1,6 @@
 # Camera Detail Timeline — spec
 
-**Status:** approved design; implementation plan pending
+**Status:** implemented; real-server/device smoke pending
 **Authored by:** Codex, agreed with user via harness-deck 2026-06-06
 **Predecessor:** Camera browser polish complete on branch `in-app-credentials-editor`; Camera Detail currently has WebRTC live + snapshot fallback, and Event Detail has snapshot + manual clip playback.
 
@@ -36,7 +36,7 @@ Use documented Frigate preview endpoints as the source of stitched preview media
 - Camera preview metadata for a time range: `GET /api/preview/<camera>/start/<start_ts>/end/<end_ts>`
 - Event preview GIF, later event-detail follow-up: `GET /api/events/<event_id>/preview.gif`
 
-Implementation plan must verify exact response shape for preview metadata against the docs and/or a live server before prescribing decoding structs.
+Implementation verified the current OpenAPI response shape as `camera`, `src`, `type`, `start`, and `end`; live-server/device smoke is still required before calling the feature ready.
 
 ## Screen design
 

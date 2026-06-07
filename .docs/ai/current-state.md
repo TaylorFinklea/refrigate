@@ -8,14 +8,16 @@
 
 ## Last Session Summary
 
-**Date**: 2026-06-07 — Camera Detail Timeline design spec
+**Date**: 2026-06-07 — Camera Detail Timeline implementation
 
-Harness-deck product discovery approved Camera Detail Timeline direction.
-- Spec: `.docs/ai/phases/camera-detail-timeline-spec.md`.
-- Decision: timeline review starts inside Camera Detail; remembered Live/Timeline, default Timeline; events+motion lane; adaptive MP4/GIF preview; old→new capped destination-side previews.
-- Pending: user review of written spec, then write implementation plan.
+- Implemented Camera Detail `Timeline` / `Live` modes; default `Timeline`, persisted selection, Live starts WebRTC only when selected.
+- Added authenticated Frigate preview metadata/media support: `/api/preview/<camera>/start/<start>/end/<end>` plus MP4/GIF stitched previews.
+- Added current-day timeline hero/lane with preview metadata blocks, event-derived fallback blocks, event chips, day controls, and capped scrub/jump preview ranges.
+- Added adaptive MP4/GIF preview loader with remembered working format and friendly unavailable/failed states.
+- Report: `.docs/ai/phases/camera-detail-timeline-report.md`.
+- Pending: real-server/device smoke for metadata, MP4/GIF playback, and 60-second cap latency.
 
-Verify: `hdeck validate .harness/20260606-camera-timeline-design-proposal/report.json` green. No app code changed.
+Verify: `bash -o pipefail -c "xcodebuild test -project ios/Refrigate.xcodeproj -scheme Refrigate -destination 'platform=iOS Simulator,name=Refrigate-Test' | xcbeautify"` green (95 tests).
 
 ## Previous Session — camera browser preload + reorder
 

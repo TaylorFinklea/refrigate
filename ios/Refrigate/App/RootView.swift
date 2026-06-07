@@ -151,7 +151,11 @@ private struct ConnectedCameras: View {
                 thumbnails: thumbnails
             )
             .navigationDestination(for: Camera.self) { camera in
-                CameraDetailScreen(viewModel: detailViewModel(for: camera), thumbnails: thumbnails)
+                CameraDetailScreen(
+                    viewModel: detailViewModel(for: camera),
+                    thumbnails: thumbnails,
+                    client: client
+                )
                     .id(camera.id)
             }
         }
