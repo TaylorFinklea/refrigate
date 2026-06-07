@@ -8,6 +8,20 @@
 
 ## Last Session Summary
 
+**Date**: 2026-06-07 — Camera Detail Timeline smoke pass
+
+- User server `https://frig.finklea.ninja` reachable but unauthenticated probe returns HTTP 401, so authenticated real-server smoke is still pending.
+- Public `https://demo.frigate.video` smoke verified Frigate 0.17.1 preview metadata and media paths:
+  - `/api/preview/beach/start/<now-24h>/end/<now>` and `/api/preview/orlando/start/<now-24h>/end/<now>` return arrays with `camera`, `src`, `type`, `start`, `end`.
+  - 60s stitched MP4 previews return HTTP 200 `video/mp4` in ~0.96–1.12s; 60s GIF returns HTTP 200 `image/gif` in ~0.97s.
+  - AVFoundation loads downloaded MP4 (`8.360s`, 1 track); ImageIO decodes GIF (`70` frames).
+- Simulator smoke on `Refrigate-Test`: injected demo no-auth profile into app defaults, launched app, verified Cameras list loads `Beach` + `Orlando` thumbnails.
+- Blocked: non-interactive harness has screenshot only, no tap/UI-describe tool; AppleScript window control hung under macOS permissions. Camera Detail Timeline screen still needs manual/physical-device UI smoke.
+
+Verify: `xcodebuildmcp build_run_sim` succeeded; direct curl/media checks above succeeded. No code changed.
+
+## Previous Session — Camera Detail Timeline implementation
+
 **Date**: 2026-06-07 — Camera Detail Timeline implementation
 
 - Implemented Camera Detail `Timeline` / `Live` modes; default `Timeline`, persisted selection, Live starts WebRTC only when selected.
