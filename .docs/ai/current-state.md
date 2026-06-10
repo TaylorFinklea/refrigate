@@ -8,6 +8,17 @@
 
 ## Last Session Summary
 
+**Date**: 2026-06-10 — iPad landscape 4-column grid polish
+
+- Completed roadmap `Next` item: compact camera grid is now width-aware.
+- Compact grid remains 2 columns on compact width, 3 columns on regular screens below 900pt, and becomes 4 columns on wide regular screens (iPad landscape class).
+- Large grid remains a single column at every width.
+- `CamerasScreen` now measures available width around the non-lazy camera browser and passes it into the layout helper.
+
+Verify: red `CameraBrowserLayoutTests.compactGridUsesFourColumnsOnWideRegularScreens` failed on missing width-aware API; focused test green; full `xcodebuild test ... | xcbeautify` green (96 tests); XcodeBuildMCP iPad simulator build/run succeeded and portrait compact-grid screenshot rendered demo cameras.
+
+## Previous Session — Camera Detail Timeline smoke pass
+
 **Date**: 2026-06-07 — Camera Detail Timeline smoke pass
 
 - User server `https://frig.finklea.ninja` reachable but unauthenticated probe returns HTTP 401, so authenticated real-server smoke is still pending.

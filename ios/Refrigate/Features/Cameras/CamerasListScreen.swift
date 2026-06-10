@@ -102,11 +102,13 @@ struct CamerasScreen: View {
     @ViewBuilder
     private func cameraBrowser(_ cameras: [Camera]) -> some View {
         let orderedCameras = cameraOrder.ordered(cameras)
-        ScrollView {
-            if layout.isGrid {
-                cameraGrid(orderedCameras)
-            } else {
-                cameraList(orderedCameras)
+        GeometryReader { proxy in
+            ScrollView {
+                if layout.isGrid {
+                    cameraGrid(orderedCameras, availableWidth: proxy.size.width)
+                } else {
+                    cameraList(orderedCameras)
+                }
             }
         }
     }
@@ -122,8 +124,11 @@ struct CamerasScreen: View {
         .padding(.vertical, Spacing.refS)
     }
 
-    private func cameraGrid(_ cameras: [Camera]) -> some View {
-        let columnCount = layout.gridColumnCount(horizontalSizeClass: horizontalSizeClass)
+    private func cameraGrid(_ cameras: [Camera], availableWidth: CGFloat) -> some View {
+        let columnCount = layout.gridColumnCount(
+            horizontalSizeClass: horizontalSizeClass,
+            availableWidth: availableWidth
+        )
         return VStack(spacing: Spacing.refL) {
             ForEach(cameraGridRows(cameras, columnCount: columnCount)) { row in
                 HStack(alignment: .top, spacing: Spacing.refL) {

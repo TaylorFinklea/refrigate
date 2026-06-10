@@ -34,7 +34,7 @@ A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich pus
 - [x] iOS 26 Liquid Glass adoption (2026-06-05) — availability-gated `RefGlass.swift` design-system wrappers for cards, chips, grouped controls, media overlays, and primary/secondary buttons; iOS 18 fallback preserves existing surfaces
 - [ ] Physical-device WebRTC live verification — after HLS fallback removal, confirm same camera reaches live frames; if not, capture WebRTC logs/candidates/codecs and fix the true live transport issue
 - [ ] Verify event clip playback on a physical device (works in code; iOS Simulator can't decode 2560×1920 H.264)
-- [ ] iPad landscape 4-column grid polish
+- [x] iPad landscape 4-column grid polish (2026-06-10) — compact camera grid is width-aware: 2 columns compact, 3 columns regular under 900pt, 4 columns on wide regular iPad landscape; large grid stays single-column
 - [ ] AVAudioSession setup at app launch (for live audio routing)
 
 ### Later

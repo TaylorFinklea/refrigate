@@ -32,11 +32,17 @@ enum CameraBrowserLayout: String, CaseIterable, Identifiable {
     }
 
     func gridColumnCount(horizontalSizeClass: UserInterfaceSizeClass?) -> Int {
+        gridColumnCount(horizontalSizeClass: horizontalSizeClass, availableWidth: nil)
+    }
+
+    func gridColumnCount(horizontalSizeClass: UserInterfaceSizeClass?, availableWidth: CGFloat?) -> Int {
         switch self {
         case .list, .largeGrid:
-            1
+            return 1
         case .compactGrid:
-            horizontalSizeClass == .regular ? 3 : 2
+            guard horizontalSizeClass == .regular else { return 2 }
+            guard let availableWidth else { return 3 }
+            return availableWidth >= 900 ? 4 : 3
         }
     }
 }
