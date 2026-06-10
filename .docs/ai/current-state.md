@@ -8,6 +8,17 @@
 
 ## Last Session Summary
 
+**Date**: 2026-06-10 — AVAudioSession launch setup for live audio routing
+
+- Completed roadmap `Next` item: app launch now prepares WebRTC-friendly audio routing.
+- Added `AppAudioSessionConfigurator` to set `AVAudioSession` category `.playAndRecord`, mode `.videoChat`, and options `.defaultToSpeaker` + `.allowBluetoothHFP`.
+- `RefrigateApp.init()` calls the non-throwing launch helper; configuration failures are logged and do not abort launch.
+- The launch setup deliberately does not call `setActive`; WebRTC/playback keeps responsibility for activation timing.
+
+Verify: red `AudioSessionConfiguratorTests` compile failed on missing configurator; focused test green; full `xcodebuild test ... | xcbeautify` green (98 tests); XcodeBuildMCP simulator build/run succeeded and launched `dev.finklea.refrigate`.
+
+## Previous Session — iPad landscape 4-column grid polish
+
 **Date**: 2026-06-10 — iPad landscape 4-column grid polish
 
 - Completed roadmap `Next` item: compact camera grid is now width-aware.
@@ -204,7 +215,7 @@ Scope decisions (recorded in `.docs/ai/phases/m2-hardening-spec.md`):
 
 ## Build Status
 
-- iOS: `make test` green (81 tests). Tests run from the repo root. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
+- iOS: `xcodebuild test -project ios/Refrigate.xcodeproj -scheme Refrigate -destination 'platform=iOS Simulator,name=Refrigate-Test'` green (98 tests). Tests run from the repo root after `make generate` when new files are added. New entitlement files (`Refrigate.Debug.entitlements`, `Refrigate.Release.entitlements`) regenerate cleanly via xcodegen. `project.yml` now declares an explicit `schemes.Refrigate` block so the scheme regenerates from a clean state (host xcodegen 2.45.4 no longer auto-creates the app scheme on its own).
 - Notifier: `make notifier-test` green; `go vet ./...` clean. New deps: `golang.org/x/time/rate` (per-IP limiter), `golang.org/x/sync/singleflight` (login dedup).
 - Notifier image not rebuilt this session (no Docker daemon assumed); rebuild before deploy to pick up the alpine:3.22 base.
 - The notifier and the push path are still **not yet exercised against real MQTT / real APNs / a real device** — verification is the remaining blocker.

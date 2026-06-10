@@ -7,6 +7,10 @@ struct RefrigateApp: App {
 
     let modelContainer: ModelContainer = EventStore.makeContainer()
 
+    init() {
+        AppAudioSessionConfigurator.prepareForLiveAudioIfPossible()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(modelContainer: modelContainer)

@@ -167,3 +167,11 @@
 **Decision**: The first timeline slice will live inside Camera Detail. Camera Detail gets remembered Live/Timeline modes, defaulting to Timeline. Timeline mode shows today's events + motion for that camera and plays stitched old-to-new transition previews using Frigate preview endpoints. The preview loader adaptively probes MP4/GIF and remembers the working format. Large jumps are capped near the destination. Recording-aware lane, top-level timeline, and Event Detail animated hero are follow-ups.
 
 **Rationale**: This ships the user's fastest daily review loop first without requiring full recording playback or a new top-level navigation surface. Keeping it in Camera Detail preserves per-camera context, exercises the preview-loading boundary needed by later timeline/event-preview work, and avoids overbuilding the full NVR timeline before the stitched-preview behavior is proven against the user's real Frigate server.
+
+## [2026-06-10] Audio session launch setup configures routing but does not activate
+
+**Context**: WebRTC live view touches iOS audio routing even when Refrigate is receive-only. The app already declares microphone usage because WebRTC initializes `AVAudioSession.playAndRecord`; the remaining product need is predictable live-audio routing through the speaker and Bluetooth headset path.
+
+**Decision**: At app launch, configure `AVAudioSession` to category `.playAndRecord`, mode `.videoChat`, and options `.defaultToSpeaker` + `.allowBluetoothHFP`. Do not call `setActive` during launch. Log configuration failures and keep launching.
+
+**Rationale**: The category and mode need to be in place before the first WebRTC player negotiates audio, but activating the session at launch can grab audio focus and alter system routing before the user opens a live camera. Activation stays with the playback stack that actually needs audio.
