@@ -6,6 +6,8 @@ struct CameraDetailScreen: View {
     let client: FrigateClient
 
     @AppStorage(CameraDetailMode.storageKey) private var modeRawValue = CameraDetailMode.defaultMode.rawValue
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var pausedForBackground = false
 
     var body: some View {
         ScrollView {
@@ -62,6 +64,30 @@ struct CameraDetailScreen: View {
             }
         }
         .onDisappear { viewModel.stop() }
+        // Tear the live stream down when backgrounded so the peer connection,
+        // decoder, and audio session don't leak (or get killed by iOS), and
+        // re-establish it on return to the foreground.
+        .onChange(of: scenePhase) { _, phase in
+            guard currentMode == .live else { return }
+            switch phase {
+            case .background:
+                viewModel.stop()
+                pausedForBackground = true
+            case .active:
+                // Only restart after a real background round-trip — a transient
+                // .inactive (Control Center / notification pulldown, app-switcher
+                // peek) returns to .active without a .background and must NOT
+                // restart (which would double-start the stream).
+                if pausedForBackground {
+                    pausedForBackground = false
+                    viewModel.start()
+                }
+            case .inactive:
+                break
+            @unknown default:
+                break
+            }
+        }
     }
 
     private var currentMode: CameraDetailMode {

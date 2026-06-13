@@ -42,4 +42,21 @@ import Testing
 
         #expect(session.activeCalls.isEmpty)
     }
+
+    @Test func activatesLiveAudio() {
+        let session = RecordingAudioSession()
+
+        AppAudioSessionConfigurator.setLiveAudioActive(true, session: session)
+
+        #expect(session.activeCalls.count == 1)
+        #expect(session.activeCalls.first?.active == true)
+    }
+
+    @Test func deactivatesLiveAudio() {
+        let session = RecordingAudioSession()
+
+        AppAudioSessionConfigurator.setLiveAudioActive(false, session: session)
+
+        #expect(session.activeCalls.first?.active == false)
+    }
 }

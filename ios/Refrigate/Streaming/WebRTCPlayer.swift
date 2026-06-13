@@ -18,11 +18,29 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
 
     private let urlSession: URLSession
     private var socket: URLSessionWebSocketTask?
+    private var connectTask: Task<Void, Never>?
     private var receiveLoopTask: Task<Void, Never>?
     private var pcDelegate: PeerConnectionDelegate?
+    private var videoDelegate: VideoViewDelegate?
 
-    private let stateContinuation: AsyncStream<StreamState>.Continuation
-    let states: AsyncStream<StreamState>
+    /// `.playing` is yielded on the first decoded frame (via the video view's
+    /// `didChangeVideoSize`), not on track-attach — a track can attach yet never
+    /// deliver frames, which would otherwise read as a healthy (frozen) stream.
+    private var firstFrameSeen = false
+    /// Grace timer for a transient ICE `.disconnected` (WebRTC often recovers
+    /// within seconds on Wi-Fi/cellular handoff or AP roam).
+    private var disconnectGraceTask: Task<Void, Never>?
+    /// Suppress the self-inflicted `.closed`/`.disconnected` callbacks that our
+    /// own `teardown()` provokes from surfacing as a spurious failure.
+    private var isTearingDown = false
+
+    /// Audio activation runs off the main actor — `RTCAudioSession`'s
+    /// `lockForConfiguration` blocks until acquired.
+    private let audioQueue = DispatchQueue(label: "dev.finklea.refrigate.webrtc.audio")
+    private var audioActivated = false
+
+    private var stateContinuation: AsyncStream<StreamState>.Continuation
+    private(set) var states: AsyncStream<StreamState>
 
     init(signalingURL: URL) {
         self.signalingURL = signalingURL
@@ -55,6 +73,15 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         self.states = AsyncStream { continuation = $0 }
         self.stateContinuation = continuation
         super.init()
+
+        // RTCMTLVideoView.delegate is weak — retain the delegate for the
+        // player's lifetime. The first `didChangeVideoSize` is the first
+        // decoded frame (the renderer adapter calls setSize only on first
+        // frame + resolution changes), so it drives the `.playing` state.
+        let videoDelegate = VideoViewDelegate()
+        videoDelegate.player = self
+        videoView.delegate = videoDelegate
+        self.videoDelegate = videoDelegate
     }
 
     private static let sslInitOnce: Void = {
@@ -62,17 +89,31 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
     }()
 
     func start() {
+        // Idempotent: tear down any prior connection first (covers a double
+        // start — e.g. a scenePhase `.active` edge with no intervening stop —
+        // which would otherwise leak the old peer connection + socket), then
+        // start on a FRESH state channel so no event buffered from the previous
+        // connection (a duplicate `.failed`, a terminal `.idle`) can replay into
+        // the next connection's bridge.
+        teardown()
+        resetStateChannel()
+        isTearingDown = false
+        firstFrameSeen = false
         stateContinuation.yield(.connecting)
         log.info("WebRTC.start url=\(self.signalingURL.absoluteString, privacy: .public)")
-        Task { [weak self] in
+        connectTask = Task { [weak self] in
             do {
                 try await self?.connect()
                 log.info("WebRTC.connect succeeded")
             } catch {
+                // teardown() cancels this task; if a later start() superseded
+                // this connect, don't yield a stale .failed onto the fresh
+                // channel or tear down the new connection.
+                guard let self, !self.isTearingDown, !Task.isCancelled else { return }
                 let reason = describe(error)
                 log.error("WebRTC.connect failed: \(reason, privacy: .public)")
-                self?.stateContinuation.yield(.failed(reason: "WebRTC: \(reason)"))
-                self?.teardown()
+                self.stateContinuation.yield(.failed(reason: "WebRTC: \(reason)"))
+                self.teardown()
             }
         }
     }
@@ -84,6 +125,12 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
 
     func setMuted(_ muted: Bool) {
         guard let connection = peerConnection else { return }
+        // Activate the audio session on the first unmute (one-shot — the
+        // activate must be balanced by exactly one deactivate in teardown).
+        if !muted && !audioActivated {
+            audioActivated = true
+            audioQueue.async { AppAudioSessionConfigurator.setLiveAudioActive(true) }
+        }
         for transceiver in connection.transceivers where transceiver.mediaType == .audio {
             transceiver.receiver.track?.isEnabled = !muted
         }
@@ -175,13 +222,15 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
                     let message = try await socket.receive()
                     try await self.handle(message: message)
                 } catch {
+                    // Our own teardown() cancels this socket — don't surface
+                    // that as a (duplicate) failure on top of the one teardown
+                    // was called for.
+                    guard !self.isTearingDown, !Task.isCancelled else { return }
                     let reason = describe(error)
                     log.error("WebSocket receive failed: \(reason, privacy: .public)")
                     self.stateContinuation.yield(.failed(reason: "WebRTC: signaling channel closed: \(reason)"))
                     // Tear down so the peer connection, video track, and
-                    // socket don't leak when the channel closes — the
-                    // coordinator may swap players but the failed player
-                    // would otherwise hold its resources until process exit.
+                    // socket don't leak when the channel closes.
                     self.teardown()
                     return
                 }
@@ -256,13 +305,64 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         }
     }
 
-    fileprivate func attachVideoTrack(_ track: RTCVideoTrack) {
+    fileprivate func attachVideoTrack(_ track: RTCVideoTrack, from pc: RTCPeerConnection) {
+        guard pc === peerConnection, !isTearingDown else { return }
         if remoteVideoTrack === track { return }
         remoteVideoTrack?.remove(videoView)
         remoteVideoTrack = track
         track.add(videoView)
-        stateContinuation.yield(.playing)
+        // Do NOT yield .playing here — track-attach is not first frame. The UI
+        // stays in .connecting until `handleVideoSizeChange` sees a real frame.
         log.info("WebRTC video track attached")
+    }
+
+    /// The video view reports its first non-zero size on the first decoded
+    /// frame (and on later resolution changes). Latch so `.playing` is yielded
+    /// exactly once per connection.
+    fileprivate func handleVideoSizeChange(_ size: CGSize) {
+        guard size.width > 0, size.height > 0, !firstFrameSeen else { return }
+        firstFrameSeen = true
+        stateContinuation.yield(.playing)
+        log.info("WebRTC first frame rendered \(Int(size.width))x\(Int(size.height))")
+    }
+
+    /// Unified connection-state observer (ICE + DTLS). Surfaces a dead stream
+    /// so the coordinator can reconnect / the UI can offer Retry.
+    fileprivate func handleConnectionStateChange(_ state: RTCPeerConnectionState, from pc: RTCPeerConnection) {
+        // Ignore callbacks from a superseded connection — `isTearingDown` is
+        // reset by start() before queued @MainActor hops from the old
+        // connection run, so identity-check the peer connection too.
+        guard pc === peerConnection, !isTearingDown else { return }
+        switch state {
+        case .connected:
+            // Recovery from a transient drop — frames resume on the still-attached track.
+            disconnectGraceTask?.cancel()
+            disconnectGraceTask = nil
+            if firstFrameSeen { stateContinuation.yield(.playing) }
+        case .disconnected:
+            // Transient — give WebRTC a grace window to self-heal before failing.
+            disconnectGraceTask?.cancel()
+            disconnectGraceTask = Task { [weak self, pc] in
+                try? await Task.sleep(for: .seconds(5))
+                guard let self, !Task.isCancelled, pc === self.peerConnection else { return }
+                let live = self.peerConnection?.connectionState
+                if live == .disconnected || live == .failed {
+                    log.error("WebRTC connection lost (no recovery within grace window)")
+                    self.stateContinuation.yield(.failed(reason: "WebRTC: connection lost"))
+                    self.teardown()
+                }
+            }
+        case .failed:
+            disconnectGraceTask?.cancel()
+            disconnectGraceTask = nil
+            log.error("WebRTC connection failed")
+            stateContinuation.yield(.failed(reason: "WebRTC: connection failed"))
+            teardown()
+        case .new, .connecting, .closed:
+            break
+        @unknown default:
+            break
+        }
     }
 
     private func send(message: SignalMessage) async throws {
@@ -275,7 +375,28 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         log.info("WebRTC -> \(message.type, privacy: .public)")
     }
 
+    /// Replace the state channel so no event buffered from a prior connection
+    /// survives into the next connection's bridge. Called at the top of every
+    /// `start()` (after `teardown()` has cancelled the prior consumers).
+    private func resetStateChannel() {
+        stateContinuation.finish()
+        var continuation: AsyncStream<StreamState>.Continuation!
+        states = AsyncStream { continuation = $0 }
+        stateContinuation = continuation
+    }
+
     private func teardown() {
+        isTearingDown = true
+        connectTask?.cancel()
+        connectTask = nil
+        disconnectGraceTask?.cancel()
+        disconnectGraceTask = nil
+        firstFrameSeen = false
+        // Balance the one first-unmute activation with exactly one deactivation.
+        if audioActivated {
+            audioActivated = false
+            audioQueue.async { AppAudioSessionConfigurator.setLiveAudioActive(false) }
+        }
         receiveLoopTask?.cancel()
         receiveLoopTask = nil
         socket?.cancel(with: .goingAway, reason: nil)
@@ -310,7 +431,15 @@ private final class PeerConnectionDelegate: NSObject, RTCPeerConnectionDelegate 
     func peerConnection(_ pc: RTCPeerConnection, didAdd rtpReceiver: RTCRtpReceiver, streams: [RTCMediaStream]) {
         guard let track = rtpReceiver.track as? RTCVideoTrack else { return }
         Task { @MainActor [weak player] in
-            player?.attachVideoTrack(track)
+            player?.attachVideoTrack(track, from: pc)
+        }
+    }
+
+    // Unified ICE+DTLS connection state — drop detection lives here, not in the
+    // legacy ICE-only `didChange RTCIceConnectionState` overload below.
+    func peerConnection(_ pc: RTCPeerConnection, didChange newState: RTCPeerConnectionState) {
+        Task { @MainActor [weak player] in
+            player?.handleConnectionStateChange(newState, from: pc)
         }
     }
 
@@ -323,6 +452,18 @@ private final class PeerConnectionDelegate: NSObject, RTCPeerConnectionDelegate 
     func peerConnection(_ pc: RTCPeerConnection, didChange newState: RTCIceGatheringState) {}
     func peerConnection(_ pc: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
     func peerConnection(_ pc: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {}
+}
+
+// MARK: - Video view delegate (first-frame detection)
+
+private final class VideoViewDelegate: NSObject, RTCVideoViewDelegate {
+    weak var player: WebRTCPlayer?
+
+    func videoView(_ videoView: RTCVideoRenderer, didChangeVideoSize size: CGSize) {
+        Task { @MainActor [weak player] in
+            player?.handleVideoSizeChange(size)
+        }
+    }
 }
 
 // MARK: - Errors

@@ -36,9 +36,13 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   (delayed open / motion-only / empty-detections, sandbox + production), on-device WebRTC
   decoded-frame + audio-on-unmute (LAN), and authenticated Camera Detail Timeline. Log every failure
   as a located task here.
-- [ ] **Phase 1 — Live-view reliability hardening [L]** — ICE-state → `.failed`; gate `.playing` on
-  real first frame; fallback-independent negotiation deadline (fix dead 6s timer); activate audio on
-  first unmute; scenePhase teardown; bounded auto-reconnect. STUN-only + document LAN-only.
+- [x] **Phase 1 — Live-view reliability hardening [L]** (2026-06-13) — first-frame-gated `.playing`
+  (`didChangeVideoSize` latch); unified `RTCPeerConnectionState` observer (`.failed` immediate,
+  `.disconnected` 5s grace); fallback-independent negotiation deadline; `RTCAudioSession`
+  activate-on-unmute / deactivate-on-teardown; scenePhase teardown (background round-trip only);
+  generation-guarded bounded auto-reconnect. Coordinator unit-tested (11 tests); player
+  compile-verified + 2× adversarial review (caught a reconnect-killing blocker + 6 majors).
+  **Device-manual-verify pending** (simulator can't decode H.264 / exercise ICE).
 
 ### Next — Phase 2 + 3 + 4
 - [ ] **Phase 2 — Events correctness + management + ergonomics [L]** — live-updating feed;

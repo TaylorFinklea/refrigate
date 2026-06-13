@@ -175,3 +175,27 @@
 **Decision**: At app launch, configure `AVAudioSession` to category `.playAndRecord`, mode `.videoChat`, and options `.defaultToSpeaker` + `.allowBluetoothHFP`. Do not call `setActive` during launch. Log configuration failures and keep launching.
 
 **Rationale**: The category and mode need to be in place before the first WebRTC player negotiates audio, but activating the session at launch can grab audio focus and alter system routing before the user opens a live camera. Activation stays with the playback stack that actually needs audio.
+
+## [2026-06-13] Phase 1 live-view reliability hardening (WebRTC)
+
+**Context**: The v1 readiness review scored live-view reliability 2/5 and the
+codebase confirmed: `.playing` was yielded on track-attach (not first frame, so a
+track that attaches but never decodes read as healthy over a frozen view); the
+ICE-state delegate was an empty stub (a post-first-frame death was never
+detected); the negotiation-deadline timer was dead code without an HLS alternate
+(a hung handshake spun forever); the audio session was configured at launch but
+`setActive` was never called (remote audio wouldn't route); there was no
+scenePhase teardown and no auto-reconnect. Grounded against the actual
+`WebRTC.xcframework` headers via a research workflow (`wf_1af592fe-e8a`).
+
+**Decision**:
+- **First-frame gating** — yield `.playing` from `RTCVideoViewDelegate.videoView(_:didChangeVideoSize:)` (the renderer adapter calls `setSize` only on the first decoded frame + resolution changes) with a one-shot latch reset per connection. Track-attach no longer yields `.playing`.
+- **Connection-state detection** — observe the unified `RTCPeerConnectionState` (catches DTLS death the legacy ICE-only state misses): `.failed`/`.closed` → fail; `.disconnected` → 5s grace, then re-read the live `connectionState` and fail only if still down (WebRTC often self-heals); `.connected` → recovery.
+- **Audio → `RTCAudioSession`, SUPERSEDING the [2026-06-10] direct-`AVAudioSession` decision.** Mutating `AVAudioSession.sharedInstance()` directly desyncs WebRTC's internal activation refcount — itself a no-audio cause (`RTCAudioSession.h` forbids it). Category config + activate/deactivate now go through `RTCAudioSession` under `lockForConfiguration`, off the main actor. Activate once on first unmute, deactivate once on teardown.
+- **Coordinator-driven bounded reconnect** — the `StreamCoordinator` arms the deadline even with no alternate; on failure it swaps to an alternate if present, else bounded-reconnects the same player (exponential backoff, default 3 attempts) surfacing `.connecting`, yielding `.failed` only after exhaustion. A `generation` token dedups the deadline-vs-player-`.failed` double-fire; the cached mute intent is re-applied on every `.playing`.
+- **Player recreates its state channel per `start()`** and `start()` is idempotent (teardown-first); scenePhase tears down on background and restarts only on a real background round-trip.
+- Off-LAN live stays out of scope (LAN-only v1): STUN-only, no TURN; reconnect on `.failed` is safe because off-LAN isn't a supported live path.
+
+**Adversarial verification caught a blocker** (`wf_d7f1e775-4ea`): the first cut had the player reuse one unbounded `AsyncStream` across reconnects, so a stale buffered `.failed`/`.idle` replayed into the reconnected bridge and killed every reconnect — invisible to the simulator (which never reaches a real `.playing`/ICE failure). The fresh-channel-per-start + generation-guard + idempotent-start fixes resolve it; the coordinator state machine is unit-tested, the player behavior is compile-verified and pending on-device smoke.
+
+**Rationale**: The simulator can't decode the stream or exercise ICE, so this path has no automated regression net — correctness was bought with header-grounded research up front and adversarial review of the diff after, rather than runtime testing. Every reliability fix here remains device-manual-verify.

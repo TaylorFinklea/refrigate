@@ -10,36 +10,41 @@
 
 ## Active milestone
 
-**M3 / v1.0 "Daily Driver, Verified"** — 7-phase plan in `v1-readiness-spec.md`. Currently at
-**Phase 0**. The codebase is well-built but the core live + push loop has NEVER been verified on real
-hardware against the owner's authenticated server — that, plus a set of confirmed source bugs, is the
-gate.
+**M3 / v1.0 "Daily Driver, Verified"** — 7-phase plan in `v1-readiness-spec.md`.
+- **Phase 0 prereq fixes**: DONE (commit f450297 — score decode, filter labels, https+ATS).
+- **Phase 0 on-device smokes**: DEFERRED at owner's request ("skip that for the next phase") — still
+  pending, gated on the owner's hardware/portal/notifier setup (see Blockers).
+- **Phase 1 — live-view reliability hardening**: DONE 2026-06-13 (this session; details below).
+  Device-manual-verify still pending.
+- **Next up: Phase 2** (events correctness + management + ergonomics) — not started.
 
-## Plan — Phase 0: Ground-truth verification
+## Plan
 
-Prereq fixes (codeable now, must land before the smokes so verification isn't run on known-wrong
-surfaces) — DONE 2026-06-13 (TDD; full suite green; adversarially verified on the diff):
-- [x] Event score decode reads nested `data.top_score`/`data.score` (precedence: data.top_score →
-  data.score → top-level → 0), with a `try?` guard so a malformed `data` can't abort the batch
-  (`FrigateEvent.swift`). Verified: precedence confirmed against Frigate maintainer statements + real
-  0.14.1 JSON.
-- [x] Filter labels populated from `EventFilter.availableLabels(cameras:including:)` (union of every
-  camera's `trackedObjects`, sorted/deduped); `loadCameraOptions` commits only on a successful fetch
-  so a transient failure can't permanently empty the filter; `EventFilterSheet` gains a "No objects"
-  empty-state (`EventFilter.swift`, `RootView.swift`, `EventFilterSheet.swift`).
-- [x] Connection scheme defaults by host SHAPE (not blanket https): IPv4 literal / `.local` /
-  unqualified single-label → `http` (LAN, ATS-exempt); dotted public hostname → `https`; explicit
-  scheme preserved. `NSAllowsLocalNetworking` added (note: it exempts `.local`+unqualified names;
-  IP-literal http is always allowed regardless). `ConnectionViewModel.isLocalNetworkHost`,
-  `project.yml`, `ConnectionScreen` footer. Verify: `make test`.
+**Phase 1 — Live-view reliability hardening: DONE 2026-06-13** (this session). Decisions recorded in
+`decisions.md` [2026-06-13]. Coordinator state machine unit-tested (11 tests); WebRTC-player behavior
+compile-verified + 2× adversarial review (which caught a reconnect-killing blocker + 6 majors the
+simulator can't surface). Full suite green (144 checks). What landed:
+- [x] `.playing` gated on first decoded frame (`RTCVideoViewDelegate.didChangeVideoSize` one-shot
+  latch); track-attach no longer yields `.playing` (`WebRTCPlayer.swift`).
+- [x] Unified `RTCPeerConnectionState` observer; `.failed`/`.closed`→fail, `.disconnected`→5s grace
+  re-check, `.connected`→recovery; pc-identity guards on all callbacks.
+- [x] Fallback-independent negotiation deadline; generation-guarded bounded auto-reconnect (backoff,
+  default 3 attempts, `.failed` only after exhaustion); cached mute re-applied on `.playing`
+  (`StreamCoordinator.swift`).
+- [x] Audio moved to `RTCAudioSession` (supersedes 2026-06-10 AVAudioSession); activate-on-first-unmute
+  / deactivate-on-teardown, off the main actor (`AppAudioSessionConfigurator.swift`).
+- [x] scenePhase teardown on background + restart on real background round-trip only; idempotent
+  `start()` + fresh state channel per start (`CameraDetailScreen.swift`, `WebRTCPlayer.swift`).
+- **Device-manual-verify pending**: decoded frames + audio-on-unmute on `frig.finklea.ninja` (LAN);
+  drop→reconnect recovery; backgrounding releases the connection.
 
-On-device smokes (human verify — need the owner's hardware + deployed notifier):
-- [ ] Push pipeline on real MQTT + APNs, exercising delayed-open + motion-only/empty-detections,
-  sandbox AND production. Verify: human check on device.
-- [ ] WebRTC live reaches a real decoded frame + audio on unmute, LAN, on `frig.finklea.ninja`.
-  Verify: human check on device.
-- [ ] Authenticated Camera Detail Timeline (auth cookie propagation, MP4/GIF probe+retry, day nav,
-  persistence). Verify: human check on device.
+**Deferred (owner: "skip that") — Phase 0 on-device smokes**, still pending, gated on the Blockers below:
+- [ ] Push pipeline on real MQTT + APNs (delayed-open + motion-only/empty-detections, sandbox + prod).
+- [ ] WebRTC live decoded frame + audio on unmute, LAN. *(folds into Phase 1 device-verify above.)*
+- [ ] Authenticated Camera Detail Timeline (auth cookie, MP4/GIF probe+retry, day nav, persistence).
+
+**Next up: Phase 2** (events correctness + management + ergonomics) — not started; expand into a Plan
+when picked up.
 
 ## Blockers (user-side, gate the Phase 0 smokes)
 
