@@ -6,7 +6,7 @@
     "sub_label": "delivery",
     "start_time": 1715900000.123,
     "end_time": 1715900008.456,
-    "top_score": 0.87,
+    "data": { "top_score": 0.87, "score": 0.85 },
     "has_clip": true,
     "has_snapshot": true,
     "zones": ["yard", "driveway"]

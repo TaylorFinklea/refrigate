@@ -36,7 +36,43 @@ import Foundation
         #expect(event.subLabel == nil)
         #expect(event.endTime == nil)
         #expect(event.zones.isEmpty)
+        // Older Frigate puts the confidence at the top level as `score`.
         #expect(event.score == 0.62)
+    }
+
+    @Test func decodesScoreFromNestedDataWhenTopLevelAbsent() throws {
+        // Modern Frigate (0.13+) nests detection confidence in `data{}` and no
+        // longer populates the deprecated top-level columns. Decoding only the
+        // top level returned 0 — the bug this fixes.
+        let json = Data(#"""
+        [{ "id": "x", "camera": "cam", "label": "person", "start_time": 1,
+           "data": { "top_score": 0.73, "score": 0.71 } }]
+        """#.utf8)
+        let event = try #require(try JSONDecoder().decode([FrigateEvent].self, from: json).first)
+        #expect(event.score == 0.73)
+    }
+
+    @Test func malformedNonObjectDataDoesNotAbortDecode() throws {
+        // A `data` field of an unexpected shape (Frigate never emits this, but a
+        // proxy or future build might) must not throw and drop the whole batch —
+        // fall back to the top-level score.
+        let json = Data(#"""
+        [{ "id": "x", "camera": "cam", "label": "person", "start_time": 1,
+           "score": 0.5, "data": "unexpected" }]
+        """#.utf8)
+        let event = try #require(try JSONDecoder().decode([FrigateEvent].self, from: json).first)
+        #expect(event.score == 0.5)
+    }
+
+    @Test func prefersNestedDataTopScoreOverDeprecatedTopLevel() throws {
+        // When both are present the nested `data.top_score` is authoritative;
+        // the top-level column is deprecated and may be stale.
+        let json = Data(#"""
+        [{ "id": "x", "camera": "cam", "label": "person", "start_time": 1,
+           "top_score": 0.10, "data": { "top_score": 0.90, "score": 0.88 } }]
+        """#.utf8)
+        let event = try #require(try JSONDecoder().decode([FrigateEvent].self, from: json).first)
+        #expect(event.score == 0.90)
     }
 }
 

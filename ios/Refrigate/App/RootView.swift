@@ -180,11 +180,10 @@ private struct ConnectedEvents: View {
     @State private var selected: CachedEvent?
     @State private var showingFilter = false
     @State private var availableCameras: [String] = []
+    @State private var availableLabels: [String] = []
     @State private var oldestLoaded: Date?
     @State private var isInitialLoading = true
     @State private var loadMorePhase: LoadMorePhase = .idle
-
-    private let standardLabels = ["person", "car", "dog", "cat", "bird", "bicycle"]
 
     var body: some View {
         NavigationSplitView {
@@ -223,7 +222,7 @@ private struct ConnectedEvents: View {
             EventFilterSheet(
                 filter: $filter,
                 availableCameras: availableCameras,
-                availableLabels: standardLabels
+                availableLabels: availableLabels
             )
         }
         .task { await loadCameraOptions() }
@@ -264,8 +263,14 @@ private struct ConnectedEvents: View {
 
     private func loadCameraOptions() async {
         guard availableCameras.isEmpty else { return }
-        let cameras = try? await interceptor.execute { try await $0.cameras() }
-        availableCameras = (cameras ?? []).map(\.name)
+        // Only commit on a successful fetch — a transient failure must not
+        // overwrite the options with empties (which would also block the
+        // availableCameras-empty retry on the next appearance).
+        guard let cameras = try? await interceptor.execute({ try await $0.cameras() }) else { return }
+        availableCameras = cameras.map(\.name)
+        // Offer the labels the server actually tracks (plus any already-selected
+        // label), instead of a hardcoded six that silently hid the rest.
+        availableLabels = EventFilter.availableLabels(cameras: cameras, including: Array(filter.labels))
     }
 
     private func refresh() async {

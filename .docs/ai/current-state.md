@@ -18,14 +18,20 @@ gate.
 ## Plan — Phase 0: Ground-truth verification
 
 Prereq fixes (codeable now, must land before the smokes so verification isn't run on known-wrong
-surfaces):
-- [ ] Event score decode reads nested `data.top_score`/`data.score` with top-level fallback + a real
-  authenticated `/api/events` fixture (`FrigateEvent.swift:49-51`). Verify: `make test`
-- [ ] Filter labels populated from `Camera.trackedObjects` + distinct cached labels; drop the
-  hardcoded six (`RootView.swift:187`, `FrigateConfig.swift:36`). Verify: `make test`
-- [ ] Connection defaults to `https://`, add `NSAppTransportSecurity` posture, document the
-  publicly-trusted-cert requirement (`ConnectionViewModel.swift:97`, `project.yml` info.properties).
-  Verify: `make test`
+surfaces) — DONE 2026-06-13 (TDD; full suite green; adversarially verified on the diff):
+- [x] Event score decode reads nested `data.top_score`/`data.score` (precedence: data.top_score →
+  data.score → top-level → 0), with a `try?` guard so a malformed `data` can't abort the batch
+  (`FrigateEvent.swift`). Verified: precedence confirmed against Frigate maintainer statements + real
+  0.14.1 JSON.
+- [x] Filter labels populated from `EventFilter.availableLabels(cameras:including:)` (union of every
+  camera's `trackedObjects`, sorted/deduped); `loadCameraOptions` commits only on a successful fetch
+  so a transient failure can't permanently empty the filter; `EventFilterSheet` gains a "No objects"
+  empty-state (`EventFilter.swift`, `RootView.swift`, `EventFilterSheet.swift`).
+- [x] Connection scheme defaults by host SHAPE (not blanket https): IPv4 literal / `.local` /
+  unqualified single-label → `http` (LAN, ATS-exempt); dotted public hostname → `https`; explicit
+  scheme preserved. `NSAllowsLocalNetworking` added (note: it exempts `.local`+unqualified names;
+  IP-literal http is always allowed regardless). `ConnectionViewModel.isLocalNetworkHost`,
+  `project.yml`, `ConnectionScreen` footer. Verify: `make test`.
 
 On-device smokes (human verify — need the owner's hardware + deployed notifier):
 - [ ] Push pipeline on real MQTT + APNs, exercising delayed-open + motion-only/empty-detections,

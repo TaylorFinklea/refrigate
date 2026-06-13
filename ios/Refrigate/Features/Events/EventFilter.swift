@@ -44,4 +44,17 @@ struct EventFilter: Equatable, Hashable, Sendable {
         if range != .all { count += 1 }
         return count
     }
+
+    /// The object labels offered in the filter UI. Sourced from the union of
+    /// every camera's tracked objects — the authoritative list of what Frigate
+    /// can detect on this server — plus any `extra` labels (e.g. ones already
+    /// selected), de-duplicated and sorted so the list is stable. Replaces a
+    /// hardcoded six-label list that silently hid package/license_plate/custom
+    /// detections the server actually tracks.
+    static func availableLabels(cameras: [Camera], including extra: [String] = []) -> [String] {
+        var labels = Set<String>()
+        for camera in cameras { labels.formUnion(camera.trackedObjects) }
+        labels.formUnion(extra)
+        return labels.sorted()
+    }
 }

@@ -58,6 +58,13 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         NSMicrophoneUsageDescription: Refrigate plays live audio from your Frigate cameras. WebRTC requires this permission even though Refrigate never records from the microphone.
         NSLocalNetworkUsageDescription: Refrigate connects to your Frigate server on your local network.
+        # Permit plaintext http to .local and unqualified single-label hostnames
+        # (http://frigate.local, http://frigate). IP-literal loads
+        # (http://192.168.1.42:5000) are already exempt from ATS on iOS
+        # regardless of this key. Dotted public hostnames stay ATS-enforced
+        # (https required). Does NOT disable ATS globally (no NSAllowsArbitraryLoads).
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     dependencies:
       - package: KeychainAccess
       - package: WebRTC

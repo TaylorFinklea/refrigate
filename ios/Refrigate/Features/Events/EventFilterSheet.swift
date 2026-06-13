@@ -29,6 +29,9 @@ struct EventFilterSheet: View {
                 }
 
                 Section("Objects") {
+                    if availableLabels.isEmpty {
+                        Text("No objects").foregroundStyle(Color.refForegroundMuted)
+                    }
                     ForEach(availableLabels, id: \.self) { label in
                         toggleRow(title: label.capitalized, set: $filter.labels, value: label)
                     }

@@ -61,8 +61,10 @@ struct ConnectionScreen: View {
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Use the same URL you'd open in a browser. Connect probes the server for the right auth mode before saving.")
+                Text("LAN addresses (an IP, a `.local` name, or a single-word hostname) default to http; other hostnames default to https. Type the scheme explicitly to override. Remote servers need https with a publicly-trusted certificate.")
                 Text("Examples:")
-                Text("• `http://192.168.1.42:5000` — LAN")
+                Text("• `192.168.1.42:5000` — LAN by IP")
+                Text("• `frigate.local:5000` — LAN by hostname")
                 Text("• `https://frigate.example.com` — public reverse proxy")
             }
         }

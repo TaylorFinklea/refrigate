@@ -20,6 +20,61 @@ import Foundation
         #expect(vm.errorMessage == nil)
     }
 
+    @Test(arguments: [
+        // LAN-shaped hosts serve plaintext http and are ATS-exempt (IP literals
+        // always; .local + unqualified names via NSAllowsLocalNetworking).
+        ("192.168.1.42", true),
+        ("192.168.1.42:5000", true),
+        ("10.0.0.5:8971", true),
+        ("127.0.0.1", true),
+        ("frigate.local", true),
+        ("frigate.local:5000", true),
+        ("frigate", true),
+        // Dotted public hostnames are ATS-enforced and must use https.
+        ("frig.finklea.ninja", false),
+        ("frigate.lan", false),
+        ("frigate.example.com:5000", false),
+    ])
+    func classifiesLocalNetworkHosts(host: String, isLocal: Bool) {
+        #expect(ConnectionViewModel.isLocalNetworkHost(host) == isLocal)
+    }
+
+    @Test func barePublicHostnameDefaultsToHTTPS() async {
+        // "type my public hostname" must default to https — a public host over
+        // http is hard-blocked by App Transport Security.
+        let store = await probeNoAuth(typing: "frig.finklea.ninja")
+        #expect(store.active?.serverURL.absoluteString == "https://frig.finklea.ninja")
+    }
+
+    @Test func bareLANAddressDefaultsToHTTP() async {
+        // A LAN IP / .local / unqualified host typed without a scheme must NOT
+        // be forced to https (no TLS there) — default it to http so the
+        // documented LAN setup works without typing the scheme.
+        #expect(await probeNoAuth(typing: "192.168.1.42:5000").active?.serverURL.absoluteString == "http://192.168.1.42:5000")
+        #expect(await probeNoAuth(typing: "frigate.local").active?.serverURL.scheme == "http")
+        #expect(await probeNoAuth(typing: "frigate").active?.serverURL.scheme == "http")
+    }
+
+    @Test func explicitSchemeIsPreserved() async {
+        // An explicitly typed scheme always wins over the shape-based default.
+        #expect(await probeNoAuth(typing: "http://192.168.1.42:5000").active?.serverURL.absoluteString == "http://192.168.1.42:5000")
+        #expect(await probeNoAuth(typing: "https://frigate.local").active?.serverURL.scheme == "https")
+    }
+
+    /// Probe a no-auth server with `text` and return the resulting store.
+    private func probeNoAuth(typing text: String) async -> ServerProfileStore {
+        let json = #"{"version":"0.14.0","cameras":{},"auth":{"enabled":false}}"#
+        let store = ServerProfileStore(defaults: ephemeralDefaults())
+        let vm = ConnectionViewModel(
+            session: MockHTTPSession.ok(json: json),
+            profileStore: store,
+            keychain: KeychainStore(service: "test.\(UUID().uuidString)")
+        )
+        vm.serverURLText = text
+        await vm.probe()
+        return store
+    }
+
     @Test func probeFailsOnInvalidURL() async {
         let vm = ConnectionViewModel(
             session: MockHTTPSession.ok(json: "{}"),

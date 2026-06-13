@@ -23,9 +23,23 @@ extension FrigateEvent: Decodable {
         case endTime = "end_time"
         case topScore = "top_score"
         case score
+        case data
         case hasClip = "has_clip"
         case hasSnapshot = "has_snapshot"
         case zones
+    }
+
+    /// Modern Frigate (0.13+) nests detection confidence in a `data` object; the
+    /// top-level `top_score`/`score` columns are deprecated (still returned, but
+    /// may be stale/absent on newer events). `top_score` is the best confidence
+    /// across the event; `score` is the snapshot frame's confidence.
+    private struct DetectionData: Decodable {
+        let topScore: Double?
+        let score: Double?
+        private enum CodingKeys: String, CodingKey {
+            case topScore = "top_score"
+            case score
+        }
     }
 
     init(from decoder: Decoder) throws {
@@ -43,12 +57,16 @@ extension FrigateEvent: Decodable {
             self.endTime = nil
         }
 
-        // Frigate exposes the detection confidence as `top_score` on newer
-        // builds and `score` on older ones. Prefer top_score, fall back to
-        // score, default 0.
+        // Prefer the authoritative nested `data` confidence (modern Frigate),
+        // falling back to the deprecated top-level columns for older builds.
+        // Within each source prefer `top_score` (event-best) over `score`
+        // (snapshot frame). Default 0 when none are present. `try?` so an
+        // unexpectedly-shaped `data` degrades to the top-level fallback instead
+        // of aborting the whole `[FrigateEvent]` decode.
+        let data = try? c.decodeIfPresent(DetectionData.self, forKey: .data)
         let topScore = try c.decodeIfPresent(Double.self, forKey: .topScore)
         let score = try c.decodeIfPresent(Double.self, forKey: .score)
-        self.score = topScore ?? score ?? 0
+        self.score = data?.topScore ?? data?.score ?? topScore ?? score ?? 0
 
         self.hasClip = (try c.decodeIfPresent(Bool.self, forKey: .hasClip)) ?? false
         self.hasSnapshot = (try c.decodeIfPresent(Bool.self, forKey: .hasSnapshot)) ?? false

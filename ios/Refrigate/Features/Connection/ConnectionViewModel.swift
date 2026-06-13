@@ -94,9 +94,44 @@ final class ConnectionViewModel {
     private func normalizedURL(from text: String) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        let withScheme = trimmed.contains("://") ? trimmed : "http://\(trimmed)"
+        // Pick a default scheme by host shape when the user types no scheme.
+        // LAN-shaped hosts (IPv4 literals, *.local, unqualified single-label
+        // names) serve plaintext http and are exempt from ATS, so default them
+        // to http; a dotted public hostname is ATS-enforced and defaults to
+        // https. An explicitly typed scheme always wins.
+        let withScheme: String
+        if trimmed.contains("://") {
+            withScheme = trimmed
+        } else {
+            withScheme = (Self.isLocalNetworkHost(trimmed) ? "http://" : "https://") + trimmed
+        }
         guard let url = URL(string: withScheme), url.host != nil else { return nil }
         return url
+    }
+
+    /// Whether a bare host (no scheme), optionally with a `:port` or path,
+    /// addresses a local-network server that typically serves plaintext http:
+    /// an IPv4 literal, a `*.local` mDNS name, or an unqualified single-label
+    /// hostname. iOS exempts these from App Transport Security (IP literals
+    /// always; `.local` + unqualified names via `NSAllowsLocalNetworking`), so
+    /// they default to http. Everything else (a dotted public hostname) is
+    /// ATS-enforced and defaults to https.
+    nonisolated static func isLocalNetworkHost(_ input: String) -> Bool {
+        let hostPort = input.split(separator: "/", maxSplits: 1).first.map(String.init) ?? input
+        let host = hostPort.split(separator: ":", maxSplits: 1).first.map(String.init) ?? hostPort
+        guard !host.isEmpty else { return false }
+        if host.lowercased().hasSuffix(".local") { return true }
+        if isIPv4Literal(host) { return true }
+        return !host.contains(".")  // unqualified single-label hostname
+    }
+
+    private nonisolated static func isIPv4Literal(_ host: String) -> Bool {
+        let octets = host.split(separator: ".", omittingEmptySubsequences: false)
+        guard octets.count == 4 else { return false }
+        return octets.allSatisfy { octet in
+            guard let value = Int(octet), (0...255).contains(value), String(value) == octet else { return false }
+            return true
+        }
     }
 
     private func friendlyMessage(for error: Error) -> String {
