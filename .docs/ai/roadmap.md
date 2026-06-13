@@ -4,64 +4,100 @@
 
 ## Vision
 
-A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich push notifications and Scrypted-grade UI polish.
+A first-class native iOS/iPadOS client for self-hosted Frigate NVR with rich push notifications and
+Scrypted/UniFi-grade reliability + UI polish on the core NVR loop.
 
-## Now / Next / Later
+## v1.0 "Daily Driver, Verified" — Definition of Done
 
-### Now
-- [x] Phases 1A + 1B + 1C implemented, smoke-tested, merged to `main` and tagged `v0.1` (2026-05-20)
-- [x] M1 "Daily Driver" milestone reached
-- [x] Brainstorm + spec Phase 2 — notifier service + APNs push notifications
-- [x] Implement Plan 2A — Go notifier service (branch `phase-2a`)
-- [x] Write + implement Plan 2B — iOS push integration (push entitlement, registration, Notification Service Extension, deep-link)
-- [x] Package the notifier as a Home Assistant add-on (`notifier/` + repo-root `repository.yaml`)
-- [x] M2 hardening pass driven by 2026-05-30 bug-sweep (`.docs/ai/phases/m2-hardening-spec.md`) — aps-environment split, push state machine, NSE timeout, cold-start deep-link safety, EventSync + Frigate query encoding, WebRTC/stream lifecycle, notifier HTTP hardening, APNs SendResult + env-swap, Frigate client correctness, snapshot cache cap, SQLite WAL, HA add-on bootstrap, Alpine bump, test coverage
-- [x] iPad first-launch privacy crash fix (2026-06-02) — `NSMicrophoneUsageDescription` (WebRTC `AVAudioSession.playAndRecord` init) + `NSLocalNetworkUsageDescription` (RFC1918 Frigate URLs); explicit `schemes.Refrigate` block so `make test` survives xcodegen version drift
-- [x] DEVELOPMENT_TEAM kept in gitignored `ios/Local.xcconfig` (2026-06-02) — env-var indirection broke under non-interactive shells, so every regen clobbered the Team ID. `project.yml` now references the xcconfig; team ID survives every regen and stays out of git
-- [x] Simulator drive + polish pass (2026-06-02) — bugs #3 (NavigationLink on iPhone), #1 (iPad form widths), #5 (snapshot fallback behind WebRTC view), #7 (ShareLink overlay), #8 (iPad Grid de-NavigationSplitView'd). Bug #6 (event score=0%) deferred for real-server verification — demo may legitimately have 0-score events
-- [x] Physical-device live-view product-test fix (2026-06-05) — removed invalid `/api/<camera>/master.m3u8` HLS live fallback after device showed raw CoreMedia 404 overlay; Camera Detail is now WebRTC + latest-snapshot fallback only, with friendly failure copy
-- [x] Physical-device thumbnail product-test fix (2026-06-05) — Cameras/Grid thumbnail polling now bypasses URL caches and appends `_refrigate_thumb=<n>` on forced refresh so `/api/<camera>/latest.jpg` does not freeze behind URLSession/proxy caching
-- [x] Physical-device thumbnail timestamp affordance (2026-06-05) — Cameras/Grid thumbnails show a HomeKit-like clock badge for last successful update time, with tap-to-toggle exact timestamp
-- [x] Unified camera browser (2026-06-05) — removed separate Grid tab; Cameras tab has persisted list / compact grid / large grid layout toggle
-- [x] Camera browser preload + reorder (2026-06-05) — main Cameras tab no longer lazy-renders thumbnail rows/tiles, so every camera starts thumbnail polling with the screen; toolbar reorder sheet persists camera order across layouts
-- [ ] Camera Detail Timeline real-server/device smoke — demo server smoke passed for metadata, MP4/GIF endpoints, framework media decode, and simulator camera-list launch; still need authenticated user-server/device Timeline UI playback because `frig.finklea.ninja` returns HTTP 401 without credentials and current harness cannot tap simulator UI
-- [ ] Apple Developer portal setup for `dev.finklea.refrigate` (push capability, App Group, APNs `.p8` key)
-- [ ] Install the Refrigate Notifier add-on in Home Assistant, then end-to-end verify M2 on a physical device
+Full plan: **`.docs/ai/phases/v1-readiness-spec.md`** (authored 2026-06-13 from a 13-agent review).
+v1 = the four-part core loop **proven on real hardware against the owner's authenticated server**,
+not the demo/simulator/roadmap claims:
 
-### Next
-- [x] Phase 2 UX polish (2026-05-30): sidebarAdaptable TabView + per-tab NavigationSplitView for iPad; ConnectionScreen URL examples + Edit-Server-URL on credentials step; CamerasList/Grid friendly errors + Sign Out removed from toolbar; EventsList isInitialLoading + LoadMorePhase machine; EventDetailScreen ShareLink + clip-failure recovery; EventDetailLoader retry with case-specific copy; Settings friendly auth-mode labels
-- [x] In-app credentials editor (defer-it from Phase 2): Settings -> Update Credentials sheet re-enters basic/jwt creds, verifies against Frigate before keychain save, and refreshes connected tabs after save
-- [x] iOS 26 Liquid Glass adoption (2026-06-05) — availability-gated `RefGlass.swift` design-system wrappers for cards, chips, grouped controls, media overlays, and primary/secondary buttons; iOS 18 fallback preserves existing surfaces
-- [ ] Physical-device WebRTC live verification — after HLS fallback removal, confirm same camera reaches live frames; if not, capture WebRTC logs/candidates/codecs and fix the true live transport issue
-- [ ] Verify event clip playback on a physical device (works in code; iOS Simulator can't decode 2560×1920 H.264)
-- [x] iPad landscape 4-column grid polish (2026-06-10) — compact camera grid is width-aware: 2 columns compact, 3 columns regular under 900pt, 4 columns on wide regular iPad landscape; large grid stays single-column
-- [x] AVAudioSession setup at app launch (2026-06-10) — configure `.playAndRecord` / `.videoChat` with speaker + Bluetooth HFP routing defaults without activating the session during launch
+1. **Live** — real decoded frame in ~2s, audio on unmute, auto-recover or clear failed+Retry
+   (LAN-only for v1; off-LAN live is descoped).
+2. **Events/Review** — correct score+label+snapshot, filters from real tracked labels, live-updating
+   feed, playable clip, delete-false-positive + durable clip save.
+3. **Recordings/Timeline** — true `/vod` scrub into recorded footage (REQUIRED for parity).
+4. **Notifications** — end-to-end on real MQTT + real APNs (sandbox AND production), thumbnail on
+   delayed open, tap deep-links, no dropped alerts.
 
-### Later
-- [ ] Phase 2.1 — notification actions, per-camera filtering, critical alerts
-- [ ] Phase 3 spec — recordings timeline + scrubber
-- [ ] Phase 4 spec — two-way audio + PTZ + multi-server + per-camera display name override
-- [ ] Phase 5 spec — native config screens (motion masks, zones)
+Plus fullscreen/landscape/zoom, https-default + ATS, sign-out cleanup, version single-source + CI,
+and the TestFlight/App-Store release gate (REQUIRED — distribution target = App Store).
+
+**Owner decisions (2026-06-13):** recordings scrub = required · distribution = TestFlight/App Store
+· off-LAN live = LAN-only · breadth (live wall / two-way audio / PTZ / face-LPR) = post-v1.
+
+## Road to v1 (7 phases — all required)
+
+### Now — Phase 0 + 1
+- [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
+  `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
+  ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*
+  (delayed open / motion-only / empty-detections, sandbox + production), on-device WebRTC
+  decoded-frame + audio-on-unmute (LAN), and authenticated Camera Detail Timeline. Log every failure
+  as a located task here.
+- [ ] **Phase 1 — Live-view reliability hardening [L]** — ICE-state → `.failed`; gate `.playing` on
+  real first frame; fallback-independent negotiation deadline (fix dead 6s timer); activate audio on
+  first unmute; scenePhase teardown; bounded auto-reconnect. STUN-only + document LAN-only.
+
+### Next — Phase 2 + 3 + 4
+- [ ] **Phase 2 — Events correctness + management + ergonomics [L]** — live-updating feed;
+  fullscreen/landscape/zoom for live + clip; delete-false-positive; durable clip share; default
+  detail to Live.
+- [ ] **Phase 3 — Notification reliability + delivery semantics [L]** — MQTT stable ClientID +
+  `CleanSession(false)` + QoS1 (or documented at-most-once) **+ reconnect-window delivery test**;
+  bound snapshot-fetch latency + de-serialize fan-out; persist snapshots to SQLite; handle empty
+  detections (deep-link to camera); thread-id grouping + CollapseID. PushManager/APNs/MQTT-glue tests
+  land WITH the code.
+- [ ] **Phase 4 — UX consistency + release-independent fixes [M]** — clear cookies + gate deregister
+  on sign-out; Cameras→NavigationSplitView; global tint; version single-source (`Info.plist` 1.0/1
+  overrides project.yml); GitHub Actions (make test + notifier-test + go vet).
+
+### Later — Phase 5 + 6 (sequenced last, still v1)
+- [ ] **Phase 5 — TestFlight/App-Store ceremony [M]** — PrivacyInfo.xcprivacy;
+  ITSAppUsesNonExemptEncryption=false; Keychain `.whenUnlockedThisDeviceOnly`; clean upload validation.
+- [ ] **Phase 6 — Continuous-recordings timeline [XL]** — `/vod` HLS + range clip.mp4 FrigateClient
+  methods; recordings player so scrub seeks real footage; optional has-footage shading; verify smooth
+  scrubbing on device under auth.
+
+## Post-v1 (deferred by the 2026-06-13 scope cut)
+- [ ] Multi-camera live wall (N concurrent WebRTC streams)
+- [ ] Two-way audio (talkback) + PTZ control
+- [ ] Face / license-plate recognition surfacing in the event feed
+- [ ] Frigate Review API (alert|detection severity) instead of raw `/api/events`
+- [ ] Natural-language / semantic search, GenAI descriptions, widgets, multi-server
+- [ ] Off-LAN live WebRTC (TURN/ICE story) if ever needed
+- [ ] Notification actions, per-camera filtering, critical alerts (old Phase 2.1)
+- [ ] Native config screens — motion masks, zones (old Phase 5)
+- [ ] `/api/export` arbitrary-time-range export ("give footage to police" workflow)
 
 ## Milestones
 
 ### M1: v0.1 "Daily Driver" — DONE (tagged v0.1, 2026-05-20)
-Phases 1A + 1B + 1C — connect, live view, events feed. 49 tests passing.
+Phases 1A + 1B + 1C — connect, live view, events feed.
 
-### M2: v0.2 "Notifications" — in progress
-Notifier relay service + rich APNs notifications + deep-links. Plans 2A (Go notifier) and 2B (iOS push) both code-complete on `phase-2a`. Remaining: Apple Developer portal setup, notifier deployment, and end-to-end verification on a physical device.
+### M2: v0.2 "Notifications" — CODE-COMPLETE, UNVERIFIED
+Notifier relay + rich APNs + deep-links, hardened. **Never verified on real MQTT/APNs/device** — this
+verification is folded into v1 Phase 0, not a separate milestone.
 
-### M3: v0.3 "Review"
-Continuous recording playback with timeline scrubber.
+### M3: v1.0 "Daily Driver, Verified" — IN PROGRESS
+The 7-phase plan above. Core NVR loop proven on real hardware + recordings scrub + App Store release.
 
-## Backlog
-
-> Empty. Next planning unit is the Plan 1C spec.
+## Completed (pre-v1 history)
+- [x] M1 + v0.1 tagged (2026-05-20); M2 notifier + iOS push code-complete + hardened (2026-05-30)
+- [x] HA add-on packaging; Phase 2 UX polish; in-app credentials editor; iOS 26 Liquid Glass adoption
+- [x] iPad privacy-crash fix + explicit scheme (2026-06-02); DEVELOPMENT_TEAM → gitignored
+  Local.xcconfig (2026-06-02); sim-drive polish pass — nav/iPad widths/snapshot fallback (2026-06-02)
+- [x] Physical-device fixes (2026-06-05): removed invalid live HLS fallback; cache-busted thumbnails;
+  thumbnail timestamp badge; unified camera browser; preload + reorder
+- [x] Camera Detail Timeline previews (2026-06-07, demo-smoke only — re-verify under auth in Phase 0)
+- [x] iPad 4-column grid (2026-06-10); AVAudioSession launch config (2026-06-10, but setActive still
+  missing — fixed in Phase 1)
 
 ## Constraints
-
-- iOS 17+ minimum (SwiftUI Observation, NavigationStack).
+- iOS 18+ minimum (the codebase targets 18; Swift 5.10 language mode + strict-concurrency `complete`,
+  NOT Swift 6 — correct the README claim or flip to 6.0 in v1).
 - Single SwiftUI codebase for iPhone + iPad.
-- No cloud component; all infra runs on the user's network.
-- Strict Swift concurrency from day one.
+- No cloud component; all infra runs on the user's network. **No hosted relay / backend** (see
+  decisions.md 2026-05-22) — self-hosted, fork-to-use.
 - No third-party analytics or crash reporting.
