@@ -16,7 +16,9 @@
   pending, gated on the owner's hardware/portal/notifier setup (see Blockers).
 - **Phase 1 — live-view reliability hardening**: DONE 2026-06-13. Device-manual-verify still pending.
 - **Phase 2 — events correctness + management + ergonomics**: DONE 2026-06-13.
-- **Next up: Phase 3** (notification reliability + delivery semantics) — not started.
+- **Phase 3 — notification reliability**: delivery core DONE 2026-06-13 (MQTT at-least-once,
+  latency, grouping — notifier unit-tested + `-race` + vet). REMAINING: empty-detection → camera
+  deep-link (iOS), snapshot SQLite durability, PushManager/APNs/MQTT-glue tests, real-broker smoke.
 
 ## Plan
 
@@ -50,8 +52,15 @@ and clip (AVPlayerViewController, PiP off), durable clip share (age-out caches d
 cursor-neutral foreground poll. +2 client/store tests; adversarial review caught + fixed 4 root causes.
 **default-to-Live deferred** (contradicts 2026-06-06 Timeline-first preference — owner to decide).
 
-**Next up: Phase 3** (notification reliability + delivery semantics — MQTT CleanSession, snapshot
-durability, empty-detection handling, grouping; tests land with the code) — not started.
+**Phase 3 — notification reliability: delivery core DONE 2026-06-13** (notifier, Go). MQTT
+at-least-once (stable client id + CleanSession false + ResumeSubs + QoS1 + bounded reconnect),
+bounded snapshot-fetch timeout + concurrent fan-out, thread-id grouping + collapse-id + expiration.
+All notifier unit-tested (`make notifier-test`, `-race`, `go vet` clean). Decisions in `decisions.md`
+[2026-06-13 Phase 3 part 1].
+
+**Remaining Phase 3** (next slice): empty-detection alert → deep-link to the camera (iOS routing),
+persist snapshots to SQLite (delayed-open/post-restart thumbnail), PushManager + APNs-routing +
+MQTT-glue tests, and the real-broker reconnect-redelivery smoke.
 
 ## Blockers (user-side, gate the Phase 0 smokes)
 

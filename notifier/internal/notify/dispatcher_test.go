@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -25,16 +26,20 @@ func (f fakeFrigate) Snapshot(_ context.Context, _ string) ([]byte, error) {
 type sentPush struct {
 	token, environment string
 	payload            []byte
+	opts               apns.SendOptions
 }
 
 type fakePusher struct {
-	sent     []sentPush
-	results  map[string]apns.SendResult // token -> result to return; default 200
-	errs     map[string]error           // token -> err to return instead of result
+	mu      sync.Mutex
+	sent    []sentPush
+	results map[string]apns.SendResult // token -> result to return; default 200
+	errs    map[string]error           // token -> err to return instead of result
 }
 
-func (p *fakePusher) Send(_ context.Context, token, environment string, payload []byte) (apns.SendResult, error) {
-	p.sent = append(p.sent, sentPush{token, environment, payload})
+func (p *fakePusher) Send(_ context.Context, token, environment string, payload []byte, opts apns.SendOptions) (apns.SendResult, error) {
+	p.mu.Lock()
+	p.sent = append(p.sent, sentPush{token, environment, payload, opts})
+	p.mu.Unlock()
 	if err, ok := p.errs[token]; ok {
 		return apns.SendResult{}, err
 	}
@@ -90,6 +95,26 @@ func TestHandleSendsToAllDevices(t *testing.T) {
 	}
 	if _, hasImage := ref["imageURL"]; !hasImage {
 		t.Error("a successful snapshot fetch should populate imageURL")
+	}
+}
+
+func TestHandleSetsCollapseAndExpiration(t *testing.T) {
+	pusher := &fakePusher{}
+	d, s := newDispatcher(t, fakeFrigate{data: []byte("JPEG")}, pusher)
+	now := time.Unix(1_000_000, 0)
+	_ = s.Upsert("tokA", "sandbox", now)
+
+	d.Handle(context.Background(), newAlert("r1"), now)
+
+	if len(pusher.sent) != 1 {
+		t.Fatalf("want 1 push, got %d", len(pusher.sent))
+	}
+	opts := pusher.sent[0].opts
+	if opts.CollapseID != "r1" {
+		t.Errorf("CollapseID = %q, want the review id so a re-send collapses", opts.CollapseID)
+	}
+	if !opts.Expiration.Equal(now.Add(time.Hour)) {
+		t.Errorf("Expiration = %v, want now+1h", opts.Expiration)
 	}
 }
 
@@ -216,7 +241,7 @@ type fakePusherWrapper struct {
 	stub *orderedPusher
 }
 
-func (w *fakePusherWrapper) Send(_ context.Context, token, env string, _ []byte) (apns.SendResult, error) {
+func (w *fakePusherWrapper) Send(_ context.Context, token, env string, _ []byte, _ apns.SendOptions) (apns.SendResult, error) {
 	w.stub.calls = append(w.stub.calls, struct{ token, env string }{token, env})
 	return w.stub.next(), nil
 }

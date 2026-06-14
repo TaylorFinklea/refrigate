@@ -238,3 +238,37 @@ scenePhase teardown and no auto-reconnect. Grounded against the actual
 client/store changes are unit-tested and the UI is build-verified; the one genuinely
 tricky piece (single-UIView fullscreen re-parenting) plus the file lifecycle got an
 adversarial diff review.
+
+## [2026-06-13] Phase 3 (part 1) notifier delivery reliability
+
+**Context**: v1 Phase 3 — notification reliability. The notifier could silently DROP
+alerts: `mqtt.Connect` used a randomized client id + default `CleanSession=true`, so any
+alert published while the notifier was reconnecting/restarting was lost (the worst failure
+for a security notifier). Plus the alert path was latency-prone (a blocking Frigate
+snapshot fetch on the MQTT callback + a sequential device fan-out) and a busy camera could
+bury the lock screen.
+
+**Decisions (delivery-reliability slice — Go notifier)**:
+- **At-least-once MQTT** (the accepted v1 default) — a STABLE client id (`MQTT_CLIENT_ID`,
+  default `refrigate-notifier`) + `CleanSession(false)` + `ResumeSubs(true)` + a bounded
+  `MaxReconnectInterval(30s)`, with the existing QoS1 subscribe. The broker now retains the
+  subscription and queues matching messages while the notifier is offline, redelivering on
+  reconnect. Unit-tested via an extracted `buildOptions` (asserts CleanSession=false +
+  stable id + bounded reconnect). *True end-to-end reconnect-redelivery needs a real broker
+  — part of the deferred infra smoke; the settings are the fix.*
+- **Alert latency** — the Frigate snapshot fetch is bounded by a 5s context timeout (a slow
+  Frigate degrades to a text-only push instead of stalling the banner), and the per-device
+  fan-out is concurrent (`sync.WaitGroup`; mock made race-safe, suite passes `-race`).
+- **Grouping** — `thread-id = camera` in the aps payload stacks a camera's alerts into one
+  lock-screen group; `apns-collapse-id = review id` + a 1h `apns-expiration` (new
+  `apns.SendOptions` threaded through `Pusher.Send`) so a re-sent alert collapses and a
+  stale one doesn't resurface. The NSE's `mutableCopy()` preserves the system-set
+  `threadIdentifier`, so no NSE change was needed.
+
+**Remaining Phase 3** (separate slice): empty-detection alerts should deep-link to the
+camera (iOS routing); persist snapshots to SQLite so a delayed-open/after-restart push
+keeps its thumbnail; PushManager + APNs-routing + MQTT-glue tests.
+
+**Rationale**: The notifier is pure Go with fast tests, so this slice is genuinely
+unit-tested (+ `-race`, `go vet`) rather than relying on device verification — a real
+contrast to the WebRTC phases.

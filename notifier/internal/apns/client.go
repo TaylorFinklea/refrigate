@@ -3,6 +3,7 @@ package apns
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/sideshow/apns2"
 	"github.com/sideshow/apns2/token"
@@ -15,6 +16,16 @@ type SendResult struct {
 	StatusCode int
 	ApnsID     string
 	Reason     string
+}
+
+// SendOptions carries per-push APNs headers. CollapseID (apns-collapse-id)
+// makes a re-sent alert for the same review replace the prior one instead of
+// stacking a duplicate; Expiration (apns-expiration) lets APNs discard an
+// alert that's no longer worth delivering (a zero value means store-and-forward
+// with Apple's default retention).
+type SendOptions struct {
+	CollapseID string
+	Expiration time.Time
 }
 
 // Client sends push payloads to Apple. One Client serves both APNs
@@ -43,16 +54,21 @@ func NewClient(keyPath, keyID, teamID, topic string) (*Client, error) {
 // ("sandbox" or "production") and returns Apple's full response (status,
 // apns-id, reason) so the dispatcher can react and log meaningfully.
 // The context is used to abort an in-flight push during shutdown.
-func (c *Client) Send(ctx context.Context, deviceToken, environment string, payload []byte) (SendResult, error) {
+func (c *Client) Send(ctx context.Context, deviceToken, environment string, payload []byte, opts SendOptions) (SendResult, error) {
 	client := c.production
 	if environment == "sandbox" {
 		client = c.sandbox
 	}
-	res, err := client.PushWithContext(ctx, &apns2.Notification{
+	notification := &apns2.Notification{
 		DeviceToken: deviceToken,
 		Topic:       c.topic,
 		Payload:     payload,
-	})
+		CollapseID:  opts.CollapseID,
+	}
+	if !opts.Expiration.IsZero() {
+		notification.Expiration = opts.Expiration
+	}
+	res, err := client.PushWithContext(ctx, notification)
 	if err != nil {
 		return SendResult{}, err
 	}

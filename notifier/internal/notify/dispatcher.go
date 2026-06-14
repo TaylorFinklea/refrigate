@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"refrigate-notifier/internal/apns"
@@ -21,8 +22,12 @@ type SnapshotFetcher interface {
 
 // Pusher sends an APNs payload to one device token.
 type Pusher interface {
-	Send(ctx context.Context, deviceToken, environment string, payload []byte) (apns.SendResult, error)
+	Send(ctx context.Context, deviceToken, environment string, payload []byte, opts apns.SendOptions) (apns.SendResult, error)
 }
+
+// snapshotFetchTimeout bounds the Frigate snapshot fetch so a slow/unreachable
+// Frigate can't stall the whole alert (the push goes out text-only instead).
+const snapshotFetchTimeout = 5 * time.Second
 
 // DeviceStore lists and prunes registered devices.
 type DeviceStore interface {
@@ -82,16 +87,30 @@ func (d *Dispatcher) Handle(ctx context.Context, msg review.Message, now time.Ti
 		slog.Error("notify: list devices", "err", err)
 		return
 	}
+
+	// Collapse a re-sent alert for the same review onto the prior one, and let
+	// APNs drop it if it's still undelivered an hour later (a stale alert that
+	// can't reach a long-offline phone isn't worth resurfacing).
+	opts := apns.SendOptions{CollapseID: item.ID, Expiration: now.Add(time.Hour)}
+
+	// Fan out concurrently so one slow gateway doesn't serialize delivery to
+	// the other devices (latency-to-banner is the whole point of an alert).
+	var wg sync.WaitGroup
 	for _, dev := range devices {
-		d.send(ctx, dev, payload, item.ID)
+		wg.Add(1)
+		go func(dev store.Device) {
+			defer wg.Done()
+			d.send(ctx, dev, payload, opts, item.ID)
+		}(dev)
 	}
+	wg.Wait()
 }
 
 // send pushes a payload to one device, retrying once against the opposite
 // environment if Apple reports BadDeviceToken (which means the token was
 // issued by the other gateway than what we recorded).
-func (d *Dispatcher) send(ctx context.Context, dev store.Device, payload []byte, reviewID string) {
-	res, err := d.pusher.Send(ctx, dev.Token, dev.Environment, payload)
+func (d *Dispatcher) send(ctx context.Context, dev store.Device, payload []byte, opts apns.SendOptions, reviewID string) {
+	res, err := d.pusher.Send(ctx, dev.Token, dev.Environment, payload, opts)
 	if err != nil {
 		slog.Error("notify: push transport failed",
 			"token", short(dev.Token), "env", dev.Environment, "review", reviewID, "err", err)
@@ -120,7 +139,7 @@ func (d *Dispatcher) send(ctx context.Context, dev store.Device, payload []byte,
 			return
 		}
 		other := otherEnv(dev.Environment)
-		retry, err := d.pusher.Send(ctx, dev.Token, other, payload)
+		retry, err := d.pusher.Send(ctx, dev.Token, other, payload, opts)
 		if err != nil || retry.StatusCode != 200 {
 			slog.Warn("notify: push BadDeviceToken on both environments, deleting",
 				"token", short(dev.Token), "first_env", dev.Environment, "second_env", other,
@@ -155,7 +174,9 @@ func (d *Dispatcher) cacheSnapshot(ctx context.Context, item *review.Item, now t
 	if len(item.Data.Detections) == 0 {
 		return ""
 	}
-	data, err := d.frigate.Snapshot(ctx, item.Data.Detections[0])
+	fetchCtx, cancel := context.WithTimeout(ctx, snapshotFetchTimeout)
+	defer cancel()
+	data, err := d.frigate.Snapshot(fetchCtx, item.Data.Detections[0])
 	if err != nil {
 		slog.Warn("notify: snapshot fetch failed", "review", item.ID, "err", err)
 		return ""

@@ -12,6 +12,7 @@ type Config struct {
 	MQTTUsername string
 	MQTTPassword string
 	MQTTTopic    string
+	MQTTClientID string
 
 	FrigateURL      string
 	FrigateUsername string
@@ -36,6 +37,7 @@ func Load() (Config, error) {
 		MQTTUsername:       os.Getenv("MQTT_USERNAME"),
 		MQTTPassword:       os.Getenv("MQTT_PASSWORD"),
 		MQTTTopic:          envOr("MQTT_TOPIC", "frigate/reviews"),
+		MQTTClientID:       envOr("MQTT_CLIENT_ID", "refrigate-notifier"),
 		FrigateURL:         os.Getenv("FRIGATE_URL"),
 		FrigateUsername:    os.Getenv("FRIGATE_USERNAME"),
 		FrigatePassword:    os.Getenv("FRIGATE_PASSWORD"),

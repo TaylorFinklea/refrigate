@@ -37,6 +37,9 @@ func BuildPayload(n Notification) []byte {
 			"sound":           "default",
 			"mutable-content": 1,
 			"category":        "FRIGATE_ALERT",
+			// Group a camera's alerts into one expandable lock-screen stack so a
+			// busy camera doesn't bury everything else.
+			"thread-id": n.Camera,
 		},
 		"refrigate": refrigate,
 	}

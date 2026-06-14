@@ -55,7 +55,7 @@ func main() {
 		cfg.PublicURL, review.NewDeduper(time.Hour),
 	)
 
-	sub, err := mqtt.Connect(cfg.MQTTBroker, cfg.MQTTUsername, cfg.MQTTPassword, cfg.MQTTTopic,
+	sub, err := mqtt.Connect(cfg.MQTTBroker, cfg.MQTTUsername, cfg.MQTTPassword, cfg.MQTTClientID, cfg.MQTTTopic,
 		func(payload []byte) {
 			msg, err := review.Decode(payload)
 			if err != nil {

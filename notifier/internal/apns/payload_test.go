@@ -39,6 +39,16 @@ func TestBuildPayloadFull(t *testing.T) {
 	}
 }
 
+func TestBuildPayloadSetsThreadIDToCamera(t *testing.T) {
+	raw := BuildPayload(Notification{Title: "t", Body: "b", ReviewID: "r", Camera: "front_door"})
+	var got map[string]any
+	_ = json.Unmarshal(raw, &got)
+	aps := got["aps"].(map[string]any)
+	if aps["thread-id"] != "front_door" {
+		t.Errorf("thread-id = %v, want the camera so a camera's alerts stack on the lock screen", aps["thread-id"])
+	}
+}
+
 func TestBuildPayloadOmitsEmptyImageURL(t *testing.T) {
 	raw := BuildPayload(Notification{
 		Title: "Person — Backyard", Body: "person", ReviewID: "r2", Camera: "backyard", EventID: "e2",
