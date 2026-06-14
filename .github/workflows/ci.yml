@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel superseded runs on the same ref so a quick re-push doesn't queue.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  notifier:
+    name: Notifier (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: notifier
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: notifier/go.mod
+          cache-dependency-path: notifier/go.sum
+      - name: go vet
+        run: go vet ./...
+      - name: go test (race)
+        run: go test -race ./...
+
+  ios:
+    name: iOS app
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Stub signing config
+        # ios/Local.xcconfig is gitignored (holds DEVELOPMENT_TEAM). Simulator
+        # tests don't sign, so a stub with an empty team is enough to generate
+        # the project and build.
+        run: echo "DEVELOPMENT_TEAM =" > ios/Local.xcconfig
+      - name: Generate project
+        run: make generate
+      - name: Test
+        # No code signing for simulator tests; a generic iPhone destination
+        # since the runner has no "Refrigate-Test" device.
+        run: |
+          xcodebuild test \
+            -project ios/Refrigate.xcodeproj \
+            -scheme Refrigate \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO

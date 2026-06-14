@@ -59,9 +59,12 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   APNs Send-routing extracted + tested. Notifier fully unit-tested (`-race`, vet); iOS router tested.
   *Tail (deferred, low-value): PushManager tests (needs protocol-seam refactor), MQTT-glue test,
   real-broker reconnect smoke.*
-- [ ] **Phase 4 — UX consistency + release-independent fixes [M]** — clear cookies + gate deregister
-  on sign-out; Cameras→NavigationSplitView; global tint; version single-source (`Info.plist` 1.0/1
-  overrides project.yml); GitHub Actions (make test + notifier-test + go vet).
+- [x] **Phase 4 — UX consistency + release-independent fixes [M]** (2026-06-14) — sign-out clears the
+  Frigate cookie (host-based, tested) + best-effort deregister; global `.tint(refAccent)`; version
+  single-sourced from `$(MARKETING_VERSION)`/`$(CURRENT_PROJECT_VERSION)` for app AND extension
+  (bumped 0.3.0; adversarial review caught + fixed an app/extension version mismatch that App Store
+  upload rejects); GitHub Actions CI (Linux notifier + macOS iOS, verified against current runner
+  images). *Cameras→NavigationSplitView deferred — grid layouts don't fit a sidebar (see decisions).*
 
 ### Later — Phase 5 + 6 (sequenced last, still v1)
 - [ ] **Phase 5 — TestFlight/App-Store ceremony [M]** — PrivacyInfo.xcprivacy;

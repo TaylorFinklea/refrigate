@@ -15,6 +15,10 @@ struct RefrigateApp: App {
         WindowGroup {
             RootView(modelContainer: modelContainer)
                 .modelContainer(modelContainer)
+                // App-wide accent so system controls (switches, pickers, the
+                // sidebar selection) match the design system instead of the
+                // default system blue.
+                .tint(Color.refAccent)
         }
     }
 }

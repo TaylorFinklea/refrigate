@@ -137,12 +137,38 @@ struct RootView: View {
     }
 
     private func signOut() {
+        // Tell the notifier to stop pushing here (best-effort; failures surface
+        // via PushManager.status). Uses PushManager's own settings, not the
+        // profile, so the teardown below doesn't race it.
         Task { await PushManager.shared.deregister() }
         if let profile = profileStore.active {
+            // Clear the Frigate session cookie so the frigate_token JWT doesn't
+            // persist for the next profile (or a re-add of the same server) and
+            // get silently re-attached by the players/clients.
+            Self.clearCookies(for: profile.serverURL)
             try? keychain.clear(for: profile.id)
         }
         router.clearPending()
         profileStore.clear()
+    }
+
+    /// Removes every cookie HTTPCookieStorage holds for the server's host.
+    /// Host-scoped and scheme-agnostic — matches on the cookie domain rather
+    /// than `cookies(for:)`, which filters by scheme/path and would skip a
+    /// Secure (https) cookie when matched against any other scheme.
+    static func clearCookies(for serverURL: URL) {
+        guard let host = serverURL.host else { return }
+        let storage = HTTPCookieStorage.shared
+        for cookie in storage.cookies ?? [] where Self.cookie(cookie, matchesHost: host) {
+            storage.deleteCookie(cookie)
+        }
+    }
+
+    /// Whether a cookie's domain covers `host` — an exact match, or a
+    /// leading-dot parent domain (`.example.com` covers `cam.example.com`).
+    static func cookie(_ cookie: HTTPCookie, matchesHost host: String) -> Bool {
+        let domain = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
+        return host == domain || host.hasSuffix("." + domain)
     }
 
     private func refreshCredentialConsumers() {

@@ -19,7 +19,9 @@
 - **Phase 3 — notification reliability**: DONE 2026-06-13 (MQTT at-least-once, latency, grouping,
   snapshot SQLite durability, empty-detection → camera deep-link, APNs routing test). Tail deferred:
   PushManager tests (protocol-seam refactor), MQTT-glue test, real-broker reconnect smoke.
-- **Next up: Phase 4** (UX consistency + cookie/deregister cleanup + version single-source + CI).
+- **Phase 4 — UX + release-independent fixes**: DONE 2026-06-14 (sign-out cookie clear, global tint,
+  version single-source app+extension @ 0.3.0, GitHub Actions CI).
+- **Next up: Phase 5** (App-Store ceremony) + **Phase 6** (continuous-recordings timeline, XL).
 
 ## Plan
 
@@ -65,7 +67,17 @@ iOS router tested; full iOS suite 148 green. Decisions in `decisions.md` [2026-0
 system-coupled to UNUserNotificationCenter/UIApplication + fire-and-forget Tasks); a trivial
 MQTT-glue test; real-broker reconnect-redelivery smoke (needs a live broker — infra verification).
 
-**Next up: Phase 4** (UX consistency + cookie/deregister cleanup + version single-source + CI).
+**Phase 4 — DONE 2026-06-14** (iOS): sign-out clears the Frigate cookie (host-based, tested matcher);
+`.tint(refAccent)` app-wide; version single-sourced from `$(MARKETING_VERSION)`/`$(CURRENT_PROJECT_VERSION)`
+for app AND NotificationService extension (0.3.0 — adversarial review caught the extension still
+hardcoding 1.0, an App-Store upload mismatch; fixed); GitHub Actions CI (`.github/workflows/ci.yml`,
+Linux notifier + macOS iOS, verified against current runner images). Cameras→NavigationSplitView
+deferred (grid doesn't fit a sidebar). Decisions in `decisions.md` [2026-06-14 Phase 4]. Full iOS
+suite 154 green.
+
+**Next up: Phase 5** (TestFlight/App-Store ceremony — PrivacyInfo.xcprivacy, export-compliance key,
+Keychain `.whenUnlockedThisDeviceOnly`) + **Phase 6** (continuous-recordings `/vod` timeline — XL).
+Both REQUIRED for v1 per the owner decisions.
 
 ## Blockers (user-side, gate the Phase 0 smokes)
 

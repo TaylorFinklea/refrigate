@@ -2,7 +2,9 @@
 
 PROJECT := ios/Refrigate.xcodeproj
 SCHEME  := Refrigate
-DEST    := platform=iOS Simulator,name=Refrigate-Test
+# Overridable to target a different simulator, e.g.
+# `make test DEST='platform=iOS Simulator,name=iPhone 16,OS=latest'`.
+DEST    ?= platform=iOS Simulator,name=Refrigate-Test
 
 generate:
 	cd ios && xcodegen generate

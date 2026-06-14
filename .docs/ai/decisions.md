@@ -298,3 +298,37 @@ protocol-seam refactor — it's coupled to UNUserNotificationCenter/UIApplicatio
 fire-and-forget Tasks; the registration *client* is already tested); a trivial MQTT-glue
 test; and the real-broker reconnect-redelivery smoke (needs a live broker — part of the
 deferred infra verification).
+
+## [2026-06-14] Phase 4 release-independent cleanup (UX + version + CI)
+
+**Decisions**:
+- **Sign-out clears the Frigate session cookie** (privacy fix the review flagged MUST) —
+  `signOut()` now deletes every `HTTPCookieStorage.shared` cookie matching the server host
+  (host-scoped + scheme-agnostic via a tested `cookie(_:matchesHost:)` helper, rather than the
+  scheme/path-filtered `cookies(for:)`), so the `frigate_token` JWT can't persist for the next
+  profile and get re-attached by the players. Push deregister stays best-effort in a Task; the
+  in-flight players are torn down by the view unmount on `profileStore.clear()`.
+- **Version single-source** — `info.properties` for BOTH the app and the
+  NotificationService extension reference `$(MARKETING_VERSION)`/`$(CURRENT_PROJECT_VERSION)`;
+  bumped to 0.3.0. Previously the generated Info.plists hardcoded 1.0/1 (which won over the
+  build setting). **Adversarial review caught the extension still hardcoding 1.0** after the app
+  bump — an app/extension version mismatch that App Store / TestFlight upload validation rejects;
+  fixed so they stay in lockstep.
+- **Global tint** — `.tint(Color.refAccent)` at the WindowGroup so system controls match the
+  design system.
+- **CI** — GitHub Actions (`.github/workflows/ci.yml`): a Linux notifier job (`go vet` +
+  `go test -race`, setup-go via `go-version-file`) and a macOS iOS job (`macos-15`, xcodegen,
+  stubbed `Local.xcconfig`, `xcodebuild test` on a generic iPhone simulator, signing disabled).
+  Verified against current actions/runner-images (macos-15 Xcode + iPhone 16 simulator + Go
+  release) that it will actually pass — destination pinned `OS=latest` for determinism. The
+  Makefile `DEST` is now overridable.
+
+**Deferred (with rationale)**: Cameras → NavigationSplitView. The camera browser's
+list/compact-grid/large-grid layouts don't fit a narrow sidebar, so the Events-style two-column
+layout isn't a clean match; the NavigationStack (full-width grid → push to detail) is the right
+fit for grid content. The iPad inconsistency with Events is justified by the different content.
+
+**Rationale**: All Phase-4 work is build/test-verifiable (no device dependency) and was put
+through an adversarial diff review whose CI-environment lens researched the live GitHub runner
+images — which is how the extension-version App-Store blocker (invisible to simulator builds)
+was caught before an upload would have failed.

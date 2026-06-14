@@ -31,7 +31,10 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "0.1.0"
+    # The single source of truth for the app version. CFBundleShortVersionString
+    # / CFBundleVersion in info.properties reference these so the Info.plist
+    # can't drift (it previously hardcoded 1.0/1, which silently won).
+    MARKETING_VERSION: "0.3.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   KeychainAccess:
@@ -52,6 +55,9 @@ targets:
     info:
       path: Refrigate/Info.plist
       properties:
+        # Reference the build settings so the version has one source of truth.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen:
           UIColorName: ""
         UIApplicationSceneManifest:
@@ -91,6 +97,10 @@ targets:
     info:
       path: RefrigateNotificationService/Info.plist
       properties:
+        # Must match the host app's version (App Store / TestFlight upload
+        # validation rejects a mismatch) — reference the same build settings.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
