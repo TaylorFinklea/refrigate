@@ -199,3 +199,42 @@ scenePhase teardown and no auto-reconnect. Grounded against the actual
 **Adversarial verification caught a blocker** (`wf_d7f1e775-4ea`): the first cut had the player reuse one unbounded `AsyncStream` across reconnects, so a stale buffered `.failed`/`.idle` replayed into the reconnected bridge and killed every reconnect — invisible to the simulator (which never reaches a real `.playing`/ICE failure). The fresh-channel-per-start + generation-guard + idempotent-start fixes resolve it; the coordinator state machine is unit-tested, the player behavior is compile-verified and pending on-device smoke.
 
 **Rationale**: The simulator can't decode the stream or exercise ICE, so this path has no automated regression net — correctness was bought with header-grounded research up front and adversarial review of the diff after, rather than runtime testing. Every reliability fix here remains device-manual-verify.
+
+## [2026-06-13] Phase 2 events: management + ergonomics; default-to-Live deferred
+
+**Context**: v1 Phase 2 — finish the events/review half. The v1 gap matrix listed
+"default camera detail to Live" as a should, but that **directly contradicts the
+[2026-06-06] decision** where the owner explicitly preferred Timeline-first
+(stitched motion previews are their fast daily review loop).
+
+**Decisions**:
+- **Delete false positive** — `DELETE /api/events/{id}` via a new
+  `FrigateHTTPClient.delete` + `FrigateClient.deleteEvent`; `EventSyncService.delete(id:)`
+  removes the cached row (fetch-all + in-memory filter, same non-Sendable `@Model`
+  strict-concurrency reason as `prune`). Server delete first, then local, and the
+  selection clears only on success (a failed delete keeps the row + surfaces an alert).
+  Lives as a destructive button in the detail body, not the toolbar (`.topBarTrailing`
+  is eaten by the iPad sidebar TabView, same as the share affordance).
+- **Fullscreen** — the event clip uses `AVPlayerViewController` (via `ClipPlayerView`)
+  for a native fullscreen button + scrubber, which SwiftUI `VideoPlayer` lacks. PiP is
+  left OFF (it needs the `audio` `UIBackgroundMode`, which a security-camera app
+  shouldn't declare just for clip PiP — deferred).
+  The live view uses a `fullScreenCover` hosting the SAME player `UIView`; because that
+  view is a single instance, the inline `VideoSurface` is REMOVED (not hidden) while
+  fullscreen is up so it can't be double-parented. `ZoomableContainer` adds pinch-zoom +
+  pan. Landscape works via device rotation (no orientation lock declared).
+- **Durable clip share** — the re-muxed plain MP4 now lands in a durable
+  `caches/shared-clips` dir (outside `tempFiles`, so `stop()`/`onDisappear` doesn't
+  delete it under an in-flight share), swept on the next clip open to stay bounded;
+  `EventDetailScreen` shares that file URL.
+- **Live-updating feed** — a 15s foreground poll `.task` in `ConnectedEvents` (the
+  accepted v1 default; MQTT/WS consumer remains post-v1). The OS suspends the task while
+  backgrounded.
+- **DEFERRED: default-to-Live** — kept `CameraDetailMode.defaultMode = .timeline` rather
+  than reverse the owner's explicit [2026-06-06] preference. Flagged for the owner to
+  decide; not changed unilaterally.
+
+**Rationale**: Most of Phase 2 is simulator-runnable (unlike Phase 1's WebRTC), so the
+client/store changes are unit-tested and the UI is build-verified; the one genuinely
+tricky piece (single-UIView fullscreen re-parenting) plus the file lifecycle got an
+adversarial diff review.

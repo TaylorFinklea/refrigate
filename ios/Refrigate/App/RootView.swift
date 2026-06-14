@@ -68,7 +68,8 @@ struct RootView: View {
                 interceptor: interceptor,
                 thumbnails: thumbnails,
                 syncService: syncService,
-                deepLinkEventID: $deepLinkEventID
+                deepLinkEventID: $deepLinkEventID,
+                isActive: selectedTab == .events
             )
             .id(credentialRevision)
             .tabItem { Label("Events", systemImage: "sparkles") }
@@ -175,6 +176,10 @@ private struct ConnectedEvents: View {
     let thumbnails: ThumbnailService
     let syncService: EventSyncService
     let deepLinkEventID: Binding<String?>
+    /// Whether the Events tab is frontmost. The sidebarAdaptable TabView keeps
+    /// every tab mounted, so the poll must gate on this rather than rely on a
+    /// (never-fired) onDisappear.
+    let isActive: Bool
 
     @State private var filter = EventFilter()
     @State private var selected: CachedEvent?
@@ -184,6 +189,9 @@ private struct ConnectedEvents: View {
     @State private var oldestLoaded: Date?
     @State private var isInitialLoading = true
     @State private var loadMorePhase: LoadMorePhase = .idle
+    /// Ids deleted this session, so an in-flight poll fetch (started before the
+    /// delete) can't re-ingest a row the user just removed.
+    @State private var deletedEventIDs: Set<String> = []
 
     var body: some View {
         NavigationSplitView {
@@ -226,6 +234,18 @@ private struct ConnectedEvents: View {
             )
         }
         .task { await loadCameraOptions() }
+        .task(id: isActive) {
+            // Foreground poll so new detections surface without a manual pull.
+            // Runs only while the Events tab is frontmost (the task re-runs when
+            // isActive flips); uses resetCursor:false so it never clobbers the
+            // user's scroll-back pagination.
+            guard isActive else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                guard !Task.isCancelled else { break }
+                await refresh(resetCursor: false)
+            }
+        }
         // When a notification deep-link arrives, drop any in-detail event
         // so the loader takes over the detail column on iPad.
         .onChange(of: deepLinkEventID.wrappedValue) { _, new in
@@ -250,7 +270,25 @@ private struct ConnectedEvents: View {
             EventDetailScreen(
                 event: event,
                 snapshotURL: client.eventSnapshotURL(id: event.id),
-                clipURL: client.eventClipURL(id: event.id)
+                clipURL: client.eventClipURL(id: event.id),
+                onDelete: {
+                    do {
+                        try await interceptor.execute { try await $0.deleteEvent(id: event.id) }
+                    } catch FrigateError.notFound {
+                        // Already gone on the server (e.g. a retried half-delete)
+                        // — treat as success so the user doesn't loop on a row
+                        // that no longer exists.
+                    } catch {
+                        return false
+                    }
+                    // Server delete is the source of truth; the local cache
+                    // delete is best-effort. A SwiftData failure here must not
+                    // report the (already-completed) server delete as failed.
+                    deletedEventIDs.insert(event.id)
+                    try? await syncService.delete(id: event.id)
+                    selected = nil  // dismiss back to the list
+                    return true
+                }
             )
         } else {
             ContentUnavailableView(
@@ -273,9 +311,9 @@ private struct ConnectedEvents: View {
         availableLabels = EventFilter.availableLabels(cameras: cameras, including: Array(filter.labels))
     }
 
-    private func refresh() async {
+    private func refresh(resetCursor: Bool = true) async {
         do {
-            let events = try await interceptor.execute { c in
+            let fetched = try await interceptor.execute { c in
                 try await c.events(
                     cameras: Array(filter.cameras),
                     labels: Array(filter.labels),
@@ -284,17 +322,22 @@ private struct ConnectedEvents: View {
                     limit: 50
                 )
             }
+            // Drop ids the user just deleted so a poll fetch that overlapped the
+            // delete can't resurrect the row.
+            let events = fetched.filter { !deletedEventIDs.contains($0.id) }
             try await syncService.ingest(events)
             try await syncService.prune()
-            oldestLoaded = events.map(\.startTime).min()
-            // A fresh refresh re-opens the paging window — if the user
-            // earlier hit end-of-history, more recent events may have
-            // arrived since.
-            loadMorePhase = .idle
+            // The background poll (resetCursor:false) must not touch pagination
+            // state, or it would clobber the user's deep scroll-back. Only a
+            // user-initiated refresh re-opens the paging window.
+            if resetCursor {
+                oldestLoaded = events.map(\.startTime).min()
+                loadMorePhase = .idle
+            }
         } catch {
             // Refresh failure leaves the cached feed visible.
         }
-        isInitialLoading = false
+        if resetCursor { isInitialLoading = false }
     }
 
     private func loadMore() async {

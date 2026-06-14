@@ -43,6 +43,10 @@ struct FrigateHTTPClient: Sendable {
         _ = try await performRaw(method: "POST", path: path, body: body)
     }
 
+    func delete(_ path: String) async throws {
+        _ = try await performRaw(method: "DELETE", path: path)
+    }
+
     private func decode<T: Decodable>(_ data: Data) throws -> T {
         do {
             return try JSONDecoder().decode(T.self, from: data)

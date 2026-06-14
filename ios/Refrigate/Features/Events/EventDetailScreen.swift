@@ -5,15 +5,31 @@ struct EventDetailScreen: View {
     let event: CachedEvent
     let snapshotURL: URL
     let clipURL: URL
+    /// Deletes the event on the server + local cache; returns whether it
+    /// succeeded. When nil, the delete affordance is hidden (e.g. deep-link
+    /// detail before the parent can supply the action).
+    var onDelete: (() async -> Bool)? = nil
 
     @State private var snapshot: UIImage?
     @State private var clipPlayer: ClipPlayer?
+    @State private var showingDeleteConfirm = false
+    @State private var isDeleting = false
+    @State private var deleteFailed = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.refL) {
                 media
+                if let shareURL = clipPlayer?.shareURL {
+                    ShareLink(item: shareURL) {
+                        Label("Share Clip", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+                    }
+                    .refSecondaryActionButtonStyle()
+                }
                 detectionCard
+                if onDelete != nil {
+                    deleteButton
+                }
             }
             .padding(Spacing.refL)
         }
@@ -21,6 +37,43 @@ struct EventDetailScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadSnapshot() }
         .onDisappear { clipPlayer?.stop() }
+        .confirmationDialog("Delete this event?", isPresented: $showingDeleteConfirm, titleVisibility: .visible) {
+            Button("Delete Event", role: .destructive) { delete() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes the event and its clip from Frigate. It can't be undone.")
+        }
+        .alert("Couldn't delete the event", isPresented: $deleteFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The event couldn't be deleted. Check your connection and try again.")
+        }
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            showingDeleteConfirm = true
+        } label: {
+            if isDeleting {
+                ProgressView().frame(maxWidth: .infinity)
+            } else {
+                Label("Delete Event", systemImage: "trash").frame(maxWidth: .infinity)
+            }
+        }
+        .refSecondaryActionButtonStyle()
+        .tint(Color.refDanger)
+        .disabled(isDeleting)
+    }
+
+    private func delete() {
+        Task {
+            isDeleting = true
+            let ok = await onDelete?() ?? false
+            isDeleting = false
+            // On success the parent clears the selection and this view dismisses;
+            // on failure it stays put and surfaces the error.
+            if !ok { deleteFailed = true }
+        }
     }
 
     @ViewBuilder
@@ -49,7 +102,9 @@ struct EventDetailScreen: View {
             }
         case .playing:
             if let player = clip.player {
-                VideoPlayer(player: player)
+                // AVPlayerViewController (via ClipPlayerView) gives a fullscreen
+                // button + scrubber the SwiftUI VideoPlayer lacks.
+                ClipPlayerView(player: player)
                     .aspectRatio(16.0/9.0, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }

@@ -45,9 +45,13 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   **Device-manual-verify pending** (simulator can't decode H.264 / exercise ICE).
 
 ### Next — Phase 2 + 3 + 4
-- [ ] **Phase 2 — Events correctness + management + ergonomics [L]** — live-updating feed;
-  fullscreen/landscape/zoom for live + clip; delete-false-positive; durable clip share; default
-  detail to Live.
+- [x] **Phase 2 — Events correctness + management + ergonomics [L]** (2026-06-13) — 15s foreground
+  poll (tab-gated, cursor-neutral, delete-tombstoned); fullscreen/landscape/pinch-zoom for live
+  (fullScreenCover + ZoomableContainer) and clip (AVPlayerViewController); delete-false-positive
+  (server-source-of-truth + best-effort local + confirm); durable clip share (age-out caches dir).
+  Client/store unit-tested (+2); adversarial diff review caught + fixed 4 root causes (delete
+  ordering, dead PiP, poll cursor/tab/resurrect, share-file race). **default-to-Live DEFERRED** —
+  contradicts the 2026-06-06 owner Timeline-first preference (see decisions.md).
 - [ ] **Phase 3 — Notification reliability + delivery semantics [L]** — MQTT stable ClientID +
   `CleanSession(false)` + QoS1 (or documented at-most-once) **+ reconnect-window delivery test**;
   bound snapshot-fetch latency + de-serialize fan-out; persist snapshots to SQLite; handle empty

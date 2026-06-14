@@ -28,6 +28,22 @@ import Foundation
         #expect(query.contains("limit=50"))
     }
 
+    @Test func deleteEventSendsDeleteToEventPath() async throws {
+        let session = MockHTTPSession { request in
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/2", headerFields: nil)!
+            return (Data(#"{"success":true,"message":"deleted"}"#.utf8), response)
+        }
+        let client = FrigateClient(
+            http: FrigateHTTPClient(baseURL: URL(string: "https://frigate.local")!, session: session)
+        )
+
+        try await client.deleteEvent(id: "1715900000.123456-abc123")
+
+        let request = try #require(session.requests.first)
+        #expect(request.httpMethod == "DELETE")
+        #expect(request.url?.path == "/api/events/1715900000.123456-abc123")
+    }
+
     @Test func eventsRequestSerializesFilters() async throws {
         let json = try eventsFixture()
         let session = MockHTTPSession { request in

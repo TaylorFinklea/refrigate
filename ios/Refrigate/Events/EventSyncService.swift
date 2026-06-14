@@ -15,6 +15,18 @@ actor EventSyncService {
         try modelContext.save()
     }
 
+    /// Removes a single cached event by id — e.g. after deleting a false
+    /// positive on the server. Fetches and filters in memory rather than via a
+    /// `#Predicate` for the same non-Sendable `@Model` strict-concurrency reason
+    /// as `prune`; the prune cap keeps the row count bounded.
+    func delete(id: String) throws {
+        let matches = try modelContext.fetch(FetchDescriptor<CachedEvent>()).filter { $0.id == id }
+        for event in matches {
+            modelContext.delete(event)
+        }
+        try modelContext.save()
+    }
+
     /// Bounds the cache: keeps only events that are within the `maxEvents`
     /// most-recent AND newer than `retentionDays`. An event is dropped if it
     /// falls outside *either* limit — that's what actually caps store growth

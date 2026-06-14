@@ -43,6 +43,19 @@ import SwiftData
         #expect(try count(container) == 1)
     }
 
+    @Test func deleteRemovesEventById() async throws {
+        let container = try EventStore.makeInMemoryContainer()
+        let service = EventSyncService(modelContainer: container)
+        try await service.ingest([
+            event(id: "a", start: 1_000),
+            event(id: "b", start: 2_000),
+        ])
+
+        try await service.delete(id: "a")
+
+        #expect(try count(container) == 1)
+    }
+
     @Test func pruneDropsEventsBeyondRetention() async throws {
         let container = try EventStore.makeInMemoryContainer()
         let service = EventSyncService(modelContainer: container)

@@ -14,9 +14,9 @@
 - **Phase 0 prereq fixes**: DONE (commit f450297 — score decode, filter labels, https+ATS).
 - **Phase 0 on-device smokes**: DEFERRED at owner's request ("skip that for the next phase") — still
   pending, gated on the owner's hardware/portal/notifier setup (see Blockers).
-- **Phase 1 — live-view reliability hardening**: DONE 2026-06-13 (this session; details below).
-  Device-manual-verify still pending.
-- **Next up: Phase 2** (events correctness + management + ergonomics) — not started.
+- **Phase 1 — live-view reliability hardening**: DONE 2026-06-13. Device-manual-verify still pending.
+- **Phase 2 — events correctness + management + ergonomics**: DONE 2026-06-13.
+- **Next up: Phase 3** (notification reliability + delivery semantics) — not started.
 
 ## Plan
 
@@ -43,8 +43,15 @@ simulator can't surface). Full suite green (144 checks). What landed:
 - [ ] WebRTC live decoded frame + audio on unmute, LAN. *(folds into Phase 1 device-verify above.)*
 - [ ] Authenticated Camera Detail Timeline (auth cookie, MP4/GIF probe+retry, day nav, persistence).
 
-**Next up: Phase 2** (events correctness + management + ergonomics) — not started; expand into a Plan
-when picked up.
+**Phase 2 — events correctness + management + ergonomics: DONE 2026-06-13** (commit pending). Decisions
+in `decisions.md` [2026-06-13 Phase 2]. Delete-false-positive (server-source-of-truth + best-effort
+local + confirm dialog), fullscreen/landscape/pinch-zoom for live (fullScreenCover + ZoomableContainer)
+and clip (AVPlayerViewController, PiP off), durable clip share (age-out caches dir), 15s tab-gated
+cursor-neutral foreground poll. +2 client/store tests; adversarial review caught + fixed 4 root causes.
+**default-to-Live deferred** (contradicts 2026-06-06 Timeline-first preference — owner to decide).
+
+**Next up: Phase 3** (notification reliability + delivery semantics — MQTT CleanSession, snapshot
+durability, empty-detection handling, grouping; tests land with the code) — not started.
 
 ## Blockers (user-side, gate the Phase 0 smokes)
 

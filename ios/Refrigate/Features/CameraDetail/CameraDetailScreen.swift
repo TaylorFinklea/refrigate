@@ -8,6 +8,7 @@ struct CameraDetailScreen: View {
     @AppStorage(CameraDetailMode.storageKey) private var modeRawValue = CameraDetailMode.defaultMode.rawValue
     @Environment(\.scenePhase) private var scenePhase
     @State private var pausedForBackground = false
+    @State private var isLiveFullScreen = false
 
     var body: some View {
         ScrollView {
@@ -117,9 +118,16 @@ struct CameraDetailScreen: View {
                 contentMode: .fit
             )
             .aspectRatio(16.0/9.0, contentMode: .fit)
-            VideoSurface(viewProvider: { viewModel.playerView })
-                .aspectRatio(16.0/9.0, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            // Render the live surface inline only when NOT fullscreen — the
+            // player's UIView is a single instance that can't be hosted in both
+            // the inline box and the fullscreen cover at once.
+            if !isLiveFullScreen {
+                VideoSurface(viewProvider: { viewModel.playerView })
+                    .aspectRatio(16.0/9.0, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                Color.clear.aspectRatio(16.0/9.0, contentMode: .fit)
+            }
             if case .connecting = viewModel.streamState {
                 ProgressView().tint(.white)
             }
@@ -141,5 +149,86 @@ struct CameraDetailScreen: View {
                 .refGlassOverlay(cornerRadius: 8, tint: .black.opacity(0.58))
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            if !isFailed {
+                Button {
+                    isLiveFullScreen = true
+                } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.refHeadline)
+                        .foregroundStyle(.white)
+                        .padding(Spacing.refS)
+                        .refGlassCircle(tint: .black.opacity(0.46), interactive: true)
+                }
+                .accessibilityLabel("Fullscreen")
+                .padding(Spacing.refM)
+            }
+        }
+        .fullScreenCover(isPresented: $isLiveFullScreen) {
+            LiveFullScreenView(
+                viewProvider: { viewModel.playerView },
+                streamState: viewModel.streamState,
+                muted: viewModel.muted,
+                onToggleMute: { viewModel.toggleMute() },
+                onClose: { isLiveFullScreen = false }
+            )
+        }
+    }
+
+    private var isFailed: Bool {
+        if case .failed = viewModel.streamState { return true }
+        return false
+    }
+}
+
+/// Fullscreen, pinch-zoomable host for the live stream. Hosts the same player
+/// UIView the inline surface uses (which is why the inline one is removed while
+/// this is up). Landscape works via device rotation — the app declares no
+/// orientation lock.
+private struct LiveFullScreenView: View {
+    let viewProvider: () -> UIView
+    let streamState: StreamState
+    let muted: Bool
+    let onToggleMute: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            ZoomableContainer {
+                VideoSurface(viewProvider: viewProvider)
+                    .aspectRatio(16.0/9.0, contentMode: .fit)
+            }
+            if case .failed = streamState {
+                VStack(spacing: Spacing.refS) {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(Color.refDanger)
+                    Text("Live Stream Unavailable").font(.refHeadline).foregroundStyle(.white)
+                }
+            }
+            VStack {
+                HStack {
+                    fullScreenButton(systemImage: "xmark", label: "Close fullscreen", action: onClose)
+                    Spacer()
+                    fullScreenButton(
+                        systemImage: muted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                        label: muted ? "Unmute audio" : "Mute audio",
+                        action: onToggleMute
+                    )
+                }
+                .padding()
+                Spacer()
+            }
+        }
+    }
+
+    private func fullScreenButton(systemImage: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.refHeadline)
+                .foregroundStyle(.white)
+                .padding(Spacing.refS)
+                .refGlassCircle(tint: .black.opacity(0.46), interactive: true)
+        }
+        .accessibilityLabel(label)
     }
 }

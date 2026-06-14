@@ -78,6 +78,12 @@ struct FrigateClient: Sendable {
         try await http.get("/api/events/\(id)")
     }
 
+    /// Deletes an event (and its clip/snapshot) via `DELETE /api/events/<id>`.
+    /// Used to prune a false positive from the review feed.
+    func deleteEvent(id: String) async throws {
+        try await http.delete("/api/events/\(id)")
+    }
+
     /// URL of an event's snapshot still.
     func eventSnapshotURL(id: String) -> URL {
         URL(string: "/api/events/\(id)/snapshot.jpg", relativeTo: http.baseURL)!

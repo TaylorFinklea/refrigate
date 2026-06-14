@@ -27,14 +27,43 @@ final class ClipPlayer {
 
     private(set) var state: State = .loading
     private(set) var player: AVPlayer?
+    /// The re-muxed plain-MP4 file, durable enough to hand to the share sheet.
+    /// Lives outside `tempFiles` so `stop()` (called on view dismiss) doesn't
+    /// delete it out from under an in-flight share; bounded by `cleanSharedClips`
+    /// on the next clip open.
+    private(set) var shareURL: URL?
 
     private var workTask: Task<Void, Never>?
     private var statusObservation: NSKeyValueObservation?
     private var tempFiles: [URL] = []
 
+    private static let sharedClipsDir = FileManager.default
+        .urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("shared-clips", isDirectory: true)
+
     init(clipURL: URL) {
+        Self.cleanSharedClips()
         workTask = Task { [weak self] in
             await self?.load(clipURL)
+        }
+    }
+
+    /// Age out old durable share files. Only removes files older than 30 minutes
+    /// so it never deletes a freshly-written clip an in-flight share sheet (of a
+    /// prior clip) may still be reading, while still bounding accumulation.
+    private static func cleanSharedClips() {
+        let fm = FileManager.default
+        try? fm.createDirectory(at: sharedClipsDir, withIntermediateDirectories: true)
+        let cutoff = Date(timeIntervalSinceNow: -30 * 60)
+        let contents = (try? fm.contentsOfDirectory(
+            at: sharedClipsDir,
+            includingPropertiesForKeys: [.contentModificationDateKey]
+        )) ?? []
+        for url in contents {
+            let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            if modified < cutoff {
+                try? fm.removeItem(at: url)
+            }
         }
     }
 
@@ -96,11 +125,15 @@ final class ClipPlayer {
         guard let export = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) else {
             throw ClipError.message("couldn't create export session")
         }
-        let output = makeTempURL()
-        tempFiles.append(output)
+        // Output into the durable shared-clips dir (NOT tempFiles) so the file
+        // survives stop()/onDisappear and the share sheet can still read it.
+        let output = Self.sharedClipsDir
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("mp4")
         log.info("Clip remux started")
         try await export.export(to: output, as: .mp4)
         log.info("Clip remux done")
+        shareURL = output
         return output
     }
 
