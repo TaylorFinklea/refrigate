@@ -16,9 +16,10 @@
   pending, gated on the owner's hardware/portal/notifier setup (see Blockers).
 - **Phase 1 — live-view reliability hardening**: DONE 2026-06-13. Device-manual-verify still pending.
 - **Phase 2 — events correctness + management + ergonomics**: DONE 2026-06-13.
-- **Phase 3 — notification reliability**: delivery core DONE 2026-06-13 (MQTT at-least-once,
-  latency, grouping — notifier unit-tested + `-race` + vet). REMAINING: empty-detection → camera
-  deep-link (iOS), snapshot SQLite durability, PushManager/APNs/MQTT-glue tests, real-broker smoke.
+- **Phase 3 — notification reliability**: DONE 2026-06-13 (MQTT at-least-once, latency, grouping,
+  snapshot SQLite durability, empty-detection → camera deep-link, APNs routing test). Tail deferred:
+  PushManager tests (protocol-seam refactor), MQTT-glue test, real-broker reconnect smoke.
+- **Next up: Phase 4** (UX consistency + cookie/deregister cleanup + version single-source + CI).
 
 ## Plan
 
@@ -52,15 +53,19 @@ and clip (AVPlayerViewController, PiP off), durable clip share (age-out caches d
 cursor-neutral foreground poll. +2 client/store tests; adversarial review caught + fixed 4 root causes.
 **default-to-Live deferred** (contradicts 2026-06-06 Timeline-first preference — owner to decide).
 
-**Phase 3 — notification reliability: delivery core DONE 2026-06-13** (notifier, Go). MQTT
-at-least-once (stable client id + CleanSession false + ResumeSubs + QoS1 + bounded reconnect),
-bounded snapshot-fetch timeout + concurrent fan-out, thread-id grouping + collapse-id + expiration.
-All notifier unit-tested (`make notifier-test`, `-race`, `go vet` clean). Decisions in `decisions.md`
-[2026-06-13 Phase 3 part 1].
+**Phase 3 — notification reliability: DONE 2026-06-13** (notifier Go + iOS). Part 1: MQTT
+at-least-once, bounded snapshot-fetch timeout + concurrent fan-out, thread-id grouping +
+collapse-id + expiration. Part 2: snapshots persisted to SQLite (`store` snapshots table, 24h
+TTL, survives restart; cache wraps a `Repo`), empty-detection alert → camera deep-link (iOS
+NotificationRouter `pendingCamera` + RootView/ConnectedCameras navigation), APNs `clientFor`
+routing extracted + tested. Notifier fully unit-tested (`make notifier-test`, `-race`, vet);
+iOS router tested; full iOS suite 148 green. Decisions in `decisions.md` [2026-06-13 Phase 3 parts 1+2].
 
-**Remaining Phase 3** (next slice): empty-detection alert → deep-link to the camera (iOS routing),
-persist snapshots to SQLite (delayed-open/post-restart thumbnail), PushManager + APNs-routing +
-MQTT-glue tests, and the real-broker reconnect-redelivery smoke.
+**Phase 3 tail (deferred, low-value)**: PushManager unit tests (needs a protocol-seam refactor —
+system-coupled to UNUserNotificationCenter/UIApplication + fire-and-forget Tasks); a trivial
+MQTT-glue test; real-broker reconnect-redelivery smoke (needs a live broker — infra verification).
+
+**Next up: Phase 4** (UX consistency + cookie/deregister cleanup + version single-source + CI).
 
 ## Blockers (user-side, gate the Phase 0 smokes)
 

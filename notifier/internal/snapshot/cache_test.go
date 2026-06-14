@@ -1,12 +1,38 @@
 package snapshot
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
 
+// fakeRepo is a single-entry in-memory Repo for exercising the nonce/TTL logic
+// without SQLite.
+type fakeRepo struct {
+	data     []byte
+	nonce    string
+	storedAt time.Time
+	stored   bool
+	getErr   error
+}
+
+func (r *fakeRepo) PutSnapshot(_ string, data []byte, nonce string, storedAt time.Time) error {
+	r.data, r.nonce, r.storedAt, r.stored = data, nonce, storedAt, true
+	return nil
+}
+
+func (r *fakeRepo) GetSnapshot(_ string) ([]byte, string, time.Time, bool, error) {
+	if r.getErr != nil {
+		return nil, "", time.Time{}, false, r.getErr
+	}
+	if !r.stored {
+		return nil, "", time.Time{}, false, nil
+	}
+	return r.data, r.nonce, r.storedAt, true, nil
+}
+
 func TestStoreAndGet(t *testing.T) {
-	c := NewCache(10 * time.Minute)
+	c := NewCache(&fakeRepo{}, 10*time.Minute)
 	now := time.Unix(1_000_000, 0)
 	nonce := c.Store("review-1", []byte("jpeg-bytes"), now)
 	if nonce == "" {
@@ -22,7 +48,7 @@ func TestStoreAndGet(t *testing.T) {
 }
 
 func TestGetRejectsWrongNonce(t *testing.T) {
-	c := NewCache(10 * time.Minute)
+	c := NewCache(&fakeRepo{}, 10*time.Minute)
 	now := time.Unix(1_000_000, 0)
 	c.Store("review-1", []byte("x"), now)
 	if _, ok := c.Get("review-1", "wrong-nonce", now); ok {
@@ -31,7 +57,7 @@ func TestGetRejectsWrongNonce(t *testing.T) {
 }
 
 func TestGetRejectsExpired(t *testing.T) {
-	c := NewCache(10 * time.Minute)
+	c := NewCache(&fakeRepo{}, 10*time.Minute)
 	now := time.Unix(1_000_000, 0)
 	nonce := c.Store("review-1", []byte("x"), now)
 	if _, ok := c.Get("review-1", nonce, now.Add(11*time.Minute)); ok {
@@ -39,55 +65,26 @@ func TestGetRejectsExpired(t *testing.T) {
 	}
 }
 
+func TestGetMissingIsNotFound(t *testing.T) {
+	c := NewCache(&fakeRepo{}, time.Minute)
+	if _, ok := c.Get("absent", "n", time.Unix(1_000_000, 0)); ok {
+		t.Error("Get for an unstored review must fail")
+	}
+}
+
+func TestGetSwallowsRepoError(t *testing.T) {
+	c := NewCache(&fakeRepo{getErr: errors.New("db down")}, time.Minute)
+	if _, ok := c.Get("review-1", "n", time.Unix(1_000_000, 0)); ok {
+		t.Error("a repo error must surface as a cache miss, not a panic or a hit")
+	}
+}
+
 func TestNoncesAreUnique(t *testing.T) {
-	c := NewCache(time.Minute)
+	c := NewCache(&fakeRepo{}, time.Minute)
 	now := time.Unix(1_000_000, 0)
 	a := c.Store("r1", []byte("x"), now)
 	b := c.Store("r2", []byte("y"), now)
 	if a == b {
 		t.Error("each Store call should mint a distinct nonce")
 	}
-}
-
-// At the max-entries cap, Store evicts the oldest entry instead of letting
-// the in-memory map grow unbounded.
-func TestStoreEvictsOldestAtCap(t *testing.T) {
-	c := NewCache(time.Hour)
-	base := time.Unix(1_000_000, 0)
-	// Fill exactly to the cap with strictly increasing storedAt.
-	for i := 0; i < maxEntries; i++ {
-		c.Store(fmtID(i), []byte("x"), base.Add(time.Duration(i)*time.Second))
-	}
-	if got := c.Len(); got != maxEntries {
-		t.Fatalf("len at cap = %d, want %d", got, maxEntries)
-	}
-	// One more entry forces eviction.
-	c.Store("overflow", []byte("y"), base.Add(time.Duration(maxEntries)*time.Second))
-	if got := c.Len(); got != maxEntries {
-		t.Fatalf("len after eviction = %d, want %d", got, maxEntries)
-	}
-	// The first entry (oldest storedAt) must be gone.
-	if _, ok := c.m[fmtID(0)]; ok {
-		t.Error("oldest entry should have been evicted at the cap")
-	}
-	// The overflow entry must be present.
-	if _, ok := c.m["overflow"]; !ok {
-		t.Error("new entry not stored")
-	}
-}
-
-func fmtID(i int) string {
-	return "review-" + itoa(i)
-}
-
-func itoa(i int) string {
-	if i == 0 {
-		return "0"
-	}
-	digits := []byte{}
-	for i > 0 {
-		digits = append([]byte{byte('0' + i%10)}, digits...)
-		i /= 10
-	}
-	return string(digits)
 }

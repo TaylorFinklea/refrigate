@@ -49,7 +49,9 @@ func main() {
 	}
 
 	frigateClient := frigate.NewClient(cfg.FrigateURL, cfg.FrigateUsername, cfg.FrigatePassword)
-	snapshots := snapshot.NewCache(10 * time.Minute)
+	// SQLite-backed + a 24h TTL so a push opened hours later (overnight, after
+	// an add-on update) still resolves its thumbnail; the store caps the table.
+	snapshots := snapshot.NewCache(deviceStore, 24*time.Hour)
 	dispatcher := notify.New(
 		frigateClient, apnsClient, deviceStore, snapshots,
 		cfg.PublicURL, review.NewDeduper(time.Hour),

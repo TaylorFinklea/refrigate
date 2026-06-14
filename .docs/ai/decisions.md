@@ -272,3 +272,29 @@ keeps its thumbnail; PushManager + APNs-routing + MQTT-glue tests.
 **Rationale**: The notifier is pure Go with fast tests, so this slice is genuinely
 unit-tested (+ `-race`, `go vet`) rather than relying on device verification — a real
 contrast to the WebRTC phases.
+
+## [2026-06-13] Phase 3 (part 2) snapshot durability + empty-detection deep-link
+
+**Decisions**:
+- **Persist snapshots to SQLite** (the accepted v1 default) — the snapshot cache was
+  in-memory (10-min TTL), so any notifier restart (add-on update / reboot) or a push opened
+  >10 min later degraded to text-only. Moved persistence into the SQLite `store` (a
+  `snapshots` table capped to 256 most-recent rows); `snapshot.Cache` now wraps a `Repo`
+  interface (the store implements it), keeping the per-entry nonce + constant-time compare +
+  TTL access control in the snapshot package. TTL raised to 24h so an overnight / late open
+  still resolves its thumbnail. Store + cache both unit-tested (incl. a survives-a-reopen
+  test that proves persistence).
+- **Empty-detection alert → camera deep-link** (the accepted v1 default) — a motion-only /
+  pre-detection alert carries a camera but no `eventId`, and the router previously *ignored*
+  it (tap to nothing). `NotificationRouter` now records `pendingCamera` when there's no
+  event id; `RootView` routes to the Cameras tab and pushes Camera Detail by name (Camera is
+  keyed by name, so a name-only value reaches the same destination — live + timeline work,
+  metadata is just sparse until config loads). Router unit-tested.
+- **APNs Send routing** — extracted `Client.clientFor(env)` (the sandbox/production gateway
+  selection the review flagged as untested) and unit-tested it.
+
+**Remaining Phase 3 tail** (small, lower-value): PushManager unit tests (needs a
+protocol-seam refactor — it's coupled to UNUserNotificationCenter/UIApplication singletons +
+fire-and-forget Tasks; the registration *client* is already tested); a trivial MQTT-glue
+test; and the real-broker reconnect-redelivery smoke (needs a live broker — part of the
+deferred infra verification).

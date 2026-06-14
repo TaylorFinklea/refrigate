@@ -3,10 +3,15 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"time"
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver, registered as "sqlite"
 )
+
+// maxSnapshots caps the persisted snapshot table so blobs can't grow without
+// bound; the oldest are pruned past this on each write.
+const maxSnapshots = 256
 
 // Device is one registered APNs device token.
 type Device struct {
@@ -42,7 +47,58 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
+	if _, err := db.Exec(`
+		CREATE TABLE IF NOT EXISTS snapshots (
+			review_id TEXT PRIMARY KEY,
+			data      BLOB NOT NULL,
+			nonce     TEXT NOT NULL,
+			stored_at INTEGER NOT NULL
+		)`); err != nil {
+		db.Close()
+		return nil, err
+	}
 	return &Store{db: db}, nil
+}
+
+// PutSnapshot persists (or replaces) an alert snapshot keyed by review id, then
+// prunes the table to the most-recent maxSnapshots. Unlike the previous
+// in-memory cache, these survive a notifier restart so a push opened after an
+// add-on update / reboot keeps its thumbnail.
+func (s *Store) PutSnapshot(reviewID string, data []byte, nonce string, storedAt time.Time) error {
+	if _, err := s.db.Exec(`
+		INSERT INTO snapshots (review_id, data, nonce, stored_at)
+		VALUES (?, ?, ?, ?)
+		ON CONFLICT(review_id) DO UPDATE SET
+			data = excluded.data, nonce = excluded.nonce, stored_at = excluded.stored_at`,
+		reviewID, data, nonce, storedAt.Unix()); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(`
+		DELETE FROM snapshots WHERE review_id NOT IN (
+			SELECT review_id FROM snapshots ORDER BY stored_at DESC LIMIT ?
+		)`, maxSnapshots)
+	return err
+}
+
+// GetSnapshot returns the persisted snapshot for a review id. ok is false (with
+// a nil error) when there's no such row.
+func (s *Store) GetSnapshot(reviewID string) (data []byte, nonce string, storedAt time.Time, ok bool, err error) {
+	var sec int64
+	row := s.db.QueryRow(`SELECT data, nonce, stored_at FROM snapshots WHERE review_id = ?`, reviewID)
+	if scanErr := row.Scan(&data, &nonce, &sec); scanErr != nil {
+		if errors.Is(scanErr, sql.ErrNoRows) {
+			return nil, "", time.Time{}, false, nil
+		}
+		return nil, "", time.Time{}, false, scanErr
+	}
+	return data, nonce, time.Unix(sec, 0), true, nil
+}
+
+// snapshotCount reports the number of persisted snapshots; for tests.
+func (s *Store) snapshotCount() (int, error) {
+	var n int
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM snapshots`).Scan(&n)
+	return n, err
 }
 
 // UpdateEnvironment swaps a token's stored APNs environment. Used by the

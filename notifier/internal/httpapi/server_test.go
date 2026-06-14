@@ -24,7 +24,7 @@ func testServer(t *testing.T) (http.Handler, *store.Store, *snapshot.Cache) {
 		t.Fatalf("store: %v", err)
 	}
 	t.Cleanup(func() { s.Close() })
-	cache := snapshot.NewCache(time.Minute)
+	cache := snapshot.NewCache(s, time.Minute)
 	return NewServer(s, cache, "s3cret", alwaysReady{}), s, cache
 }
 
@@ -120,7 +120,7 @@ func TestReadyzMirrorsMQTTConnectedness(t *testing.T) {
 		t.Fatalf("store: %v", err)
 	}
 	defer s.Close()
-	h := NewServer(s, snapshot.NewCache(time.Minute), "s3cret", probe)
+	h := NewServer(s, snapshot.NewCache(s, time.Minute), "s3cret", probe)
 
 	probe.up = true
 	rec := httptest.NewRecorder()

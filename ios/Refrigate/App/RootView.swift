@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var router = NotificationRouter.shared
     @State private var selectedTab: Tab = .cameras
     @State private var deepLinkEventID: String?
+    @State private var deepLinkCameraName: String?
     @State private var credentialRevision = 0
     private let keychain = KeychainStore()
     private let session: HTTPSession = URLSession.shared
@@ -36,6 +37,7 @@ struct RootView: View {
         // signs in — and never strands a deep-link inside the unmounted
         // connected tree.
         .onChange(of: router.pendingEventID) { _, _ in consumePendingDeepLink() }
+        .onChange(of: router.pendingCamera) { _, _ in consumePendingDeepLink() }
         .onChange(of: profileStore.active?.id) { _, _ in consumePendingDeepLink() }
         .task { consumePendingDeepLink() }
     }
@@ -57,7 +59,8 @@ struct RootView: View {
             ConnectedCameras(
                 interceptor: interceptor,
                 client: client,
-                thumbnails: thumbnails
+                thumbnails: thumbnails,
+                deepLinkCameraName: $deepLinkCameraName
             )
             .id(credentialRevision)
             .tabItem { Label("Cameras", systemImage: "list.bullet") }
@@ -97,14 +100,21 @@ struct RootView: View {
     /// fresh — otherwise the value is dropped so a stale tap from a previous
     /// session can't hijack the next sign-in.
     private func consumePendingDeepLink() {
-        guard router.pendingEventID != nil else { return }
+        guard router.pendingEventID != nil || router.pendingCamera != nil else { return }
         guard profileStore.active != nil else { return }
-        guard router.hasFreshPending, let id = router.pendingEventID else {
+        guard router.hasFreshPending else {
             router.clearPending()
             return
         }
-        deepLinkEventID = id
-        selectedTab = .events
+        if let id = router.pendingEventID {
+            deepLinkEventID = id
+            selectedTab = .events
+        } else if let camera = router.pendingCamera {
+            // A motion-only alert with no event id — open the camera instead
+            // of stranding the tap.
+            deepLinkCameraName = camera
+            selectedTab = .cameras
+        }
         router.clearPending()
     }
 
@@ -144,9 +154,12 @@ private struct ConnectedCameras: View {
     let interceptor: ReloginInterceptor
     let client: FrigateClient
     let thumbnails: ThumbnailService
+    let deepLinkCameraName: Binding<String?>
+
+    @State private var path: [Camera] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             CamerasScreen(
                 viewModel: CamerasViewModel(interceptor: interceptor),
                 thumbnails: thumbnails
@@ -159,6 +172,16 @@ private struct ConnectedCameras: View {
                 )
                     .id(camera.id)
             }
+        }
+        // A motion-only notification tap deep-links here by camera name. The
+        // full camera list isn't needed to open it — Camera is keyed by name,
+        // so a name-only value reaches the same detail destination (live +
+        // timeline work; metadata is just sparse until the config loads). Runs
+        // on appear and whenever the pending name changes.
+        .task(id: deepLinkCameraName.wrappedValue) {
+            guard let name = deepLinkCameraName.wrappedValue else { return }
+            path = [Camera(name: name, enabled: true, trackedObjects: [], hasAudio: false)]
+            deepLinkCameraName.wrappedValue = nil
         }
     }
 

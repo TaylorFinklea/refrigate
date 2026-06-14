@@ -18,33 +18,45 @@ final class NotificationRouter {
     /// clears this; nil means nothing pending.
     var pendingEventID: String?
 
-    /// When `pendingEventID` was set. Used to drop stale taps.
+    /// The camera a tapped notification should open when the alert carried no
+    /// event id (a motion-only / pre-detection alert). Deep-linking to the
+    /// camera beats tapping to nothing.
+    var pendingCamera: String?
+
+    /// When a pending target was set. Used to drop stale taps.
     private(set) var pendingAt: Date?
 
     init() {}
 
-    /// Records the deep-link target from a tapped notification's payload. A
-    /// payload with no `refrigate` object or no `eventId` is ignored.
+    /// Records the deep-link target from a tapped notification's payload. An
+    /// `eventId` opens Event Detail; with no event id, the `camera` opens the
+    /// camera. A payload with no `refrigate` object (or neither field) is ignored.
     func handleNotification(userInfo: [AnyHashable: Any]) {
-        guard let payload = AlertPayload(userInfo: userInfo),
-              let eventID = payload.eventID else {
-            return
+        guard let payload = AlertPayload(userInfo: userInfo) else { return }
+        if let eventID = payload.eventID {
+            pendingEventID = eventID
+            pendingCamera = nil
+            pendingAt = Date()
+        } else if let camera = payload.camera {
+            pendingCamera = camera
+            pendingEventID = nil
+            pendingAt = Date()
         }
-        pendingEventID = eventID
-        pendingAt = Date()
     }
 
     /// Clears any pending deep-link target. Called on sign-out so a tap
     /// recorded during a prior session can't navigate after the next sign-in.
     func clearPending() {
         pendingEventID = nil
+        pendingCamera = nil
         pendingAt = nil
     }
 
-    /// True when `pendingEventID` is set and was recorded within
+    /// True when a deep-link target is pending and was recorded within
     /// `staleAfter`. Older values are dropped on read.
     var hasFreshPending: Bool {
-        guard let pendingAt else { return pendingEventID != nil }
+        guard pendingEventID != nil || pendingCamera != nil else { return false }
+        guard let pendingAt else { return true }
         return Date().timeIntervalSince(pendingAt) <= Self.staleAfter
     }
 }

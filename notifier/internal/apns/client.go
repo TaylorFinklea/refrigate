@@ -54,11 +54,18 @@ func NewClient(keyPath, keyID, teamID, topic string) (*Client, error) {
 // ("sandbox" or "production") and returns Apple's full response (status,
 // apns-id, reason) so the dispatcher can react and log meaningfully.
 // The context is used to abort an in-flight push during shutdown.
-func (c *Client) Send(ctx context.Context, deviceToken, environment string, payload []byte, opts SendOptions) (SendResult, error) {
-	client := c.production
+// clientFor selects the APNs gateway for an environment. Unknown/empty
+// defaults to production — the conservative choice (a production token sent to
+// sandbox is the case the dispatcher's BadDeviceToken retry corrects).
+func (c *Client) clientFor(environment string) *apns2.Client {
 	if environment == "sandbox" {
-		client = c.sandbox
+		return c.sandbox
 	}
+	return c.production
+}
+
+func (c *Client) Send(ctx context.Context, deviceToken, environment string, payload []byte, opts SendOptions) (SendResult, error) {
+	client := c.clientFor(environment)
 	notification := &apns2.Notification{
 		DeviceToken: deviceToken,
 		Topic:       c.topic,

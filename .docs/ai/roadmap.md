@@ -52,13 +52,13 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   Client/store unit-tested (+2); adversarial diff review caught + fixed 4 root causes (delete
   ordering, dead PiP, poll cursor/tab/resurrect, share-file race). **default-to-Live DEFERRED** —
   contradicts the 2026-06-06 owner Timeline-first preference (see decisions.md).
-- [~] **Phase 3 — Notification reliability + delivery semantics [L]** — IN PROGRESS.
-  - [x] Delivery core (2026-06-13): MQTT stable ClientID + `CleanSession(false)` + `ResumeSubs` +
-    QoS1 + bounded reconnect (at-least-once); bounded snapshot-fetch timeout + concurrent device
-    fan-out; thread-id grouping + CollapseID + expiration. Notifier unit-tested (+ `-race`, vet).
-  - [ ] Remaining: empty-detection → deep-link to camera (iOS); persist snapshots to SQLite
-    (delayed-open thumbnail); PushManager + APNs-routing + MQTT-glue tests; real-broker
-    reconnect-redelivery smoke.
+- [x] **Phase 3 — Notification reliability + delivery semantics [L]** (2026-06-13) — at-least-once
+  MQTT (stable ClientID + `CleanSession(false)` + `ResumeSubs` + QoS1 + bounded reconnect); bounded
+  snapshot-fetch timeout + concurrent fan-out; thread-id grouping + CollapseID + expiration; snapshots
+  persisted to SQLite (24h TTL, survives restart); empty-detection alert → camera deep-link (iOS);
+  APNs Send-routing extracted + tested. Notifier fully unit-tested (`-race`, vet); iOS router tested.
+  *Tail (deferred, low-value): PushManager tests (needs protocol-seam refactor), MQTT-glue test,
+  real-broker reconnect smoke.*
 - [ ] **Phase 4 — UX consistency + release-independent fixes [M]** — clear cookies + gate deregister
   on sign-out; Cameras→NavigationSplitView; global tint; version single-source (`Info.plist` 1.0/1
   overrides project.yml); GitHub Actions (make test + notifier-test + go vet).

@@ -70,7 +70,7 @@ func newDispatcher(t *testing.T, frig fakeFrigate, pusher Pusher) (*Dispatcher, 
 		t.Fatalf("store: %v", err)
 	}
 	t.Cleanup(func() { s.Close() })
-	d := New(frig, pusher, s, snapshot.NewCache(time.Minute),
+	d := New(frig, pusher, s, snapshot.NewCache(s, time.Minute),
 		"https://n", review.NewDeduper(time.Hour))
 	return d, s
 }
