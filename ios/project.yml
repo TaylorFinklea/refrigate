@@ -62,6 +62,19 @@ targets:
         # encryption), so declare no non-exempt encryption. Avoids the manual
         # compliance prompt on every App Store Connect / TestFlight upload.
         ITSAppUsesNonExemptEncryption: false
+        # Orientations must be declared explicitly or App Store validation rejects
+        # the build (iPad multitasking requires all four). iPhone keeps the prior
+        # default behavior — portrait + both landscapes — so fullscreen video can
+        # still rotate to landscape via device rotation (no orientation lock).
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UILaunchScreen:
           UIColorName: ""
         UIApplicationSceneManifest:
@@ -105,6 +118,9 @@ targets:
         # validation rejects a mismatch) — reference the same build settings.
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        # App-extension bundles require CFBundleDisplayName — upload validation
+        # rejects the .appex without it.
+        CFBundleDisplayName: Refrigate
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
