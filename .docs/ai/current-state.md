@@ -5,8 +5,8 @@
 
 ## Branch
 
-`in-app-credentials-editor` (14 commits ahead of origin/main; not pushed). Untracked: `.harness/`,
-`refrigate.png`.
+`in-app-credentials-editor` (23 commits ahead of origin/main; not pushed). Untracked: `.harness/`,
+`refrigate.png` (`build/` is gitignored — holds the archive/export artifacts).
 
 ## Active milestone
 
@@ -21,7 +21,11 @@
   PushManager tests (protocol-seam refactor), MQTT-glue test, real-broker reconnect smoke.
 - **Phase 4 — UX + release-independent fixes**: DONE 2026-06-14 (sign-out cookie clear, global tint,
   version single-source app+extension @ 0.3.0, GitHub Actions CI).
-- **Next up: Phase 5** (App-Store ceremony) + **Phase 6** (continuous-recordings timeline, XL).
+- **Phase 5 — App-Store ceremony**: CODE DONE 2026-06-14 (privacy manifest, export-compliance key,
+  keychain `.whenUnlockedThisDeviceOnly`; +orientation/extension-name upload-validation fixes).
+  Archive at `build/Refrigate.xcarchive` (0.3.0/1). **PENDING: owner finishes the Organizer
+  upload → TestFlight** (see roadmap Now). TestFlight-beta-only until Phase 6.
+- **Next up: Phase 6** (continuous-recordings timeline, XL).
 
 ## Plan
 
@@ -75,9 +79,15 @@ Linux notifier + macOS iOS, verified against current runner images). Cameras→N
 deferred (grid doesn't fit a sidebar). Decisions in `decisions.md` [2026-06-14 Phase 4]. Full iOS
 suite 154 green.
 
-**Next up: Phase 5** (TestFlight/App-Store ceremony — PrivacyInfo.xcprivacy, export-compliance key,
-Keychain `.whenUnlockedThisDeviceOnly`) + **Phase 6** (continuous-recordings `/vod` timeline — XL).
-Both REQUIRED for v1 per the owner decisions.
+**Phase 5 — App-Store ceremony: CODE DONE 2026-06-14** (commits 65dd113 + c9d6408). Decisions in
+`decisions.md` [2026-06-14 Phase 5]. PrivacyInfo.xcprivacy (audited required-reason APIs),
+`ITSAppUsesNonExemptEncryption=false`, keychain `.whenUnlockedThisDeviceOnly` (both stores; NSE
+verified not to read keychain), orientations + `.appex` CFBundleDisplayName (upload-validation
+fixes). Archive built + validated locally (`build/Refrigate.xcarchive`, 0.3.0/1). **PENDING owner
+action: Organizer → Distribute → App Store Connect → Upload → TestFlight** (roadmap Now). Build is
+TestFlight-beta-only until Phase 6 + on-device verification close.
+
+**Next up: Phase 6** (continuous-recordings `/vod` timeline — XL). REQUIRED for v1 per owner decisions.
 
 ## Blockers (user-side, gate the Phase 0 smokes)
 

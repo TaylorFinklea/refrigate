@@ -30,6 +30,11 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 ## Road to v1 (7 phases — all required)
 
 ### Now — Phase 0 + 1
+- [ ] **Finish Phase 5 upload [owner]** — Organizer → Distribute → App Store Connect → Upload →
+  TestFlight, from `build/Refrigate.xcarchive` (0.3.0/1). <!-- Prereq: ASC app record for
+  dev.finklea.refrigate must exist, and the App ID must carry Push + App Groups, before upload
+  succeeds. CLI export hit "No Accounts" — GUI path chosen. TestFlight-beta-only: do NOT promote to
+  public App-Store review until Phase 6 + on-device verification close. -->
 - [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
   `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
   ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*
@@ -67,8 +72,11 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   images). *Cameras→NavigationSplitView deferred — grid layouts don't fit a sidebar (see decisions).*
 
 ### Later — Phase 5 + 6 (sequenced last, still v1)
-- [ ] **Phase 5 — TestFlight/App-Store ceremony [M]** — PrivacyInfo.xcprivacy;
-  ITSAppUsesNonExemptEncryption=false; Keychain `.whenUnlockedThisDeviceOnly`; clean upload validation.
+- [x] **Phase 5 — TestFlight/App-Store ceremony [M]** *(code done 2026-06-14, commits 65dd113 +
+  c9d6408)* — PrivacyInfo.xcprivacy (audited required-reason APIs); ITSAppUsesNonExemptEncryption=false;
+  Keychain `.whenUnlockedThisDeviceOnly` (both stores; NSE verified not to read keychain);
+  orientations + `.appex` CFBundleDisplayName (upload-validation fixes). Archive built + validated.
+  <!-- PENDING owner upload — see Now -->
 - [ ] **Phase 6 — Continuous-recordings timeline [XL]** — `/vod` HLS + range clip.mp4 FrigateClient
   methods; recordings player so scrub seeks real footage; optional has-footage shading; verify smooth
   scrubbing on device under auth.

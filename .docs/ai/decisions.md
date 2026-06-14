@@ -332,3 +332,38 @@ fit for grid content. The iPad inconsistency with Events is justified by the dif
 through an adversarial diff review whose CI-environment lens researched the live GitHub runner
 images — which is how the extension-version App-Store blocker (invisible to simulator builds)
 was caught before an upload would have failed.
+
+## [2026-06-14] Phase 5 App-Store ceremony (privacy manifest, export compliance, keychain)
+
+- **Keychain `.whenUnlockedThisDeviceOnly`** on BOTH stores (`KeychainStore` credentials +
+  `NotifierSettings` registration secret) — keeps secrets out of iCloud Keychain + encrypted
+  backups so they never migrate off-device. **Chose `WhenUnlocked` over `AfterFirstUnlock`**:
+  verified the NotificationService extension never reads the Keychain (only the App Group
+  defaults; snapshots are nonce-gated), so no locked-device background reader exists to fail on
+  the stricter lock-state. If the NSE ever needs credentials, this MUST move to
+  `.afterFirstUnlockThisDeviceOnly` (locked-device pushes are the common case).
+- **`PrivacyInfo.xcprivacy`** — `NSPrivacyTracking=false`, empty tracking-domains + collected-data
+  (no backend/analytics/3p SDKs → nothing "collected" in Apple's sense). Required-reason APIs
+  declared by **auditing actual call sites**, not boilerplate: UserDefaults `CA92.1`
+  (profiles/notifier settings, app-local) + file-timestamp `C617.1` (clip-cache age-out reads
+  `.contentModificationDateKey`). `.size` is a file attribute, NOT the disk-space category — left
+  undeclared. NSE uses none of these APIs, so the manifest is app-target-only.
+- **`ITSAppUsesNonExemptEncryption=false`** in `project.yml` info.properties (standard TLS only =
+  exempt) so every TestFlight/App-Store upload skips the export-compliance prompt.
+- **Archive succeeded, signed Apple Development** (dev cert in keychain); `-exportArchive` for
+  app-store-connect failed **"No Accounts"** — no Apple ID in the CLI/Xcode account session to
+  mint the distribution cert + App Store profile. **Decision: upload via Xcode Organizer GUI**
+  (owner's call) rather than wiring an ASC API key. Archive at `build/Refrigate.xcarchive`,
+  version 0.3.0 (1), validated: encryption key + bundled manifest + embedded NSE all present.
+
+**Upload validation round 2** — first Organizer upload FAILED validation with two errors (the
+archive-time iPad-orientation warning was in fact a HARD upload blocker, not advisory):
+1. **Missing `UISupportedInterfaceOrientations`** — iPad multitasking requires all four declared.
+   Fix: iPhone = portrait + both landscapes (preserves the prior absent-key default so fullscreen
+   video still rotates, no lock); `~ipad` = all four. Declared in `project.yml` app info.properties.
+2. **`.appex` missing `CFBundleDisplayName`** — app-extension bundles require it. Added
+   `CFBundleDisplayName: Refrigate` to the NSE info.properties.
+Re-archived clean (no orientation warning); both verified in the bundle.
+
+**Gate**: this build is TestFlight-beta-only — NOT for public App-Store review until Phase 6
+(recordings timeline) + on-device verification close.
