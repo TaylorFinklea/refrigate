@@ -13,7 +13,13 @@ struct KeychainStore: @unchecked Sendable {
     private let keychain: Keychain
 
     init(service: String = "dev.finklea.refrigate.credentials") {
+        // .whenUnlockedThisDeviceOnly keeps server credentials out of iCloud
+        // Keychain and encrypted backups so they never migrate off this device.
+        // Safe for "ThisDeviceOnly": only the foreground app reads these; the
+        // Notification Service Extension is nonce-gated and never touches the
+        // Keychain, so a locked-device push has no reader to fail.
         self.keychain = Keychain(service: service)
+            .accessibility(.whenUnlockedThisDeviceOnly)
     }
 
     func save(_ credential: StoredCredential, for serverID: String) throws {

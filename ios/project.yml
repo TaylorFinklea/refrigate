@@ -58,6 +58,10 @@ targets:
         # Reference the build settings so the version has one source of truth.
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        # Export compliance: Refrigate uses only standard HTTPS/TLS (exempt
+        # encryption), so declare no non-exempt encryption. Avoids the manual
+        # compliance prompt on every App Store Connect / TestFlight upload.
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: ""
         UIApplicationSceneManifest:

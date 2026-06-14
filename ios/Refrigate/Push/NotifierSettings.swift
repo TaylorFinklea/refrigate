@@ -31,7 +31,10 @@ final class NotifierSettings {
 
     init() {
         let defaults = UserDefaults(suiteName: Self.appGroup) ?? .standard
+        // ThisDeviceOnly: the registration secret stays out of iCloud Keychain
+        // and backups so it never migrates to another device.
         let keychain = Keychain(service: "dev.finklea.refrigate.notifier")
+            .accessibility(.whenUnlockedThisDeviceOnly)
         self.defaults = defaults
         self.keychain = keychain
         self.notifierURLString = defaults.string(forKey: Keys.url) ?? ""
