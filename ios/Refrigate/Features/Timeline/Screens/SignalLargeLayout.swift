@@ -98,10 +98,14 @@ struct SignalLargeLayout: View {
             HStack(spacing: 6) {
                 GlowDot(color: .signalLive, size: 7)
                 Text("Jump to Live").font(.signal(11, .semibold)).foregroundStyle(.signalLive)
+                    .lineLimit(1)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(Color.signalLive.opacity(0.16), in: RoundedRectangle(cornerRadius: 9))
         }
+        // Keep the transport at its intrinsic width so the chips row never
+        // compresses "Jump to Live" into a wrapped column.
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     // MARK: - Right: events list

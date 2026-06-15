@@ -63,10 +63,12 @@ enum MockTimelineData {
                              duration: 12, plate: nil, recognizedFace: "Taylor", hasClip: true)),
     ]
 
-    /// The single event shown on the Event Detail mock.
+    /// The event shown on the Event Detail mock — the recognized-face one so the
+    /// FACE / FaceCheck cell is exercised (matches the design's detail screen).
     static var detailEvent: TimelineEvent {
-        if case .event(let e) = entries[0] { return e }
-        fatalError("entries[0] is the detail event")
+        for case .event(let e) in entries where e.recognizedFace != nil { return e }
+        for case .event(let e) in entries { return e }
+        fatalError("no event in entries")
     }
 
     static let liveTileNames = ["Front Door", "Driveway", "Backyard", "Side Gate", "Patio"]
