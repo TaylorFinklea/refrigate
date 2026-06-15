@@ -365,5 +365,10 @@ archive-time iPad-orientation warning was in fact a HARD upload blocker, not adv
    `CFBundleDisplayName: Refrigate` to the NSE info.properties.
 Re-archived clean (no orientation warning); both verified in the bundle.
 
+**Benign upload warning (every upload)**: "Upload Symbols Failed — archive did not include a dSYM
+for WebRTC.framework". The prebuilt `stasel/WebRTC` SPM binary ships no dSYM; only app + NSE dSYMs
+upload. Upload still SUCCEEDS. Accepted permanently — project constraint is "no crash reporting,"
+so WebRTC-internal symbolication has no value. Do NOT treat as a blocker.
+
 **Gate**: this build is TestFlight-beta-only — NOT for public App-Store review until Phase 6
 (recordings timeline) + on-device verification close.
