@@ -7,7 +7,7 @@ struct RootView: View {
 
     @State private var profileStore = ServerProfileStore()
     @State private var router = NotificationRouter.shared
-    @State private var selectedTab: Tab = .cameras
+    @State private var selectedTab: Tab = .timeline
     @State private var deepLinkEventID: String?
     @State private var deepLinkCameraName: String?
     @State private var credentialRevision = 0
@@ -15,7 +15,7 @@ struct RootView: View {
     private let session: HTTPSession = URLSession.shared
 
     private enum Tab: Hashable {
-        case cameras, events, settings
+        case timeline, cameras, events, settings
     }
 
     var body: some View {
@@ -56,6 +56,14 @@ struct RootView: View {
         // navigation stack so the user doesn't bounce between duplicate tabs
         // to choose the same camera.
         TabView(selection: $selectedTab) {
+            // The Unified Timeline redesign — the default destination. Driven by
+            // a live TimelineViewModel; capabilities default to degraded until
+            // the Phase 6 recordings backend ships.
+            SignalTimelineContainer(interceptor: interceptor)
+                .id(credentialRevision)
+                .tabItem { Label("Timeline", systemImage: "rectangle.stack") }
+                .tag(Tab.timeline)
+
             ConnectedCameras(
                 interceptor: interceptor,
                 client: client,
