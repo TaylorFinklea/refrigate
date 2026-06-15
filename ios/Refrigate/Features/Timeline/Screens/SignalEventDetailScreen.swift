@@ -38,7 +38,11 @@ struct SignalEventDetailScreen: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.signalFg)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .padding(.leading, -14) // 44pt hit area, glyph stays near the edge
             Text(event.label)
                 .font(.signal(13, .semibold))
                 .foregroundStyle(Color.signalFg)
@@ -134,11 +138,13 @@ struct SignalEventDetailScreen: View {
                 .frame(height: 30)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 GeometryReader { geo in
-                    ForEach([(0.14, DetectionClass.vehicle), (0.36, .animal), (0.78, .vehicle)], id: \.0) { fraction, klass in
+                    let ticks: [(fraction: CGFloat, klass: DetectionClass)] =
+                        [(0.14, .vehicle), (0.36, .animal), (0.78, .vehicle)]
+                    ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(klass.color)
+                            .fill(tick.klass.color)
                             .frame(width: 3, height: 9)
-                            .offset(x: geo.size.width * fraction - 1.5, y: -2)
+                            .offset(x: geo.size.width * tick.fraction - 1.5, y: -2)
                     }
                 }
             }
@@ -175,7 +181,7 @@ struct SignalEventDetailScreen: View {
             Image(systemName: systemName)
                 .font(.system(size: 14))
                 .foregroundStyle(tint)
-                .frame(width: 40, height: 44)
+                .frame(width: 44, height: 44)
                 .background(Color.signalCard, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(border, lineWidth: 1))
         }

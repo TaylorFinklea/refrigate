@@ -88,18 +88,21 @@ struct SignalScrubberScreen: View {
 
     private var transport: some View {
         HStack {
-            HStack(spacing: 18) {
+            HStack(spacing: 8) {
                 Button(action: onPrev) {
                     Image(systemName: "backward.end.fill").font(.system(size: 15))
                         .foregroundStyle(capabilities.hasRecordings ? .white : Color.signalMutedDim)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 Button(action: onPlay) {
                     Image(systemName: "pause.fill").font(.system(size: 15)).foregroundStyle(.black)
                         .frame(width: 38, height: 38).background(.white, in: RoundedRectangle(cornerRadius: 11))
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 Button(action: onNext) {
                     Image(systemName: "forward.end.fill").font(.system(size: 15))
                         .foregroundStyle(capabilities.hasRecordings ? .white : Color.signalMutedDim)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
             }
             Spacer()
@@ -121,6 +124,8 @@ struct SignalScrubberScreen: View {
             Image(systemName: systemName).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                 .frame(width: 28, height: 28)
                 .background(Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 7))
+                .frame(width: 44, height: 44)        // 44pt hit area, 28pt visible chip
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

@@ -66,7 +66,7 @@ final class TimelineViewModel {
             label: displayLabel,
             score: event.score,
             camera: Camera(name: event.camera, enabled: true, trackedObjects: [], hasAudio: false).displayName,
-            zone: event.zones.first.map(Self.prettify) ?? "—",
+            zone: event.zones.first(where: { !$0.isEmpty }).map(Self.prettify) ?? "—",
             start: event.startTime,
             duration: max(0, end.timeIntervalSince(event.startTime)),
             plate: plate,

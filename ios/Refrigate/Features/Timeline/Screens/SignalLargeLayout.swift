@@ -14,7 +14,6 @@ struct SignalLargeLayout: View {
     @State private var filter: DetectionFilter = .all
 
     private var focusedCamera: String { cameras.first(where: \.isLive)?.displayName ?? cameras.first?.displayName ?? "Camera" }
-    private var eventCount: Int { entries.reduce(0) { if case .event = $1 { $0 + 1 } else { $0 } } }
     private var chipEvents: [TimelineEvent] {
         entries.compactMap { if case .event(let e) = $0 { e } else { nil } }
     }
@@ -113,7 +112,7 @@ struct SignalLargeLayout: View {
                 HStack {
                     Text("Events").font(.signal(19, .bold)).tracking(-0.4).foregroundStyle(.signalFg)
                     Spacer()
-                    Text("Today · \(eventCount)").font(.signal(12, .medium)).foregroundStyle(.signalMuted)
+                    Text("Today · \(filteredEventCount)").font(.signal(12, .medium)).foregroundStyle(.signalMuted)
                 }
                 HStack(spacing: 6) {
                     ForEach(DetectionFilter.allCases, id: \.self) { option in
@@ -155,13 +154,18 @@ struct SignalLargeLayout: View {
     }
 
     private var filteredEntries: [TimelineEntry] {
-        guard filter != .all else { return entries }
+        guard let klass = filter.detectionClass else { return entries }
         return entries.filter { entry in
             switch entry {
-            case .event(let e): e.detectionClass == filter.detectionClass
+            case .event(let e): e.detectionClass == klass
             case .gap: false
             }
         }
+    }
+
+    /// Count of the events actually shown (respects the active filter).
+    private var filteredEventCount: Int {
+        filteredEntries.reduce(0) { if case .event = $1 { $0 + 1 } else { $0 } }
     }
 
     enum DetectionFilter: CaseIterable, Hashable {
@@ -171,9 +175,13 @@ struct SignalLargeLayout: View {
             case .all: "All"; case .person: "Person"; case .vehicle: "Vehicle"; case .animal: "Animal"
             }
         }
-        var detectionClass: DetectionClass {
+        /// nil for `.all` (no single lane) — callers treat nil as "no filter".
+        var detectionClass: DetectionClass? {
             switch self {
-            case .all, .person: .person; case .vehicle: .vehicle; case .animal: .animal
+            case .all: nil
+            case .person: .person
+            case .vehicle: .vehicle
+            case .animal: .animal
             }
         }
     }

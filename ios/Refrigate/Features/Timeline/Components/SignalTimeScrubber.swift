@@ -129,6 +129,9 @@ struct TimeScrubber: View {
 /// ticks hint at the missing footage layer.
 struct DegradedScrubberTrack: View {
     var message: String? = nil
+    /// Real event-positioned ticks (from `TimelineViewModel.degradedScrubber`).
+    /// Empty → a static placeholder hint (previews / no data).
+    var ticks: [TimeScrubberModel.Tick] = []
 
     private let trackHeight: CGFloat = 34
     private let trackFill = Color(red: 0x16 / 255, green: 0x16 / 255, blue: 0x1b / 255)
@@ -166,14 +169,25 @@ struct DegradedScrubberTrack: View {
     private var faintTicks: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                tick(at: 0.30, color: .signalPerson, width: geo.size.width)
-                tick(at: 0.55, color: .signalVehicle, width: geo.size.width)
-                tick(at: 0.62, color: .signalAnimal, width: geo.size.width)
-                tick(at: 0.78, color: .signalPerson, width: geo.size.width)
+                ForEach(resolvedTicks) { tickModel in
+                    tick(at: CGFloat(tickModel.fraction), color: tickModel.color, width: geo.size.width)
+                }
             }
             .frame(maxHeight: .infinity, alignment: .center)
         }
     }
+
+    /// Real ticks when supplied, otherwise a static four-tick placeholder.
+    private var resolvedTicks: [TimeScrubberModel.Tick] {
+        ticks.isEmpty ? Self.placeholderTicks : ticks
+    }
+
+    private static let placeholderTicks: [TimeScrubberModel.Tick] = [
+        .init(id: 0, fraction: 0.30, detectionClass: .person),
+        .init(id: 1, fraction: 0.55, detectionClass: .vehicle),
+        .init(id: 2, fraction: 0.62, detectionClass: .animal),
+        .init(id: 3, fraction: 0.78, detectionClass: .person),
+    ]
 
     private func tick(at fraction: CGFloat, color: Color, width: CGFloat) -> some View {
         Rectangle()

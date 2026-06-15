@@ -122,7 +122,7 @@ struct SignalTimelineScreen: View {
                                 .font(.signalMono(9))
                                 .foregroundStyle(Color.signalMutedDim)
                         }
-                        DegradedScrubberTrack()
+                        DegradedScrubberTrack(ticks: scrubber.ticks)
                     }
                 }
             }
