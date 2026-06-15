@@ -395,3 +395,41 @@ so WebRTC-internal symbolication has no value. Do NOT treat as a blocker.
 - **Handoff**: external "claude design" pass owns producing the high-fidelity designs. Prompt +
   rendered mock-up report committed at `.harness/timeline-ia-b/` (`claude-design-prompt.md`,
   `report.json`). NOT yet built in SwiftUI — design-only stage.
+
+## [2026-06-15] Signal redesign — SwiftUI implementation (Direction "Signal × Track")
+
+claude design returned the **"Signal × Track"** fusion (dense list + Track's thick bottom
+filmstrip + squared camera grid); bundle `Refrigate Signal.dc.html` + `HANDOFF.md`. Implemented as
+a self-contained, mock-driven, preview-first module under `ios/Refrigate/Features/Timeline/`.
+
+- **Scope cut**: built **iPhone + iPad** in the existing iOS target; **macOS deferred** (separate
+  target — WebRTC/push/signing). Components kept platform-agnostic so macOS can follow.
+- **Design-only / mock-driven**: every component + screen has `#Preview`s (dark+light) on
+  `MockTimelineData` (the design's exact mock). Live wiring maps real `FrigateEvent`/`Camera` via
+  `TimelineViewModel`; **real clip playback / delete in the new screens is a follow-on** (the old
+  Events tab retains the working clip flow — kept alongside, non-destructive).
+- **Tokens on `extension ShapeStyle where Self == Color`** (not `Color` statics) — makes BOTH the
+  `.foregroundStyle(.signalFg)` shorthand AND explicit `Color.signalFg` resolve with NO ambiguity.
+  3 of 4 component agents independently hit the shorthand-vs-ShapeStyle wall; this is the fix.
+- **`server.hasRecordings` gates the footage layer**; **defaults to `.degraded`** (Phase 6 unbuilt)
+  so the events-only path is the live default: amber "Recordings unavailable" banner, the bottom
+  scrubber collapses to a dashed track driven by **real event-positioned ticks**
+  (`TimelineViewModel.degradedScrubber(from:)`), the player becomes an event-clip player with
+  Jump-to-Live still enabled.
+- **IA wiring**: Timeline is the new **default tab** in `RootView`; existing app already uses
+  `.tabViewStyle(.sidebarAdaptable)` (iPad sidebar for free). Compact = list + bottom scrubber;
+  regular = `SignalLargeLayout` three-pane (viewer + thick timeline + transport · right events list
+  with filter chips).
+- **Built via orchestration**: a Workflow fan-out built the 4 component files in parallel (frozen
+  interfaces); I built foundation + screens + wiring inline. A 2nd Workflow ran a 4-lens adversarial
+  review (fidelity / concurrency / SwiftUI / states) → 13 findings, all applied (chiefly **≥44pt hit
+  targets** via 44pt frame + `contentShape` keeping the small visible chrome, and wiring the degraded
+  ticks to real data — `degradedScrubber(from:)` was dead code).
+- **Verification**: builds green under Swift 5.10 / strict-concurrency=complete /
+  warnings-as-errors; full iOS suite passes (no regression). Visual fidelity is **preview-verified,
+  NOT yet device/simulator-rendered** — a human visual pass on real screens is the open check.
+
+**Follow-ons** (roadmap Now): live clip playback/delete in the new Event Detail + Scrubber; retire
+the old Events tab once parity; real footage thumbnails (currently dark-gradient stand-ins);
+camera-list in the iPad sidebar; macOS target; full scrubber wiring when Phase 6 `/vod` lands;
+Dynamic Type (fonts are fixed-size to match the pixel spec).

@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+*{box-sizing:border-box;}
+body{margin:0;background:#E9E9EC;font-family:-apple-system,"SF Pro Display","SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(70,221,134,.5);}50%{box-shadow:0 0 0 5px rgba(70,221,134,0);}}
+</style>
+</helmet>
+<div style="min-width:max-content;">
+  <div style="padding:48px 56px 8px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="font:700 40px/1 -apple-system,system-ui;color:#1d1d1f;letter-spacing:-0.03em;">Refrigate</div>
+      <div style="font:600 12px/1 -apple-system;color:#8a3a3a;background:#efd4d4;border-radius:20px;padding:6px 12px;">Signal × Track</div>
+    </div>
+    <div style="font:400 17px/1.5 -apple-system,system-ui;color:#6e6e76;margin-top:10px;max-width:720px;">Dense power-user list, Track's thicker touch-friendly timeline moved to the bottom of the screen, and Track's camera grid. iPhone, iPad &amp; macOS · dark + light · happy path and the events-only degraded state.</div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;align-items:center;">
+      <span style="display:flex;align-items:center;gap:7px;font:600 12px/1 -apple-system;color:#3a3a3f;"><span style="width:11px;height:11px;border-radius:50%;background:#5BA8FF;"></span>Person</span>
+      <span style="display:flex;align-items:center;gap:7px;font:600 12px/1 -apple-system;color:#3a3a3f;"><span style="width:11px;height:11px;border-radius:50%;background:#C792EA;"></span>Vehicle</span>
+      <span style="display:flex;align-items:center;gap:7px;font:600 12px/1 -apple-system;color:#3a3a3f;"><span style="width:11px;height:11px;border-radius:50%;background:#46DD86;"></span>Animal</span>
+      <span style="width:1px;height:16px;background:#cfcfd4;"></span>
+      <span style="display:flex;align-items:center;gap:7px;font:600 12px/1 -apple-system;color:#3a3a3f;"><span style="width:11px;height:11px;border-radius:50%;background:#46DD86;box-shadow:0 0 8px rgba(70,221,134,.9);"></span>Live</span>
+      <span style="display:flex;align-items:center;gap:7px;font:600 12px/1 -apple-system;color:#3a3a3f;"><span style="width:11px;height:11px;border-radius:50%;background:#F6C76B;"></span>Recording</span>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:54px;padding:40px 56px 90px;">
+
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;"><span style="background:#1d1d1f;color:#fff;border-radius:7px;padding:5px 10px;font:700 11px/1 -apple-system;letter-spacing:.02em;">iPhone</span><span style="font:600 14px/1 -apple-system;color:#3a3a3f;">Dark — primary</span></div>
+      <div style="display:flex;gap:44px;align-items:flex-start;">
+
+    <!-- ============ TIMELINE HOME ============ -->
+    <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start;">
+      <div style="font:600 11px/1 -apple-system;color:#8a8a90;letter-spacing:.07em;">TIMELINE</div>
+      <div style="width:340px;height:712px;background:#0E0E11;border-radius:44px;border:1px solid #2c2c33;box-shadow:0 26px 54px rgba(0,0,0,.38);position:relative;overflow:hidden;flex:none;">
+        <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:94px;height:27px;background:#000;border-radius:16px;z-index:40;"></div>
+        <div style="height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;"><span style="font:600 14px/1 -apple-system;color:#F4F4F6;">9:41</span><svg width="48" height="13" viewBox="0 0 48 13" fill="#F4F4F6"><rect x="0" y="6" width="3" height="7" rx="1"/><rect x="5" y="4" width="3" height="9" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1" fill-opacity=".4"/><rect x="26" y="1.5" width="18" height="10" rx="3" fill="none" stroke="#F4F4F6" stroke-opacity=".5"/><rect x="28" y="3.5" width="13" height="6" rx="1.5"/><rect x="45" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg></div>
+
+        <div style="padding:2px 16px 0;display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:baseline;gap:8px;"><span style="font:700 21px/1 -apple-system;color:#F4F4F6;letter-spacing:-0.03em;">Timeline</span><span style="font:500 11px/1 -apple-system;color:#94949E;">Today</span></div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <div style="display:flex;align-items:center;gap:5px;background:rgba(70,221,134,.14);border-radius:7px;padding:5px 8px;"><span style="width:6px;height:6px;border-radius:50%;background:#46DD86;box-shadow:0 0 5px #46DD86;"></span><span style="font:600 10px/1 -apple-system;color:#46DD86;">4 live</span></div>
+            <div style="width:28px;height:28px;border-radius:7px;background:#17171C;display:flex;align-items:center;justify-content:center;"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#94949E" stroke-width="1.7" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="6" y1="12" x2="10" y2="12"/></svg></div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:5px;padding:11px 16px 9px;overflow:hidden;">
+          <sc-for list="{{ liveTiles }}" as="t" hint-placeholder-count="5">
+            <div style="width:62px;height:40px;border-radius:6px;background:linear-gradient(160deg,#1d1d24,#0f0f13);border:1px solid rgba(255,255,255,.07);position:relative;flex:none;overflow:hidden;">
+              <span style="position:absolute;top:4px;left:4px;width:5px;height:5px;border-radius:50%;background:#46DD86;box-shadow:0 0 4px rgba(70,221,134,.9);"></span>
+              <span style="position:absolute;bottom:3px;left:5px;right:3px;font:600 7px/1.1 -apple-system;color:#e8e8ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ t.name }}</span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="border-top:1px solid rgba(255,255,255,.06);">
+          <sc-for list="{{ events }}" as="ev" hint-placeholder-count="7">
+            <sc-if value="{{ ev.notGap }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;align-items:center;gap:9px;padding:7px 14px;border-bottom:1px solid rgba(255,255,255,.05);">
+                <div style="width:52px;height:36px;border-radius:5px;background:linear-gradient(150deg,#262630,#0f0f13);flex:none;position:relative;overflow:hidden;border-left:2px solid {{ ev.color }};"></div>
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;align-items:center;gap:6px;font:600 12px/1 -apple-system;color:#F4F4F6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:50%;background:{{ ev.color }};flex:none;"></span>{{ ev.oneline }}</div>
+                  <div style="font:400 10px/1.2 -apple-system;color:#94949E;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ev.sub }}</div>
+                </div>
+                <svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="#5a5a62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="M1 1 L6 6 L1 11"/></svg>
+              </div>
+            </sc-if>
+            <sc-if value="{{ ev.gap }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:center;gap:7px;padding:6px 14px;background:rgba(255,255,255,.015);border-bottom:1px solid rgba(255,255,255,.05);">
+                <div style="width:52px;height:1px;background:repeating-linear-gradient(90deg,#5a5a62 0 4px,transparent 4px 8px);flex:none;"></div>
+                <span style="font:500 10px/1 -apple-system;color:#7a7a82;">No footage · {{ ev.gapRange }}</span>
+              </div>
+            </sc-if>
+          </sc-for>
+        </div>
+
+        <!-- THICK touch-friendly timeline, pinned to bottom above tab bar -->
+        <div style="position:absolute;left:0;right:0;bottom:64px;z-index:18;background:rgba(15,15,19,.94);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-top:1px solid rgba(255,255,255,.1);padding:10px 14px 13px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font:600 9px/1 ui-monospace,monospace;color:#7a7a82;">12 PM</span>
+            <span style="font:600 9px/1 ui-monospace,monospace;color:#7a7a82;">1 PM</span>
+            <span style="display:flex;align-items:center;gap:4px;font:700 9px/1 ui-monospace,monospace;color:#46DD86;"><span style="width:6px;height:6px;border-radius:50%;background:#46DD86;box-shadow:0 0 5px #46DD86;"></span>NOW</span>
+          </div>
+          <div style="position:relative;margin:0 1px;">
+            <div style="display:flex;gap:2px;height:40px;border-radius:8px;overflow:hidden;">
+              <div style="flex:3;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+              <div style="flex:3;background:linear-gradient(160deg,#30313c,#181820);"></div>
+              <div style="flex:1.4;background:repeating-linear-gradient(45deg,rgba(246,199,107,.45) 0 3px,transparent 3px 6px),#141418;"></div>
+              <div style="flex:3;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+              <div style="flex:3;background:linear-gradient(160deg,#30313c,#181820);"></div>
+              <div style="flex:2;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+            </div>
+            <div style="position:absolute;left:30%;top:-3px;width:3px;height:46px;border-radius:2px;background:#C792EA;"></div>
+            <div style="position:absolute;left:55%;top:-3px;width:3px;height:46px;border-radius:2px;background:#46DD86;"></div>
+            <div style="position:absolute;left:62%;top:-3px;width:3px;height:46px;border-radius:2px;background:#5BA8FF;"></div>
+            <div style="position:absolute;left:78%;top:-3px;width:3px;height:46px;border-radius:2px;background:#5BA8FF;"></div>
+            <div style="position:absolute;left:92%;top:-7px;bottom:-7px;width:2px;background:#46DD86;transform:translateX(-50%);"></div>
+            <div style="position:absolute;left:92%;top:9px;width:24px;height:24px;border-radius:50%;background:#fff;transform:translateX(-50%);box-shadow:0 2px 8px #000a;border:4px solid #46DD86;"></div>
+          </div>
+        </div>
+
+        <div style="position:absolute;bottom:0;left:0;right:0;height:64px;display:flex;justify-content:space-around;align-items:center;padding-bottom:10px;background:rgba(16,16,20,.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid rgba(255,255,255,.09);z-index:20;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#5BA8FF;"><svg width="22" height="22" viewBox="0 0 22 22" fill="#5BA8FF"><circle cx="5" cy="6" r="2.2"/><rect x="10" y="5" width="9" height="2.2" rx="1.1"/><circle cx="5" cy="13" r="2.2"/><rect x="10" y="12" width="9" height="2.2" rx="1.1"/></svg>Timeline</div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#6a6a72;"><svg width="22" height="22" viewBox="0 0 22 22" fill="#6a6a72"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="12" y="2" width="8" height="8" rx="2"/><rect x="2" y="12" width="8" height="8" rx="2"/><rect x="12" y="12" width="8" height="8" rx="2"/></svg>Cameras</div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#6a6a72;"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#6a6a72" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="19" y2="6"/><circle cx="14" cy="6" r="2.6" fill="#0E0E11"/><line x1="3" y1="14" x2="19" y2="14"/><circle cx="8" cy="14" r="2.6" fill="#0E0E11"/></svg>Settings</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SCRUBBER ============ -->
+    <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start;">
+      <div style="font:600 11px/1 -apple-system;color:#8a8a90;letter-spacing:.07em;">SCRUBBER</div>
+      <div style="width:340px;height:712px;background:#0E0E11;border-radius:44px;border:1px solid #2c2c33;box-shadow:0 26px 54px rgba(0,0,0,.38);position:relative;overflow:hidden;flex:none;">
+        <div style="position:absolute;inset:0;background:radial-gradient(130% 80% at 50% 26%,#232a37,#0c0d11);"></div>
+        <div style="position:absolute;inset:0;background:linear-gradient(#0000 50%,#000b);"></div>
+        <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:94px;height:27px;background:#000;border-radius:16px;z-index:40;"></div>
+        <div style="height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;position:relative;z-index:10;"><span style="font:600 14px/1 -apple-system;color:#F4F4F6;">9:41</span><svg width="48" height="13" viewBox="0 0 48 13" fill="#F4F4F6"><rect x="0" y="6" width="3" height="7" rx="1"/><rect x="5" y="4" width="3" height="9" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1" fill-opacity=".4"/><rect x="26" y="1.5" width="18" height="10" rx="3" fill="none" stroke="#F4F4F6" stroke-opacity=".5"/><rect x="28" y="3.5" width="13" height="6" rx="1.5"/><rect x="45" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg></div>
+
+        <div style="position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:2px 14px;">
+          <div style="width:28px;height:28px;border-radius:7px;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;"><svg width="10" height="16" viewBox="0 0 11 18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2 L2 9 L9 16"/></svg></div>
+          <div style="font:600 14px/1 -apple-system;color:#fff;">Front Door</div>
+          <div style="width:28px;height:28px;border-radius:7px;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;"><svg width="16" height="4" viewBox="0 0 18 5" fill="#fff"><circle cx="2.5" cy="2.5" r="2.5"/><circle cx="9" cy="2.5" r="2.5"/><circle cx="15.5" cy="2.5" r="2.5"/></svg></div>
+        </div>
+
+        <div style="position:relative;z-index:10;display:flex;justify-content:center;margin-top:9px;">
+          <div style="display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.5);border-radius:7px;padding:5px 10px;"><span style="width:6px;height:6px;border-radius:50%;background:#F6C76B;"></span><span style="font:600 10px/1 ui-monospace,monospace;color:#F6C76B;">REC · 1:52 PM</span></div>
+        </div>
+
+        <div style="position:absolute;top:268px;left:50%;transform:translateX(-50%);z-index:10;width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.4);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;"><svg width="19" height="21" viewBox="0 0 22 24" fill="#fff"><path d="M3 2 L20 12 L3 22 Z"/></svg></div>
+
+        <div style="position:absolute;left:9px;right:9px;bottom:13px;z-index:15;background:#111116;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 12px 13px;">
+          <div style="display:flex;gap:5px;overflow:hidden;margin-bottom:11px;">
+            <div style="display:flex;align-items:center;gap:5px;background:rgba(199,146,234,.14);border-radius:5px;padding:4px 7px;flex:none;"><span style="width:5px;height:5px;border-radius:50%;background:#C792EA;"></span><span style="font:600 9px/1 ui-monospace,monospace;color:#e0cdf4;">CAR 1:52</span></div>
+            <div style="display:flex;align-items:center;gap:5px;background:rgba(91,168,255,.14);border-radius:5px;padding:4px 7px;flex:none;"><span style="width:5px;height:5px;border-radius:50%;background:#5BA8FF;"></span><span style="font:600 9px/1 ui-monospace,monospace;color:#cfe3ff;">PERSON 1:08</span></div>
+            <div style="display:flex;align-items:center;gap:5px;background:rgba(70,221,134,.12);border-radius:5px;padding:4px 7px;flex:none;"><span style="width:5px;height:5px;border-radius:50%;background:#46DD86;"></span><span style="font:600 9px/1 ui-monospace,monospace;color:#8be0a8;">DOG 12:33</span></div>
+          </div>
+          <div style="position:relative;margin:0 1px;">
+            <div style="display:flex;gap:2px;height:38px;border-radius:7px;overflow:hidden;">
+              <div style="flex:3;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+              <div style="flex:3;background:linear-gradient(160deg,#30313c,#181820);"></div>
+              <div style="flex:1.4;background:repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 3px,transparent 3px 6px),#141418;"></div>
+              <div style="flex:3;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+              <div style="flex:3;background:linear-gradient(160deg,#30313c,#181820);"></div>
+            </div>
+            <div style="position:absolute;left:30%;top:-3px;width:3px;height:44px;border-radius:2px;background:#C792EA;"></div>
+            <div style="position:absolute;left:62%;top:-3px;width:3px;height:44px;border-radius:2px;background:#5BA8FF;"></div>
+            <div style="position:absolute;left:78%;top:-3px;width:3px;height:44px;border-radius:2px;background:#46DD86;"></div>
+            <div style="position:absolute;left:70%;top:-6px;bottom:-6px;width:2px;background:#fff;transform:translateX(-50%);"></div>
+            <div style="position:absolute;left:70%;top:8px;width:22px;height:22px;border-radius:50%;background:#fff;transform:translateX(-50%);box-shadow:0 2px 8px #000a;border:4px solid #F6C76B;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin:8px 1px 0;font:600 9px/1 ui-monospace,monospace;color:#7a7a82;"><span>12 PM</span><span>1 PM</span><span>2 PM</span></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;">
+            <div style="display:flex;align-items:center;gap:18px;color:#fff;">
+              <svg width="18" height="16" viewBox="0 0 20 18" fill="#fff"><path d="M9 2 L1 9 L9 16 Z M19 2 L11 9 L19 16 Z"/></svg>
+              <div style="width:38px;height:38px;border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;"><svg width="12" height="15" viewBox="0 0 13 16" fill="#0E0E11"><rect x="0" y="0" width="4" height="16" rx="1"/><rect x="9" y="0" width="4" height="16" rx="1"/></svg></div>
+              <svg width="18" height="16" viewBox="0 0 20 18" fill="#fff"><path d="M11 2 L19 9 L11 16 Z M1 2 L9 9 L1 16 Z"/></svg>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;background:rgba(70,221,134,.16);border-radius:8px;padding:7px 11px;"><span style="width:6px;height:6px;border-radius:50%;background:#46DD86;box-shadow:0 0 5px #46DD86;"></span><span style="font:600 10px/1 -apple-system;color:#46DD86;">Jump to Live</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ EVENT DETAIL ============ -->
+    <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start;">
+      <div style="font:600 11px/1 -apple-system;color:#8a8a90;letter-spacing:.07em;">EVENT DETAIL</div>
+      <div style="width:340px;height:712px;background:#0E0E11;border-radius:44px;border:1px solid #2c2c33;box-shadow:0 26px 54px rgba(0,0,0,.38);position:relative;overflow:hidden;flex:none;">
+        <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:94px;height:27px;background:#000;border-radius:16px;z-index:40;"></div>
+        <div style="height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;"><span style="font:600 14px/1 -apple-system;color:#F4F4F6;">9:41</span><svg width="48" height="13" viewBox="0 0 48 13" fill="#F4F4F6"><rect x="0" y="6" width="3" height="7" rx="1"/><rect x="5" y="4" width="3" height="9" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1" fill-opacity=".4"/><rect x="26" y="1.5" width="18" height="10" rx="3" fill="none" stroke="#F4F4F6" stroke-opacity=".5"/><rect x="28" y="3.5" width="13" height="6" rx="1.5"/><rect x="45" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg></div>
+
+        <div style="display:flex;align-items:center;gap:9px;padding:2px 14px 8px;">
+          <svg width="10" height="16" viewBox="0 0 11 18" fill="none" stroke="#F4F4F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2 L2 9 L9 16"/></svg>
+          <span style="font:600 13px/1 -apple-system;color:#F4F4F6;">Person</span>
+          <span style="font:700 10px/1 ui-monospace,monospace;color:#5BA8FF;background:rgba(91,168,255,.16);padding:3px 6px;border-radius:5px;">87%</span>
+        </div>
+
+        <div style="padding:0 14px;">
+          <div style="position:relative;height:158px;border-radius:9px;overflow:hidden;background:radial-gradient(120% 90% at 45% 35%,#2a313e,#0e0f13);">
+            <span style="position:absolute;top:7px;left:7px;background:#5BA8FF;color:#0b0b0d;font:700 9px/1 ui-monospace,monospace;padding:4px 6px;border-radius:5px;">PERSON 87%</span>
+            <span style="position:absolute;bottom:7px;right:7px;background:rgba(0,0,0,.6);color:#fff;font:600 9px/1 ui-monospace,monospace;padding:3px 6px;border-radius:5px;">0:14</span>
+            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.4);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;"><svg width="15" height="17" viewBox="0 0 18 20" fill="#fff"><path d="M2 1 L17 10 L2 19 Z"/></svg></div>
+          </div>
+
+          <div style="font:500 10px/1.4 ui-monospace,monospace;color:#94949E;margin-top:10px;">Front Door · Porch · Today 1:52 PM</div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:11px;">
+            <div style="background:#141419;border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:8px 10px;"><div style="font:600 8px/1 ui-monospace,monospace;color:#7a7a82;">FACE</div><div style="display:flex;align-items:center;gap:4px;margin-top:5px;font:700 13px/1 -apple-system;color:#F4F4F6;">Taylor <svg width="11" height="11" viewBox="0 0 13 13" fill="none" stroke="#46DD86" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7 L5 10 L11 3"/></svg></div></div>
+            <div style="background:#141419;border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:8px 10px;"><div style="font:600 8px/1 ui-monospace,monospace;color:#7a7a82;">DURATION</div><div style="margin-top:5px;font:700 13px/1 ui-monospace,monospace;color:#F4F4F6;">0:14</div></div>
+            <div style="background:#141419;border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:8px 10px;"><div style="font:600 8px/1 ui-monospace,monospace;color:#7a7a82;">TOP SCORE</div><div style="margin-top:5px;font:700 13px/1 ui-monospace,monospace;color:#F4F4F6;">87%</div></div>
+            <div style="background:#141419;border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:8px 10px;"><div style="font:600 8px/1 ui-monospace,monospace;color:#7a7a82;">ZONE</div><div style="display:flex;align-items:center;gap:5px;margin-top:5px;font:700 13px/1 -apple-system;color:#F4F4F6;"><span style="width:6px;height:6px;border-radius:50%;background:#F6C76B;"></span>Porch</div></div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <div style="font:600 8px/1 ui-monospace,monospace;color:#7a7a82;margin-bottom:7px;">AROUND THIS TIME</div>
+            <div style="position:relative;">
+              <div style="display:flex;gap:2px;height:30px;border-radius:6px;overflow:hidden;">
+                <div style="flex:1;background:linear-gradient(160deg,#2a313e,#15151c);"></div>
+                <div style="flex:1;background:linear-gradient(160deg,#2e2f3a,#17171e);"></div>
+                <div style="flex:1;background:linear-gradient(160deg,#2a313e,#15151c);outline:2px solid #5BA8FF;outline-offset:-2px;"></div>
+                <div style="flex:1;background:linear-gradient(160deg,#2e2f3a,#17171e);"></div>
+                <div style="flex:1;background:linear-gradient(160deg,#2a313e,#15151c);"></div>
+              </div>
+              <div style="position:absolute;left:14%;top:-2px;width:3px;height:9px;border-radius:2px;background:#C792EA;"></div>
+              <div style="position:absolute;left:36%;top:-2px;width:3px;height:9px;border-radius:2px;background:#46DD86;"></div>
+              <div style="position:absolute;left:78%;top:-2px;width:3px;height:9px;border-radius:2px;background:#C792EA;"></div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-top:13px;">
+            <div style="flex:1;background:#5BA8FF;border-radius:8px;padding:10px;display:flex;align-items:center;justify-content:center;gap:6px;font:600 12px/1 -apple-system;color:#0b0b0d;"><span style="width:6px;height:6px;border-radius:50%;background:#0b0b0d;"></span>Go Live</div>
+            <div style="flex:1;background:#17171C;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px;display:flex;align-items:center;justify-content:center;font:600 12px/1 -apple-system;color:#F4F4F6;">Timeline</div>
+            <div style="width:40px;background:#17171C;border:1px solid rgba(255,255,255,.08);border-radius:8px;display:flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#F4F4F6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 L8 2 L5 5 M8 2 L8 10 M3 9 L3 13 L13 13 L13 9"/></svg></div>
+            <div style="width:40px;background:#17171C;border:1px solid rgba(255,92,92,.25);border-radius:8px;display:flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#FF5C5C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4 L13 4 M6 4 L6 2 L10 2 L10 4 M4 4 L5 14 L11 14 L12 4"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ CAMERAS (Track grid) ============ -->
+    <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start;">
+      <div style="font:600 11px/1 -apple-system;color:#8a8a90;letter-spacing:.07em;">CAMERAS</div>
+      <div style="width:340px;height:712px;background:#0E0E11;border-radius:44px;border:1px solid #2c2c33;box-shadow:0 26px 54px rgba(0,0,0,.38);position:relative;overflow:hidden;flex:none;">
+        <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:94px;height:27px;background:#000;border-radius:16px;z-index:40;"></div>
+        <div style="height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;"><span style="font:600 14px/1 -apple-system;color:#F4F4F6;">9:41</span><svg width="48" height="13" viewBox="0 0 48 13" fill="#F4F4F6"><rect x="0" y="6" width="3" height="7" rx="1"/><rect x="5" y="4" width="3" height="9" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1" fill-opacity=".4"/><rect x="26" y="1.5" width="18" height="10" rx="3" fill="none" stroke="#F4F4F6" stroke-opacity=".5"/><rect x="28" y="3.5" width="13" height="6" rx="1.5"/><rect x="45" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg></div>
+
+        <div style="padding:6px 22px 0;display:flex;align-items:flex-start;justify-content:space-between;">
+          <div>
+            <div style="font:700 30px/1 -apple-system;color:#F4F4F6;letter-spacing:-0.03em;">Cameras</div>
+            <div style="font:400 13px/1 -apple-system;color:#94949E;margin-top:8px;">6 cameras · 4 live</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div style="width:34px;height:34px;border-radius:10px;background:#17171C;display:flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 16 16" fill="#94949E"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg></div>
+            <div style="width:34px;height:34px;border-radius:10px;background:#17171C;display:flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#94949E" stroke-width="1.6" stroke-linecap="round"><path d="M5 3 L3 5 L5 7 M3 5 L13 5 M11 9 L13 11 L11 13 M13 11 L3 11"/></svg></div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px 22px 0;">
+          <sc-for list="{{ cameras }}" as="c" hint-placeholder-count="6">
+            <div style="border-radius:12px;overflow:hidden;background:#17171C;border:1px solid rgba(255,255,255,.07);">
+              <div style="position:relative;height:86px;background:linear-gradient(150deg,#23232c,#0e0e12);">
+                <div style="position:absolute;top:8px;left:8px;display:flex;gap:5px;">
+                  <sc-if value="{{ c.live }}" hint-placeholder-val="{{ false }}"><span style="background:rgba(70,221,134,.92);color:#06140c;font:700 8px/1 -apple-system;padding:3px 6px;border-radius:4px;letter-spacing:.03em;">LIVE</span></sc-if>
+                  <sc-if value="{{ c.rec }}" hint-placeholder-val="{{ false }}"><span style="background:rgba(246,199,107,.92);color:#1c1405;font:700 8px/1 -apple-system;padding:3px 6px;border-radius:4px;letter-spacing:.03em;">REC</span></sc-if>
+                  <sc-if value="{{ c.offline }}" hint-placeholder-val="{{ false }}"><span style="background:rgba(148,148,158,.85);color:#0e0e12;font:700 8px/1 -apple-system;padding:3px 6px;border-radius:4px;letter-spacing:.03em;">OFFLINE</span></sc-if>
+                </div>
+                <sc-if value="{{ c.offline }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4);"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#6a6a72" stroke-width="1.8" stroke-linecap="round"><path d="M3 3 L19 19 M4 8 a10 10 0 0 1 4-3 M11 5 a10 10 0 0 1 7 3"/></svg></div></sc-if>
+                <sc-if value="{{ c.rec }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(90deg,#3a4150 0 10px,#2a2a32 10px 13px);"></div></sc-if>
+              </div>
+              <div style="padding:9px 11px 11px;">
+                <div style="font:600 14px/1 -apple-system;color:#F4F4F6;">{{ c.name }}</div>
+                <div style="display:flex;align-items:center;gap:6px;margin-top:7px;"><span style="width:6px;height:6px;border-radius:2px;background:{{ c.color }};flex:none;"></span><span style="font:400 11px/1.2 -apple-system;color:#94949E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ c.det }}</span></div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="position:absolute;bottom:0;left:0;right:0;height:64px;display:flex;justify-content:space-around;align-items:center;padding-bottom:10px;background:rgba(16,16,20,.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid rgba(255,255,255,.09);z-index:20;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#6a6a72;"><svg width="22" height="22" viewBox="0 0 22 22" fill="#6a6a72"><circle cx="5" cy="6" r="2.2"/><rect x="10" y="5" width="9" height="2.2" rx="1.1"/><circle cx="5" cy="13" r="2.2"/><rect x="10" y="12" width="9" height="2.2" rx="1.1"/></svg>Timeline</div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#5BA8FF;"><svg width="22" height="22" viewBox="0 0 22 22" fill="#5BA8FF"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="12" y="2" width="8" height="8" rx="2"/><rect x="2" y="12" width="8" height="8" rx="2"/><rect x="12" y="12" width="8" height="8" rx="2"/></svg>Cameras</div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#6a6a72;"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#6a6a72" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="19" y2="6"/><circle cx="14" cy="6" r="2.6" fill="#0E0E11"/><line x1="3" y1="14" x2="19" y2="14"/><circle cx="8" cy="14" r="2.6" fill="#0E0E11"/></svg>Settings</div>
+        </div>
+      </div>
+    </div>
+
+      </div>
+    </div>
+
+    <div data-sec="ipad">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;"><span style="background:#1d1d1f;color:#fff;border-radius:7px;padding:5px 10px;font:700 11px/1 -apple-system;letter-spacing:.02em;">iPad</span><span style="font:600 14px/1 -apple-system;color:#3a3a3f;">Regular width — sidebarAdaptable split</span></div>
+      <div style="background:#0a0a0c;border-radius:34px;padding:13px;box-shadow:0 30px 70px rgba(0,0,0,.4);width:max-content;border:1px solid #2c2c33;">
+        <div style="width:1000px;height:712px;background:#0E0E11;border-radius:22px;overflow:hidden;display:flex;position:relative;">
+
+          <!-- SIDEBAR -->
+          <div style="width:248px;flex:none;background:#121217;border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;padding:22px 14px 14px;">
+            <div style="display:flex;align-items:center;gap:9px;padding:0 8px 18px;">
+              <div style="width:26px;height:26px;border-radius:8px;background:linear-gradient(150deg,#5BA8FF,#2f6fd0);display:flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 22 22" fill="#fff"><circle cx="5" cy="6" r="2.2"/><rect x="10" y="5" width="9" height="2.2" rx="1.1"/><circle cx="5" cy="13" r="2.2"/><rect x="10" y="12" width="9" height="2.2" rx="1.1"/></svg></div>
+              <span style="font:700 17px/1 -apple-system;color:#F4F4F6;letter-spacing:-0.02em;">Refrigate</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:3px;">
+              <div style="display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;background:rgba(91,168,255,.16);font:600 14px/1 -apple-system;color:#5BA8FF;"><svg width="18" height="18" viewBox="0 0 22 22" fill="#5BA8FF"><circle cx="5" cy="6" r="2.2"/><rect x="10" y="5" width="9" height="2.2" rx="1.1"/><circle cx="5" cy="13" r="2.2"/><rect x="10" y="12" width="9" height="2.2" rx="1.1"/></svg>Timeline</div>
+              <div style="display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;font:600 14px/1 -apple-system;color:#aeaeb6;"><svg width="18" height="18" viewBox="0 0 22 22" fill="#aeaeb6"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="12" y="2" width="8" height="8" rx="2"/><rect x="2" y="12" width="8" height="8" rx="2"/><rect x="12" y="12" width="8" height="8" rx="2"/></svg>Cameras</div>
+              <div style="display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;font:600 14px/1 -apple-system;color:#aeaeb6;"><svg width="18" height="18" viewBox="0 0 22 22" fill="none" stroke="#aeaeb6" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="19" y2="6"/><circle cx="14" cy="6" r="2.6" fill="#121217"/><line x1="3" y1="14" x2="19" y2="14"/><circle cx="8" cy="14" r="2.6" fill="#121217"/></svg>Settings</div>
+            </div>
+            <div style="height:1px;background:rgba(255,255,255,.07);margin:16px 8px;"></div>
+            <div style="font:700 9px/1 ui-monospace,monospace;color:#7a7a82;letter-spacing:.1em;padding:0 11px 10px;">CAMERAS</div>
+            <div style="display:flex;flex-direction:column;gap:1px;overflow:hidden;">
+              <sc-for list="{{ cameras }}" as="c" hint-placeholder-count="6">
+                <div style="display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:8px;">
+                  <sc-if value="{{ c.live }}" hint-placeholder-val="{{ false }}"><span style="width:7px;height:7px;border-radius:50%;background:#46DD86;box-shadow:0 0 5px #46DD86;flex:none;"></span></sc-if>
+                  <sc-if value="{{ c.offline }}" hint-placeholder-val="{{ false }}"><span style="width:7px;height:7px;border-radius:50%;background:#5a5a62;flex:none;"></span></sc-if>
+                  <span style="font:500 13px/1 -apple-system;color:#d4d4da;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ c.name }}</span>
+                  <sc-if value="{{ c.rec }}" hint-placeholder-val="{{ false }}"><span style="width:6px;height:6px;border-radius:2px;background:#F6C76B;flex:none;"></span></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <!-- MAIN: viewer + timeline (center) · events (right) -->
+          <div style="flex:1;min-width:0;display:flex;">
+
+            <!-- center: viewer + timeline -->
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.07);">
+              <div style="flex:1;min-height:0;position:relative;background:radial-gradient(130% 90% at 50% 30%,#232a37,#0c0d11);">
+                <div style="position:absolute;inset:0;background:linear-gradient(#0000 55%,#0009);"></div>
+                <div style="position:absolute;top:18px;left:20px;display:flex;align-items:center;gap:10px;">
+                  <span style="font:600 18px/1 -apple-system;color:#fff;letter-spacing:-0.01em;">Front Door</span>
+                  <span style="display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);border:1px solid rgba(246,199,107,.35);border-radius:8px;padding:6px 11px;"><span style="width:7px;height:7px;border-radius:50%;background:#F6C76B;"></span><span style="font:600 11px/1 ui-monospace,monospace;color:#F6C76B;">REC · 1:52 PM</span></span>
+                </div>
+                <div style="position:absolute;top:18px;right:20px;display:flex;gap:8px;">
+                  <div style="width:34px;height:34px;border-radius:9px;background:rgba(0,0,0,.4);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6 L2 2 L6 2 M14 6 L14 2 L10 2 M2 10 L2 14 L6 14 M14 10 L14 14 L10 14"/></svg></div>
+                  <div style="width:34px;height:34px;border-radius:9px;background:rgba(0,0,0,.4);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;"><svg width="18" height="5" viewBox="0 0 18 5" fill="#fff"><circle cx="2.5" cy="2.5" r="2.5"/><circle cx="9" cy="2.5" r="2.5"/><circle cx="15.5" cy="2.5" r="2.5"/></svg></div>
+                </div>
+                <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;"><svg width="24" height="26" viewBox="0 0 22 24" fill="#fff"><path d="M3 2 L20 12 L3 22 Z"/></svg></div>
+              </div>
+
+              <!-- thick timeline + transport -->
+              <div style="background:#111116;border-top:1px solid rgba(255,255,255,.09);padding:14px 24px 18px;">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:13px;overflow:hidden;">
+                  <div style="display:flex;align-items:center;gap:6px;background:rgba(199,146,234,.14);border-radius:7px;padding:6px 10px;flex:none;"><span style="width:6px;height:6px;border-radius:50%;background:#C792EA;"></span><span style="font:600 11px/1 ui-monospace,monospace;color:#e0cdf4;">CAR 1:52</span></div>
+                  <div style="display:flex;align-items:center;gap:6px;background:rgba(91,168,255,.14);border-radius:7px;padding:6px 10px;flex:none;"><span style="width:6px;height:6px;border-radius:50%;background:#5BA8FF;"></span><span style="font:600 11px/1 ui-monospace,monospace;color:#cfe3ff;">PERSON 1:08</span></div>
+                  <div style="margin-left:auto;display:flex;align-items:center;gap:16px;color:#fff;flex:none;">
+                    <svg width="20" height="18" viewBox="0 0 20 18" fill="#fff"><path d="M9 2 L1 9 L9 16 Z M19 2 L11 9 L19 16 Z"/></svg>
+                    <div style="width:40px;height:40px;border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;"><svg width="12" height="15" viewBox="0 0 13 16" fill="#0E0E11"><rect x="0" y="0" width="4" height="16" rx="1"/><rect x="9" y="0" width="4" height="16" rx="1"/></svg></div>
+                    <svg width="20" height="18" viewBox="0 0 20 18" fill="#fff"><path d="M11 2 L19 9 L11 16 Z M1 2 L9 9 L1 16 Z"/></svg>
+                    <div style="display:flex;align-items:center;gap:6px;background:rgba(70,221,134,.16);border-radius:9px;padding:8px 12px;"><span style="width:7px;height:7px;border-radius:50%;background:#46DD86;box-shadow:0 0 5px #46DD86;"></span><span style="font:600 11px/1 -apple-system;color:#46DD86;">Jump to Live</span></div>
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font:600 10px/1 ui-monospace,monospace;color:#7a7a82;"><span>10 AM</span><span>11 AM</span><span>12 PM</span><span>1 PM</span><span style="display:flex;align-items:center;gap:5px;color:#46DD86;"><span style="width:7px;height:7px;border-radius:50%;background:#46DD86;box-shadow:0 0 5px #46DD86;"></span>NOW · 2 PM</span></div>
+                <div style="position:relative;">
+                  <div style="display:flex;gap:2px;height:46px;border-radius:9px;overflow:hidden;">
+                    <div style="flex:4;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+                    <div style="flex:4;background:linear-gradient(160deg,#30313c,#181820);"></div>
+                    <div style="flex:4;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+                    <div style="flex:1.4;background:repeating-linear-gradient(45deg,rgba(246,199,107,.45) 0 4px,transparent 4px 8px),#141418;"></div>
+                    <div style="flex:4;background:linear-gradient(160deg,#30313c,#181820);"></div>
+                    <div style="flex:4;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+                    <div style="flex:3;background:linear-gradient(160deg,#30313c,#181820);"></div>
+                  </div>
+                  <div style="position:absolute;left:20%;top:-3px;width:3px;height:52px;border-radius:2px;background:#5BA8FF;"></div>
+                  <div style="position:absolute;left:44%;top:-3px;width:3px;height:52px;border-radius:2px;background:#C792EA;"></div>
+                  <div style="position:absolute;left:67%;top:-3px;width:3px;height:52px;border-radius:2px;background:#46DD86;"></div>
+                  <div style="position:absolute;left:75%;top:-3px;width:3px;height:52px;border-radius:2px;background:#5BA8FF;"></div>
+                  <div style="position:absolute;left:92%;top:-8px;bottom:-8px;width:2px;background:#46DD86;transform:translateX(-50%);"></div>
+                  <div style="position:absolute;left:92%;top:11px;width:26px;height:26px;border-radius:50%;background:#fff;transform:translateX(-50%);box-shadow:0 2px 9px #000a;border:4px solid #46DD86;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- right: events list -->
+            <div style="width:300px;flex:none;display:flex;flex-direction:column;">
+              <div style="padding:20px 18px 13px;border-bottom:1px solid rgba(255,255,255,.07);">
+                <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font:700 19px/1 -apple-system;color:#F4F4F6;letter-spacing:-0.02em;">Events</span><span style="font:500 12px/1 -apple-system;color:#94949E;">Today · 12</span></div>
+                <div style="display:flex;gap:6px;margin-top:13px;">
+                  <span style="font:600 11px/1 -apple-system;color:#0b0b0d;background:#5BA8FF;border-radius:7px;padding:6px 11px;">All</span>
+                  <span style="font:600 11px/1 -apple-system;color:#cfd0d6;background:#17171C;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px 11px;">Person</span>
+                  <span style="font:600 11px/1 -apple-system;color:#cfd0d6;background:#17171C;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px 11px;">Vehicle</span>
+                  <span style="font:600 11px/1 -apple-system;color:#cfd0d6;background:#17171C;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px 11px;">Animal</span>
+                </div>
+              </div>
+              <div style="flex:1;overflow:hidden;">
+                <sc-for list="{{ events }}" as="ev" hint-placeholder-count="7">
+                  <sc-if value="{{ ev.notGap }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex;align-items:center;gap:11px;padding:10px 18px;border-bottom:1px solid rgba(255,255,255,.05);">
+                      <div style="width:64px;height:44px;border-radius:7px;background:linear-gradient(150deg,#262630,#0f0f13);flex:none;border-left:3px solid {{ ev.color }};position:relative;overflow:hidden;"><span style="position:absolute;bottom:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;font:600 8px/1 ui-monospace,monospace;padding:2px 4px;border-radius:3px;">{{ ev.dur }}</span></div>
+                      <div style="flex:1;min-width:0;">
+                        <div style="display:flex;align-items:center;gap:6px;font:600 13px/1 -apple-system;color:#F4F4F6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:50%;background:{{ ev.color }};flex:none;"></span>{{ ev.oneline }}</div>
+                        <div style="font:400 11px/1.2 -apple-system;color:#94949E;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ev.sub }}</div>
+                      </div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ ev.gap }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex;align-items:center;gap:8px;padding:8px 18px;background:rgba(255,255,255,.015);border-bottom:1px solid rgba(255,255,255,.05);">
+                      <div style="width:64px;height:1px;background:repeating-linear-gradient(90deg,#5a5a62 0 4px,transparent 4px 8px);flex:none;"></div>
+                      <span style="font:500 10px/1 -apple-system;color:#7a7a82;">No footage · {{ ev.gapRange }}</span>
+                    </div>
+                  </sc-if>
+                </sc-for>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <div data-sec="light">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;"><span style="background:#1d1d1f;color:#fff;border-radius:7px;padding:5px 10px;font:700 11px/1 -apple-system;letter-spacing:.02em;">Light mode</span><span style="font:600 14px/1 -apple-system;color:#3a3a3f;">Secondary theme</span></div>
+      <div style="display:flex;gap:44px;align-items:flex-start;">
+
+        <!-- LIGHT · TIMELINE -->
+        <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start;">
+          <div style="font:600 11px/1 -apple-system;color:#8a8a90;letter-spacing:.07em;">TIMELINE</div>
+          <div style="width:340px;height:712px;background:#EFEFF2;border-radius:44px;border:1px solid #c9c9cf;box-shadow:0 26px 54px rgba(0,0,0,.22);position:relative;overflow:hidden;flex:none;">
+            <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:94px;height:27px;background:#000;border-radius:16px;z-index:40;"></div>
+            <div style="height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;"><span style="font:600 14px/1 -apple-system;color:#16161A;">9:41</span><svg width="48" height="13" viewBox="0 0 48 13" fill="#16161A"><rect x="0" y="6" width="3" height="7" rx="1"/><rect x="5" y="4" width="3" height="9" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1" fill-opacity=".4"/><rect x="26" y="1.5" width="18" height="10" rx="3" fill="none" stroke="#16161A" stroke-opacity=".5"/><rect x="28" y="3.5" width="13" height="6" rx="1.5"/><rect x="45" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg></div>
+
+            <div style="padding:2px 16px 0;display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:baseline;gap:8px;"><span style="font:700 21px/1 -apple-system;color:#16161A;letter-spacing:-0.03em;">Timeline</span><span style="font:500 11px/1 -apple-system;color:#6E6E78;">Today</span></div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <div style="display:flex;align-items:center;gap:5px;background:rgba(30,157,87,.12);border-radius:7px;padding:5px 8px;"><span style="width:6px;height:6px;border-radius:50%;background:#1E9D57;box-shadow:0 0 5px rgba(30,157,87,.7);"></span><span style="font:600 10px/1 -apple-system;color:#1E9D57;">4 live</span></div>
+                <div style="width:28px;height:28px;border-radius:7px;background:#fff;border:1px solid rgba(0,0,0,.07);display:flex;align-items:center;justify-content:center;"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#6E6E78" stroke-width="1.7" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="6" y1="12" x2="10" y2="12"/></svg></div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:5px;padding:11px 16px 9px;overflow:hidden;">
+              <sc-for list="{{ liveTiles }}" as="t" hint-placeholder-count="5">
+                <div style="width:62px;height:40px;border-radius:6px;background:linear-gradient(160deg,#2a2a32,#14141a);position:relative;flex:none;overflow:hidden;">
+                  <span style="position:absolute;top:4px;left:4px;width:5px;height:5px;border-radius:50%;background:#46DD86;box-shadow:0 0 4px rgba(70,221,134,.9);"></span>
+                  <span style="position:absolute;bottom:3px;left:5px;right:3px;font:600 7px/1.1 -apple-system;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ t.name }}</span>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="border-top:1px solid rgba(0,0,0,.07);">
+              <sc-for list="{{ events }}" as="ev" hint-placeholder-count="7">
+                <sc-if value="{{ ev.notGap }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex;align-items:center;gap:9px;padding:7px 14px;border-bottom:1px solid rgba(0,0,0,.06);background:#fff;">
+                    <div style="width:52px;height:36px;border-radius:5px;background:linear-gradient(150deg,#2a2a32,#14141a);flex:none;border-left:2px solid {{ ev.color }};"></div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="display:flex;align-items:center;gap:6px;font:600 12px/1 -apple-system;color:#16161A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:50%;background:{{ ev.color }};flex:none;"></span>{{ ev.oneline }}</div>
+                      <div style="font:400 10px/1.2 -apple-system;color:#6E6E78;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ev.sub }}</div>
+                    </div>
+                    <svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="#b6b6be" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="M1 1 L6 6 L1 11"/></svg>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ ev.gap }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;align-items:center;gap:7px;padding:6px 14px;background:#e7e7ec;border-bottom:1px solid rgba(0,0,0,.06);">
+                    <div style="width:52px;height:1px;background:repeating-linear-gradient(90deg,#a6a6ae 0 4px,transparent 4px 8px);flex:none;"></div>
+                    <span style="font:500 10px/1 -apple-system;color:#8a8a92;">No footage · {{ ev.gapRange }}</span>
+                  </div>
+                </sc-if>
+              </sc-for>
+            </div>
+
+            <div style="position:absolute;left:0;right:0;bottom:64px;z-index:18;background:rgba(255,255,255,.92);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-top:1px solid rgba(0,0,0,.08);padding:10px 14px 13px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font:600 9px/1 ui-monospace,monospace;color:#8a8a92;"><span>12 PM</span><span>1 PM</span><span style="display:flex;align-items:center;gap:4px;color:#1E9D57;"><span style="width:6px;height:6px;border-radius:50%;background:#1E9D57;box-shadow:0 0 5px rgba(30,157,87,.7);"></span>NOW</span></div>
+              <div style="position:relative;margin:0 1px;">
+                <div style="display:flex;gap:2px;height:40px;border-radius:8px;overflow:hidden;">
+                  <div style="flex:3;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+                  <div style="flex:3;background:linear-gradient(160deg,#30313c,#181820);"></div>
+                  <div style="flex:1.4;background:repeating-linear-gradient(45deg,rgba(176,125,8,.5) 0 3px,transparent 3px 6px),#2a2a32;"></div>
+                  <div style="flex:3;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+                  <div style="flex:3;background:linear-gradient(160deg,#30313c,#181820);"></div>
+                  <div style="flex:2;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+                </div>
+                <div style="position:absolute;left:30%;top:-3px;width:3px;height:46px;border-radius:2px;background:#8E5BD0;"></div>
+                <div style="position:absolute;left:55%;top:-3px;width:3px;height:46px;border-radius:2px;background:#1E9D57;"></div>
+                <div style="position:absolute;left:62%;top:-3px;width:3px;height:46px;border-radius:2px;background:#2F7BE0;"></div>
+                <div style="position:absolute;left:78%;top:-3px;width:3px;height:46px;border-radius:2px;background:#2F7BE0;"></div>
+                <div style="position:absolute;left:92%;top:-7px;bottom:-7px;width:2px;background:#1E9D57;transform:translateX(-50%);"></div>
+                <div style="position:absolute;left:92%;top:9px;width:24px;height:24px;border-radius:50%;background:#fff;transform:translateX(-50%);box-shadow:0 2px 8px rgba(0,0,0,.25);border:4px solid #1E9D57;"></div>
+              </div>
+            </div>
+
+            <div style="position:absolute;bottom:0;left:0;right:0;height:64px;display:flex;justify-content:space-around;align-items:center;padding-bottom:10px;background:rgba(255,255,255,.82);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid rgba(0,0,0,.08);z-index:20;">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#2F7BE0;"><svg width="22" height="22" viewBox="0 0 22 22" fill="#2F7BE0"><circle cx="5" cy="6" r="2.2"/><rect x="10" y="5" width="9" height="2.2" rx="1.1"/><circle cx="5" cy="13" r="2.2"/><rect x="10" y="12" width="9" height="2.2" rx="1.1"/></svg>Timeline</div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#8a8a92;"><svg width="22" height="22" viewBox="0 0 22 22" fill="#8a8a92"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="12" y="2" width="8" height="8" rx="2"/><rect x="2" y="12" width="8" height="8" rx="2"/><rect x="12" y="12" width="8" height="8" rx="2"/></svg>Cameras</div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#8a8a92;"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#8a8a92" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="19" y2="6"/><circle cx="14" cy="6" r="2.6" fill="#EFEFF2"/><line x1="3" y1="14" x2="19" y2="14"/><circle cx="8" cy="14" r="2.6" fill="#EFEFF2"/></svg>Settings</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIGHT · EVENT DETAIL -->
+        <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start;">
+          <div style="font:600 11px/1 -apple-system;color:#8a8a90;letter-spacing:.07em;">EVENT DETAIL</div>
+          <div style="width:340px;height:712px;background:#EFEFF2;border-radius:44px;border:1px solid #c9c9cf;box-shadow:0 26px 54px rgba(0,0,0,.22);position:relative;overflow:hidden;flex:none;">
+            <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:94px;height:27px;background:#000;border-radius:16px;z-index:40;"></div>
+            <div style="height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;"><span style="font:600 14px/1 -apple-system;color:#16161A;">9:41</span><svg width="48" height="13" viewBox="0 0 48 13" fill="#16161A"><rect x="0" y="6" width="3" height="7" rx="1"/><rect x="5" y="4" width="3" height="9" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1" fill-opacity=".4"/><rect x="26" y="1.5" width="18" height="10" rx="3" fill="none" stroke="#16161A" stroke-opacity=".5"/><rect x="28" y="3.5" width="13" height="6" rx="1.5"/><rect x="45" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg></div>
+
+            <div style="display:flex;align-items:center;gap:9px;padding:2px 14px 8px;">
+              <svg width="10" height="16" viewBox="0 0 11 18" fill="none" stroke="#16161A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2 L2 9 L9 16"/></svg>
+              <span style="font:600 13px/1 -apple-system;color:#16161A;">Person</span>
+              <span style="font:700 10px/1 ui-monospace,monospace;color:#2F7BE0;background:rgba(47,123,224,.12);padding:3px 6px;border-radius:5px;">87%</span>
+            </div>
+
+            <div style="padding:0 14px;">
+              <div style="position:relative;height:158px;border-radius:9px;overflow:hidden;background:radial-gradient(120% 90% at 45% 35%,#2a313e,#0e0f13);">
+                <span style="position:absolute;top:7px;left:7px;background:#2F7BE0;color:#fff;font:700 9px/1 ui-monospace,monospace;padding:4px 6px;border-radius:5px;">PERSON 87%</span>
+                <span style="position:absolute;bottom:7px;right:7px;background:rgba(0,0,0,.6);color:#fff;font:600 9px/1 ui-monospace,monospace;padding:3px 6px;border-radius:5px;">0:14</span>
+                <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.2);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;"><svg width="15" height="17" viewBox="0 0 18 20" fill="#fff"><path d="M2 1 L17 10 L2 19 Z"/></svg></div>
+              </div>
+
+              <div style="font:500 10px/1.4 ui-monospace,monospace;color:#6E6E78;margin-top:10px;">Front Door · Porch · Today 1:52 PM</div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:11px;">
+                <div style="background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:8px;padding:8px 10px;"><div style="font:600 8px/1 ui-monospace,monospace;color:#9a9aa2;">FACE</div><div style="display:flex;align-items:center;gap:4px;margin-top:5px;font:700 13px/1 -apple-system;color:#16161A;">Taylor <svg width="11" height="11" viewBox="0 0 13 13" fill="none" stroke="#1E9D57" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7 L5 10 L11 3"/></svg></div></div>
+                <div style="background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:8px;padding:8px 10px;"><div style="font:600 8px/1 ui-monospace,monospace;color:#9a9aa2;">DURATION</div><div style="margin-top:5px;font:700 13px/1 ui-monospace,monospace;color:#16161A;">0:14</div></div>
+                <div style="background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:8px;padding:8px 10px;"><div style="font:600 8px/1 ui-monospace,monospace;color:#9a9aa2;">TOP SCORE</div><div style="margin-top:5px;font:700 13px/1 ui-monospace,monospace;color:#16161A;">87%</div></div>
+                <div style="background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:8px;padding:8px 10px;"><div style="font:600 8px/1 ui-monospace,monospace;color:#9a9aa2;">ZONE</div><div style="display:flex;align-items:center;gap:5px;margin-top:5px;font:700 13px/1 -apple-system;color:#16161A;"><span style="width:6px;height:6px;border-radius:50%;background:#B07D08;"></span>Porch</div></div>
+              </div>
+
+              <div style="margin-top:12px;">
+                <div style="font:600 8px/1 ui-monospace,monospace;color:#9a9aa2;margin-bottom:7px;">AROUND THIS TIME</div>
+                <div style="position:relative;">
+                  <div style="display:flex;gap:2px;height:30px;border-radius:6px;overflow:hidden;">
+                    <div style="flex:1;background:linear-gradient(160deg,#2a313e,#15151c);"></div>
+                    <div style="flex:1;background:linear-gradient(160deg,#2e2f3a,#17171e);"></div>
+                    <div style="flex:1;background:linear-gradient(160deg,#2a313e,#15151c);outline:2px solid #2F7BE0;outline-offset:-2px;"></div>
+                    <div style="flex:1;background:linear-gradient(160deg,#2e2f3a,#17171e);"></div>
+                    <div style="flex:1;background:linear-gradient(160deg,#2a313e,#15151c);"></div>
+                  </div>
+                  <div style="position:absolute;left:14%;top:-2px;width:3px;height:9px;border-radius:2px;background:#8E5BD0;"></div>
+                  <div style="position:absolute;left:36%;top:-2px;width:3px;height:9px;border-radius:2px;background:#1E9D57;"></div>
+                  <div style="position:absolute;left:78%;top:-2px;width:3px;height:9px;border-radius:2px;background:#8E5BD0;"></div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:6px;margin-top:13px;">
+                <div style="flex:1;background:#2F7BE0;border-radius:8px;padding:10px;display:flex;align-items:center;justify-content:center;gap:6px;font:600 12px/1 -apple-system;color:#fff;"><span style="width:6px;height:6px;border-radius:50%;background:#fff;"></span>Go Live</div>
+                <div style="flex:1;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;padding:10px;display:flex;align-items:center;justify-content:center;font:600 12px/1 -apple-system;color:#16161A;">Timeline</div>
+                <div style="width:40px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;display:flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#16161A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 L8 2 L5 5 M8 2 L8 10 M3 9 L3 13 L13 13 L13 9"/></svg></div>
+                <div style="width:40px;background:#fff;border:1px solid rgba(218,59,59,.3);border-radius:8px;display:flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#DA3B3B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4 L13 4 M6 4 L6 2 L10 2 L10 4 M4 4 L5 14 L11 14 L12 4"/></svg></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIGHT · CAMERAS -->
+        <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start;">
+          <div style="font:600 11px/1 -apple-system;color:#8a8a90;letter-spacing:.07em;">CAMERAS</div>
+          <div style="width:340px;height:712px;background:#EFEFF2;border-radius:44px;border:1px solid #c9c9cf;box-shadow:0 26px 54px rgba(0,0,0,.22);position:relative;overflow:hidden;flex:none;">
+            <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:94px;height:27px;background:#000;border-radius:16px;z-index:40;"></div>
+            <div style="height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;"><span style="font:600 14px/1 -apple-system;color:#16161A;">9:41</span><svg width="48" height="13" viewBox="0 0 48 13" fill="#16161A"><rect x="0" y="6" width="3" height="7" rx="1"/><rect x="5" y="4" width="3" height="9" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1" fill-opacity=".4"/><rect x="26" y="1.5" width="18" height="10" rx="3" fill="none" stroke="#16161A" stroke-opacity=".5"/><rect x="28" y="3.5" width="13" height="6" rx="1.5"/><rect x="45" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg></div>
+
+            <div style="padding:6px 22px 0;display:flex;align-items:flex-start;justify-content:space-between;">
+              <div>
+                <div style="font:700 30px/1 -apple-system;color:#16161A;letter-spacing:-0.03em;">Cameras</div>
+                <div style="font:400 13px/1 -apple-system;color:#6E6E78;margin-top:8px;">6 cameras · 4 live</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <div style="width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid rgba(0,0,0,.07);display:flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 16 16" fill="#6E6E78"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg></div>
+                <div style="width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid rgba(0,0,0,.07);display:flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6E6E78" stroke-width="1.6" stroke-linecap="round"><path d="M5 3 L3 5 L5 7 M3 5 L13 5 M11 9 L13 11 L11 13 M13 11 L3 11"/></svg></div>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px 22px 0;">
+              <sc-for list="{{ cameras }}" as="c" hint-placeholder-count="6">
+                <div style="border-radius:12px;overflow:hidden;background:#fff;border:1px solid rgba(0,0,0,.07);box-shadow:0 1px 3px rgba(0,0,0,.05);">
+                  <div style="position:relative;height:86px;background:linear-gradient(150deg,#2a2a32,#121218);">
+                    <div style="position:absolute;top:8px;left:8px;display:flex;gap:5px;">
+                      <sc-if value="{{ c.live }}" hint-placeholder-val="{{ false }}"><span style="background:rgba(30,157,87,.95);color:#fff;font:700 8px/1 -apple-system;padding:3px 6px;border-radius:4px;letter-spacing:.03em;">LIVE</span></sc-if>
+                      <sc-if value="{{ c.rec }}" hint-placeholder-val="{{ false }}"><span style="background:rgba(176,125,8,.95);color:#fff;font:700 8px/1 -apple-system;padding:3px 6px;border-radius:4px;letter-spacing:.03em;">REC</span></sc-if>
+                      <sc-if value="{{ c.offline }}" hint-placeholder-val="{{ false }}"><span style="background:rgba(120,120,128,.92);color:#fff;font:700 8px/1 -apple-system;padding:3px 6px;border-radius:4px;letter-spacing:.03em;">OFFLINE</span></sc-if>
+                    </div>
+                    <sc-if value="{{ c.offline }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4);"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#9a9aa2" stroke-width="1.8" stroke-linecap="round"><path d="M3 3 L19 19 M4 8 a10 10 0 0 1 4-3 M11 5 a10 10 0 0 1 7 3"/></svg></div></sc-if>
+                    <sc-if value="{{ c.rec }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(90deg,#4a5160 0 10px,#33333c 10px 13px);"></div></sc-if>
+                  </div>
+                  <div style="padding:9px 11px 11px;">
+                    <div style="font:600 14px/1 -apple-system;color:#16161A;">{{ c.name }}</div>
+                    <div style="display:flex;align-items:center;gap:6px;margin-top:7px;"><span style="width:6px;height:6px;border-radius:2px;background:{{ c.color }};flex:none;"></span><span style="font:400 11px/1.2 -apple-system;color:#6E6E78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ c.det }}</span></div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="position:absolute;bottom:0;left:0;right:0;height:64px;display:flex;justify-content:space-around;align-items:center;padding-bottom:10px;background:rgba(255,255,255,.82);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid rgba(0,0,0,.08);z-index:20;">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#8a8a92;"><svg width="22" height="22" viewBox="0 0 22 22" fill="#8a8a92"><circle cx="5" cy="6" r="2.2"/><rect x="10" y="5" width="9" height="2.2" rx="1.1"/><circle cx="5" cy="13" r="2.2"/><rect x="10" y="12" width="9" height="2.2" rx="1.1"/></svg>Timeline</div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#2F7BE0;"><svg width="22" height="22" viewBox="0 0 22 22" fill="#2F7BE0"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="12" y="2" width="8" height="8" rx="2"/><rect x="2" y="12" width="8" height="8" rx="2"/><rect x="12" y="12" width="8" height="8" rx="2"/></svg>Cameras</div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#8a8a92;"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#8a8a92" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="19" y2="6"/><circle cx="14" cy="6" r="2.6" fill="#EFEFF2"/><line x1="3" y1="14" x2="19" y2="14"/><circle cx="8" cy="14" r="2.6" fill="#EFEFF2"/></svg>Settings</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div data-sec="degraded">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;"><span style="background:#8a6a1a;color:#fff;border-radius:7px;padding:5px 10px;font:700 11px/1 -apple-system;letter-spacing:.02em;">Degraded</span><span style="font:600 14px/1 -apple-system;color:#3a3a3f;">Phase-6 — footage layer not built yet</span></div>
+      <div style="font:400 13px/1.5 -apple-system;color:#6e6e76;max-width:560px;margin-bottom:20px;">Detections still drive the timeline and cards; the footage rail, scrubbing, and continuous playback degrade gracefully to a clear "recordings unavailable" affordance until the recording backend ships.</div>
+      <div style="display:flex;gap:44px;align-items:flex-start;">
+
+        <!-- DEGRADED · TIMELINE -->
+        <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start;">
+          <div style="font:600 11px/1 -apple-system;color:#8a8a90;letter-spacing:.07em;">TIMELINE</div>
+          <div style="width:340px;height:712px;background:#0E0E11;border-radius:44px;border:1px solid #2c2c33;box-shadow:0 26px 54px rgba(0,0,0,.38);position:relative;overflow:hidden;flex:none;">
+            <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:94px;height:27px;background:#000;border-radius:16px;z-index:40;"></div>
+            <div style="height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;"><span style="font:600 14px/1 -apple-system;color:#F4F4F6;">9:41</span><svg width="48" height="13" viewBox="0 0 48 13" fill="#F4F4F6"><rect x="0" y="6" width="3" height="7" rx="1"/><rect x="5" y="4" width="3" height="9" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1" fill-opacity=".4"/><rect x="26" y="1.5" width="18" height="10" rx="3" fill="none" stroke="#F4F4F6" stroke-opacity=".5"/><rect x="28" y="3.5" width="13" height="6" rx="1.5"/><rect x="45" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg></div>
+
+            <div style="padding:2px 16px 0;display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:baseline;gap:8px;"><span style="font:700 21px/1 -apple-system;color:#F4F4F6;letter-spacing:-0.03em;">Timeline</span><span style="font:500 11px/1 -apple-system;color:#94949E;">Today</span></div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <div style="display:flex;align-items:center;gap:5px;background:rgba(70,221,134,.14);border-radius:7px;padding:5px 8px;"><span style="width:6px;height:6px;border-radius:50%;background:#46DD86;box-shadow:0 0 5px #46DD86;"></span><span style="font:600 10px/1 -apple-system;color:#46DD86;">4 live</span></div>
+                <div style="width:28px;height:28px;border-radius:7px;background:#17171C;display:flex;align-items:center;justify-content:center;"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#94949E" stroke-width="1.7" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="6" y1="12" x2="10" y2="12"/></svg></div>
+              </div>
+            </div>
+
+            <!-- footage-unavailable banner -->
+            <div style="margin:11px 16px 0;display:flex;align-items:center;gap:9px;padding:9px 11px;background:rgba(246,199,107,.1);border:1px solid rgba(246,199,107,.24);border-radius:9px;">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#F6C76B" stroke-width="1.6"><circle cx="8" cy="8" r="6.4"/><line x1="8" y1="7" x2="8" y2="11.2" stroke-linecap="round"/><circle cx="8" cy="4.8" r="0.4" fill="#F6C76B" stroke-width="1"/></svg>
+              <div style="flex:1;"><div style="font:600 11px/1 -apple-system;color:#F6C76B;">Recordings unavailable</div><div style="font:400 10px/1.3 -apple-system;color:#94949E;margin-top:3px;">Live & detections work · continuous footage coming soon</div></div>
+            </div>
+
+            <div style="display:flex;gap:5px;padding:11px 16px 9px;overflow:hidden;">
+              <sc-for list="{{ liveTiles }}" as="t" hint-placeholder-count="5">
+                <div style="width:62px;height:40px;border-radius:6px;background:linear-gradient(160deg,#1d1d24,#0f0f13);border:1px solid rgba(255,255,255,.07);position:relative;flex:none;overflow:hidden;">
+                  <span style="position:absolute;top:4px;left:4px;width:5px;height:5px;border-radius:50%;background:#46DD86;box-shadow:0 0 4px rgba(70,221,134,.9);"></span>
+                  <span style="position:absolute;bottom:3px;left:5px;right:3px;font:600 7px/1.1 -apple-system;color:#e8e8ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ t.name }}</span>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="border-top:1px solid rgba(255,255,255,.06);">
+              <sc-for list="{{ events }}" as="ev" hint-placeholder-count="6">
+                <sc-if value="{{ ev.notGap }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex;align-items:center;gap:9px;padding:7px 14px;border-bottom:1px solid rgba(255,255,255,.05);">
+                    <div style="width:52px;height:36px;border-radius:5px;background:linear-gradient(150deg,#262630,#0f0f13);flex:none;position:relative;overflow:hidden;border-left:2px solid {{ ev.color }};"></div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="display:flex;align-items:center;gap:6px;font:600 12px/1 -apple-system;color:#F4F4F6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:50%;background:{{ ev.color }};flex:none;"></span>{{ ev.oneline }}</div>
+                      <div style="font:400 10px/1.2 -apple-system;color:#94949E;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ev.sub }}</div>
+                    </div>
+                    <svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="#5a5a62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="M1 1 L6 6 L1 11"/></svg>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ ev.gap }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;align-items:center;gap:7px;padding:6px 14px;background:rgba(255,255,255,.015);border-bottom:1px solid rgba(255,255,255,.05);">
+                    <div style="width:52px;height:1px;background:repeating-linear-gradient(90deg,#5a5a62 0 4px,transparent 4px 8px);flex:none;"></div>
+                    <span style="font:500 10px/1 -apple-system;color:#7a7a82;">No footage · {{ ev.gapRange }}</span>
+                  </div>
+                </sc-if>
+              </sc-for>
+            </div>
+
+            <!-- degraded timeline bar: flat, disabled, ticks only -->
+            <div style="position:absolute;left:0;right:0;bottom:64px;z-index:18;background:rgba(15,15,19,.94);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-top:1px solid rgba(255,255,255,.1);padding:11px 14px 14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
+                <span style="display:flex;align-items:center;gap:6px;font:600 10px/1 -apple-system;color:#94949E;"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#7a7a82" stroke-width="1.6"><circle cx="8" cy="8" r="6.4"/><line x1="8" y1="7" x2="8" y2="11.2" stroke-linecap="round"/></svg>Scrub timeline unavailable</span>
+                <span style="font:600 9px/1 ui-monospace,monospace;color:#7a7a82;">events only</span>
+              </div>
+              <div style="position:relative;height:34px;border-radius:8px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 6px,transparent 6px 12px),#16161b;border:1px dashed rgba(255,255,255,.1);">
+                <div style="position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(255,255,255,.07);"></div>
+                <div style="position:absolute;left:30%;top:9px;width:2px;height:16px;border-radius:1px;background:#C792EA;opacity:.5;"></div>
+                <div style="position:absolute;left:55%;top:9px;width:2px;height:16px;border-radius:1px;background:#46DD86;opacity:.5;"></div>
+                <div style="position:absolute;left:62%;top:9px;width:2px;height:16px;border-radius:1px;background:#5BA8FF;opacity:.5;"></div>
+                <div style="position:absolute;left:78%;top:9px;width:2px;height:16px;border-radius:1px;background:#5BA8FF;opacity:.5;"></div>
+              </div>
+            </div>
+
+            <div style="position:absolute;bottom:0;left:0;right:0;height:64px;display:flex;justify-content:space-around;align-items:center;padding-bottom:10px;background:rgba(16,16,20,.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid rgba(255,255,255,.09);z-index:20;">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#5BA8FF;"><svg width="22" height="22" viewBox="0 0 22 22" fill="#5BA8FF"><circle cx="5" cy="6" r="2.2"/><rect x="10" y="5" width="9" height="2.2" rx="1.1"/><circle cx="5" cy="13" r="2.2"/><rect x="10" y="12" width="9" height="2.2" rx="1.1"/></svg>Timeline</div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#6a6a72;"><svg width="22" height="22" viewBox="0 0 22 22" fill="#6a6a72"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="12" y="2" width="8" height="8" rx="2"/><rect x="2" y="12" width="8" height="8" rx="2"/><rect x="12" y="12" width="8" height="8" rx="2"/></svg>Cameras</div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1 -apple-system;color:#6a6a72;"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#6a6a72" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="19" y2="6"/><circle cx="14" cy="6" r="2.6" fill="#0E0E11"/><line x1="3" y1="14" x2="19" y2="14"/><circle cx="8" cy="14" r="2.6" fill="#0E0E11"/></svg>Settings</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DEGRADED · SCRUBBER -->
+        <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start;">
+          <div style="font:600 11px/1 -apple-system;color:#8a8a90;letter-spacing:.07em;">SCRUBBER → EVENT CLIP</div>
+          <div style="width:340px;height:712px;background:#0E0E11;border-radius:44px;border:1px solid #2c2c33;box-shadow:0 26px 54px rgba(0,0,0,.38);position:relative;overflow:hidden;flex:none;">
+            <div style="position:absolute;inset:0;background:radial-gradient(130% 80% at 50% 26%,#232a37,#0c0d11);"></div>
+            <div style="position:absolute;inset:0;background:linear-gradient(#0000 50%,#000b);"></div>
+            <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:94px;height:27px;background:#000;border-radius:16px;z-index:40;"></div>
+            <div style="height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 7px;position:relative;z-index:10;"><span style="font:600 14px/1 -apple-system;color:#F4F4F6;">9:41</span><svg width="48" height="13" viewBox="0 0 48 13" fill="#F4F4F6"><rect x="0" y="6" width="3" height="7" rx="1"/><rect x="5" y="4" width="3" height="9" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1" fill-opacity=".4"/><rect x="26" y="1.5" width="18" height="10" rx="3" fill="none" stroke="#F4F4F6" stroke-opacity=".5"/><rect x="28" y="3.5" width="13" height="6" rx="1.5"/><rect x="45" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg></div>
+
+            <div style="position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:2px 14px;">
+              <div style="width:28px;height:28px;border-radius:7px;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;"><svg width="10" height="16" viewBox="0 0 11 18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2 L2 9 L9 16"/></svg></div>
+              <div style="font:600 14px/1 -apple-system;color:#fff;">Front Door</div>
+              <div style="width:28px;height:28px;border-radius:7px;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;"><svg width="16" height="4" viewBox="0 0 18 5" fill="#fff"><circle cx="2.5" cy="2.5" r="2.5"/><circle cx="9" cy="2.5" r="2.5"/><circle cx="15.5" cy="2.5" r="2.5"/></svg></div>
+            </div>
+
+            <div style="position:relative;z-index:10;display:flex;justify-content:center;margin-top:9px;">
+              <div style="display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.5);border-radius:7px;padding:5px 10px;"><svg width="11" height="11" viewBox="0 0 12 12" fill="#5BA8FF"><path d="M2 1 L10 6 L2 11 Z"/></svg><span style="font:600 10px/1 ui-monospace,monospace;color:#9fc7f5;">Event clip · 1:52 PM</span></div>
+            </div>
+
+            <div style="position:absolute;top:268px;left:50%;transform:translateX(-50%);z-index:10;width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.4);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;"><svg width="19" height="21" viewBox="0 0 22 24" fill="#fff"><path d="M3 2 L20 12 L3 22 Z"/></svg></div>
+
+            <div style="position:absolute;left:9px;right:9px;bottom:13px;z-index:15;background:#111116;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 12px 13px;">
+              <div style="display:flex;gap:5px;overflow:hidden;margin-bottom:11px;">
+                <div style="display:flex;align-items:center;gap:5px;background:rgba(199,146,234,.14);border-radius:5px;padding:4px 7px;flex:none;"><span style="width:5px;height:5px;border-radius:50%;background:#C792EA;"></span><span style="font:600 9px/1 ui-monospace,monospace;color:#e0cdf4;">CAR 1:52</span></div>
+                <div style="display:flex;align-items:center;gap:5px;background:rgba(91,168,255,.14);border-radius:5px;padding:4px 7px;flex:none;"><span style="width:5px;height:5px;border-radius:50%;background:#5BA8FF;"></span><span style="font:600 9px/1 ui-monospace,monospace;color:#cfe3ff;">PERSON 1:08</span></div>
+                <div style="display:flex;align-items:center;gap:5px;background:rgba(70,221,134,.12);border-radius:5px;padding:4px 7px;flex:none;"><span style="width:5px;height:5px;border-radius:50%;background:#46DD86;"></span><span style="font:600 9px/1 ui-monospace,monospace;color:#8be0a8;">DOG 12:33</span></div>
+              </div>
+              <div style="position:relative;height:34px;border-radius:8px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 6px,transparent 6px 12px),#16161b;border:1px dashed rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;gap:7px;">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#7a7a82" stroke-width="1.6"><circle cx="8" cy="8" r="6.4"/><line x1="8" y1="7" x2="8" y2="11.2" stroke-linecap="round"/></svg>
+                <span style="font:600 10px/1 -apple-system;color:#94949E;">Continuous recording unavailable — jump between events</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;">
+                <div style="display:flex;align-items:center;gap:16px;color:#fff;">
+                  <svg width="16" height="14" viewBox="0 0 20 18" fill="#5a5a62"><path d="M9 2 L1 9 L9 16 Z M19 2 L11 9 L19 16 Z"/></svg>
+                  <div style="width:34px;height:34px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;"><svg width="11" height="13" viewBox="0 0 14 16" fill="#0E0E11"><path d="M2 1 L13 8 L2 15 Z"/></svg></div>
+                  <svg width="16" height="14" viewBox="0 0 20 18" fill="#5a5a62"><path d="M11 2 L19 9 L11 16 Z M1 2 L9 9 L1 16 Z"/></svg>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;background:rgba(70,221,134,.16);border-radius:7px;padding:6px 10px;"><span style="width:6px;height:6px;border-radius:50%;background:#46DD86;box-shadow:0 0 5px #46DD86;"></span><span style="font:600 10px/1 -apple-system;color:#46DD86;">Live</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div data-sec="macos">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;"><span style="background:#1d1d1f;color:#fff;border-radius:7px;padding:5px 10px;font:700 11px/1 -apple-system;letter-spacing:.02em;">macOS</span><span style="font:600 14px/1 -apple-system;color:#3a3a3f;">Desktop — sidebar · viewer + timeline · events</span></div>
+      <div style="width:1180px;background:#0E0E11;border-radius:13px;overflow:hidden;box-shadow:0 34px 80px rgba(0,0,0,.42);border:1px solid #2c2c33;">
+
+        <!-- title bar -->
+        <div style="height:42px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#16161b;border-bottom:1px solid rgba(255,255,255,.07);position:relative;">
+          <span style="width:12px;height:12px;border-radius:50%;background:#FF5F57;"></span>
+          <span style="width:12px;height:12px;border-radius:50%;background:#FEBC2E;"></span>
+          <span style="width:12px;height:12px;border-radius:50%;background:#28C840;"></span>
+          <span style="position:absolute;left:50%;transform:translateX(-50%);font:600 13px/1 -apple-system;color:#aeaeb6;">Refrigate — Front Door</span>
+          <div style="margin-left:auto;display:flex;gap:14px;align-items:center;">
+            <svg width="17" height="17" viewBox="0 0 16 16" fill="#7a7a82"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+            <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="#7a7a82" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="6" y1="12" x2="10" y2="12"/></svg>
+          </div>
+        </div>
+
+        <div style="display:flex;height:700px;">
+
+          <!-- sidebar -->
+          <div style="width:212px;flex:none;background:#121217;border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;padding:16px 12px;">
+            <div style="display:flex;flex-direction:column;gap:2px;">
+              <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(91,168,255,.16);font:600 13px/1 -apple-system;color:#5BA8FF;"><svg width="16" height="16" viewBox="0 0 22 22" fill="#5BA8FF"><circle cx="5" cy="6" r="2.2"/><rect x="10" y="5" width="9" height="2.2" rx="1.1"/><circle cx="5" cy="13" r="2.2"/><rect x="10" y="12" width="9" height="2.2" rx="1.1"/></svg>Timeline</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font:600 13px/1 -apple-system;color:#aeaeb6;"><svg width="16" height="16" viewBox="0 0 22 22" fill="#aeaeb6"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="12" y="2" width="8" height="8" rx="2"/><rect x="2" y="12" width="8" height="8" rx="2"/><rect x="12" y="12" width="8" height="8" rx="2"/></svg>Cameras</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font:600 13px/1 -apple-system;color:#aeaeb6;"><svg width="16" height="16" viewBox="0 0 22 22" fill="none" stroke="#aeaeb6" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="19" y2="6"/><circle cx="14" cy="6" r="2.6" fill="#121217"/><line x1="3" y1="14" x2="19" y2="14"/><circle cx="8" cy="14" r="2.6" fill="#121217"/></svg>Settings</div>
+            </div>
+            <div style="height:1px;background:rgba(255,255,255,.07);margin:14px 6px;"></div>
+            <div style="font:700 9px/1 ui-monospace,monospace;color:#7a7a82;letter-spacing:.1em;padding:0 10px 9px;">CAMERAS</div>
+            <div style="display:flex;flex-direction:column;gap:1px;overflow:hidden;">
+              <sc-for list="{{ cameras }}" as="c" hint-placeholder-count="6">
+                <div style="display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:7px;">
+                  <sc-if value="{{ c.live }}" hint-placeholder-val="{{ false }}"><span style="width:6px;height:6px;border-radius:50%;background:#46DD86;box-shadow:0 0 5px #46DD86;flex:none;"></span></sc-if>
+                  <sc-if value="{{ c.offline }}" hint-placeholder-val="{{ false }}"><span style="width:6px;height:6px;border-radius:50%;background:#5a5a62;flex:none;"></span></sc-if>
+                  <span style="font:500 12px/1 -apple-system;color:#d4d4da;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ c.name }}</span>
+                  <sc-if value="{{ c.rec }}" hint-placeholder-val="{{ false }}"><span style="width:5px;height:5px;border-radius:2px;background:#F6C76B;flex:none;"></span></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <!-- center: viewer + timeline -->
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.07);">
+            <div style="flex:1;min-height:0;position:relative;background:radial-gradient(130% 90% at 50% 30%,#232a37,#0c0d11);">
+              <div style="position:absolute;inset:0;background:linear-gradient(#0000 55%,#0009);"></div>
+              <div style="position:absolute;top:16px;left:18px;display:flex;align-items:center;gap:9px;">
+                <span style="font:600 16px/1 -apple-system;color:#fff;">Front Door</span>
+                <span style="display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);border:1px solid rgba(246,199,107,.35);border-radius:8px;padding:5px 10px;"><span style="width:6px;height:6px;border-radius:50%;background:#F6C76B;"></span><span style="font:600 11px/1 ui-monospace,monospace;color:#F6C76B;">REC · 1:52 PM</span></span>
+              </div>
+              <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.14);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;"><svg width="22" height="24" viewBox="0 0 22 24" fill="#fff"><path d="M3 2 L20 12 L3 22 Z"/></svg></div>
+            </div>
+
+            <!-- thick timeline + transport -->
+            <div style="background:#111116;border-top:1px solid rgba(255,255,255,.09);padding:13px 20px 16px;">
+              <div style="display:flex;align-items:center;gap:7px;margin-bottom:11px;overflow:hidden;">
+                <div style="display:flex;align-items:center;gap:5px;background:rgba(199,146,234,.14);border-radius:6px;padding:5px 9px;flex:none;"><span style="width:6px;height:6px;border-radius:50%;background:#C792EA;"></span><span style="font:600 10px/1 ui-monospace,monospace;color:#e0cdf4;">CAR 1:52</span></div>
+                <div style="display:flex;align-items:center;gap:5px;background:rgba(91,168,255,.14);border-radius:6px;padding:5px 9px;flex:none;"><span style="width:6px;height:6px;border-radius:50%;background:#5BA8FF;"></span><span style="font:600 10px/1 ui-monospace,monospace;color:#cfe3ff;">PERSON 1:08</span></div>
+                <div style="display:flex;align-items:center;gap:5px;background:rgba(70,221,134,.12);border-radius:6px;padding:5px 9px;flex:none;"><span style="width:6px;height:6px;border-radius:50%;background:#46DD86;"></span><span style="font:600 10px/1 ui-monospace,monospace;color:#8be0a8;">DOG 12:33</span></div>
+                <div style="margin-left:auto;display:flex;align-items:center;gap:14px;color:#fff;flex:none;">
+                  <svg width="18" height="16" viewBox="0 0 20 18" fill="#fff"><path d="M9 2 L1 9 L9 16 Z M19 2 L11 9 L19 16 Z"/></svg>
+                  <div style="width:36px;height:36px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;"><svg width="11" height="14" viewBox="0 0 13 16" fill="#0E0E11"><rect x="0" y="0" width="4" height="16" rx="1"/><rect x="9" y="0" width="4" height="16" rx="1"/></svg></div>
+                  <svg width="18" height="16" viewBox="0 0 20 18" fill="#fff"><path d="M11 2 L19 9 L11 16 Z M1 2 L9 9 L1 16 Z"/></svg>
+                  <div style="display:flex;align-items:center;gap:5px;background:rgba(70,221,134,.16);border-radius:8px;padding:7px 11px;"><span style="width:6px;height:6px;border-radius:50%;background:#46DD86;box-shadow:0 0 5px #46DD86;"></span><span style="font:600 10px/1 -apple-system;color:#46DD86;">Jump to Live</span></div>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font:600 10px/1 ui-monospace,monospace;color:#7a7a82;"><span>10 AM</span><span>11 AM</span><span>12 PM</span><span>1 PM</span><span style="color:#46DD86;">NOW · 2 PM</span></div>
+              <div style="position:relative;">
+                <div style="display:flex;gap:2px;height:42px;border-radius:8px;overflow:hidden;">
+                  <div style="flex:4;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+                  <div style="flex:4;background:linear-gradient(160deg,#30313c,#181820);"></div>
+                  <div style="flex:4;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+                  <div style="flex:1.4;background:repeating-linear-gradient(45deg,rgba(246,199,107,.45) 0 4px,transparent 4px 8px),#141418;"></div>
+                  <div style="flex:4;background:linear-gradient(160deg,#30313c,#181820);"></div>
+                  <div style="flex:4;background:linear-gradient(160deg,#2c333f,#161a22);"></div>
+                  <div style="flex:3;background:linear-gradient(160deg,#30313c,#181820);"></div>
+                </div>
+                <div style="position:absolute;left:20%;top:-3px;width:3px;height:48px;border-radius:2px;background:#5BA8FF;"></div>
+                <div style="position:absolute;left:44%;top:-3px;width:3px;height:48px;border-radius:2px;background:#C792EA;"></div>
+                <div style="position:absolute;left:67%;top:-3px;width:3px;height:48px;border-radius:2px;background:#46DD86;"></div>
+                <div style="position:absolute;left:75%;top:-3px;width:3px;height:48px;border-radius:2px;background:#5BA8FF;"></div>
+                <div style="position:absolute;left:70%;top:-6px;bottom:-6px;width:2px;background:#fff;transform:translateX(-50%);"></div>
+                <div style="position:absolute;left:70%;top:9px;width:24px;height:24px;border-radius:50%;background:#fff;transform:translateX(-50%);box-shadow:0 2px 9px #000a;border:4px solid #F6C76B;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- right: events list -->
+          <div style="width:328px;flex:none;background:#0E0E11;display:flex;flex-direction:column;">
+            <div style="padding:16px 16px 12px;border-bottom:1px solid rgba(255,255,255,.07);">
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font:700 17px/1 -apple-system;color:#F4F4F6;letter-spacing:-0.02em;">Events</span><span style="font:500 11px/1 -apple-system;color:#94949E;">Today · 12</span></div>
+              <div style="display:flex;gap:6px;margin-top:12px;">
+                <span style="font:600 11px/1 -apple-system;color:#0b0b0d;background:#5BA8FF;border-radius:7px;padding:6px 10px;">All</span>
+                <span style="font:600 11px/1 -apple-system;color:#cfd0d6;background:#17171C;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px 10px;">Person</span>
+                <span style="font:600 11px/1 -apple-system;color:#cfd0d6;background:#17171C;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px 10px;">Vehicle</span>
+                <span style="font:600 11px/1 -apple-system;color:#cfd0d6;background:#17171C;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px 10px;">Animal</span>
+              </div>
+            </div>
+            <div style="flex:1;overflow:hidden;">
+              <sc-for list="{{ events }}" as="ev" hint-placeholder-count="7">
+                <sc-if value="{{ ev.notGap }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex;align-items:center;gap:11px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.05);">
+                    <div style="width:64px;height:44px;border-radius:7px;background:linear-gradient(150deg,#262630,#0f0f13);flex:none;border-left:3px solid {{ ev.color }};position:relative;overflow:hidden;"><span style="position:absolute;bottom:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;font:600 8px/1 ui-monospace,monospace;padding:2px 4px;border-radius:3px;">{{ ev.dur }}</span></div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="display:flex;align-items:center;gap:6px;font:600 13px/1 -apple-system;color:#F4F4F6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:50%;background:{{ ev.color }};flex:none;"></span>{{ ev.oneline }}</div>
+                      <div style="font:400 11px/1.2 -apple-system;color:#94949E;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ev.sub }}</div>
+                    </div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ ev.gap }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(255,255,255,.015);border-bottom:1px solid rgba(255,255,255,.05);">
+                    <div style="width:64px;height:1px;background:repeating-linear-gradient(90deg,#5a5a62 0 4px,transparent 4px 8px);flex:none;"></div>
+                    <span style="font:500 10px/1 -apple-system;color:#7a7a82;">No footage · {{ ev.gapRange }}</span>
+                  </div>
+                </sc-if>
+              </sc-for>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const C = { person:'#5BA8FF', car:'#C792EA', animal:'#46DD86' };
+    const raw = [
+      {kind:'person', name:'Person', score:87, cam:'Front Door', zone:'Porch', time:'1:52 PM', dur:'0:14'},
+      {kind:'car', name:'Car', score:92, cam:'Driveway', zone:'Drive', time:'1:08 PM', dur:'0:42'},
+      {kind:'person', name:'Person', score:79, cam:'Backyard', zone:'Lawn', time:'12:41 PM', dur:'0:09'},
+      {gap:true, gapTitle:'No continuous footage', gapRange:'1:05 – 12:40 PM'},
+      {kind:'animal', name:'Dog', score:84, cam:'Backyard', zone:'Lawn', time:'12:33 PM', dur:'0:21'},
+      {kind:'car', name:'Car', score:95, cam:'Driveway', zone:'Drive', time:'11:58 AM', dur:'0:31', plate:'7XYZ123'},
+      {kind:'person', name:'Taylor', score:91, cam:'Front Door', zone:'Porch', time:'11:20 AM', dur:'0:12', face:true},
+    ];
+    const events = raw.map(e => e.gap ? {
+      gap:true, notGap:false, gapTitle:e.gapTitle, gapRange:e.gapRange
+    } : {
+      gap:false, notGap:true,
+      kind:e.kind, color:C[e.kind], name:e.name,
+      score:e.score+'%',
+      chip:e.name+' '+e.score+'%',
+      cam:e.cam, zone:e.zone, time:e.time, dur:e.dur,
+      oneline:e.name+' '+e.score+'% · '+e.cam,
+      sub:e.zone+' · '+e.time+' · '+e.dur,
+    });
+    const liveTiles = ['Front Door','Driveway','Backyard','Side Gate','Patio'].map(n=>({name:n}));
+    const camRaw = [
+      {name:'Front Door', live:true, rec:true, kind:'person', det:'Person · 1:52'},
+      {name:'Driveway', live:true, rec:true, kind:'car', det:'Car · 1:08'},
+      {name:'Backyard', live:false, rec:true, kind:'animal', det:'Dog · 12:33'},
+      {name:'Garage', live:false, rec:false, offline:true, det:'No signal · last seen 9:02 AM'},
+      {name:'Side Gate', live:true, rec:false, kind:'person', det:'Person · 10:14'},
+      {name:'Patio', live:false, rec:true, det:'No recent events'},
+    ];
+    const cameras = camRaw.map(c=>({
+      name:c.name, live:!!c.live, rec:!!c.rec, offline:!!c.offline,
+      color: c.kind?C[c.kind]:'#94949E', det:c.det,
+    }));
+    return { events, liveTiles, cameras };
+  }
+}
+</script>
+</body>
+</html>

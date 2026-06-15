@@ -35,12 +35,15 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   dev.finklea.refrigate must exist, and the App ID must carry Push + App Groups, before upload
   succeeds. CLI export hit "No Accounts" — GUI path chosen. TestFlight-beta-only: do NOT promote to
   public App-Store review until Phase 6 + on-device verification close. -->
-- [ ] **UI/UX/IA redesign — Unified Timeline (Direction B) [owner+design]** — approved IA: one
-  time-axis spine fusing events + footage; tabs Timeline/Cameras/Settings. Design handed to external
-  "claude design" pass; prompt + rendered mock-ups at `.harness/timeline-ia-b/`
-  (decisions.md [2026-06-14 redesign]). <!-- Design-only stage, NOT built. The footage/scrub layer
-  depends on Phase 6 (/vod) — SwiftUI build must ship the events-only degraded state until then.
-  Sequence after v1 phases unless owner re-prioritizes. -->
+- [x] **UI/UX/IA redesign — Unified Timeline "Signal × Track" [done 2026-06-15, design stage]** —
+  SwiftUI implementation under `ios/Refrigate/Features/Timeline/` (decisions.md [2026-06-15 Signal]).
+  iPhone + iPad, mock-driven + `#Preview`s dark/light, Timeline wired as default tab, events-only
+  degraded path live. Builds green; suite passes. <!-- NOT device-visual-verified yet. macOS + live
+  clip playback/delete in the new screens deferred (old Events tab kept for the working clip flow). -->
+- [ ] **Signal redesign follow-ons [senior]** — human visual pass on device/sim; live clip
+  playback + delete in the new Event Detail/Scrubber, then retire the old Events tab; real footage
+  thumbnails (currently dark-gradient stand-ins); iPad sidebar camera list; macOS target; wire the
+  full scrubber when Phase 6 `/vod` lands; Dynamic Type (fonts fixed-size to match the pixel spec).
 - [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
   `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
   ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*

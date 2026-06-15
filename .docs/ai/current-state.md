@@ -9,9 +9,12 @@
 `refrigate.png`, `.harness/` local dashboard state (the `timeline-ia-b` design prompt + report ARE
 committed). `build/` gitignored.
 
-**Active side-track**: UI/UX/IA redesign — Unified Timeline (Direction B) approved; design handed to
-external "claude design" pass (prompt + mock-ups `.harness/timeline-ia-b/`). Design-only; footage
-layer gated on Phase 6. See roadmap Now + decisions.md [2026-06-14 redesign].
+**Active side-track**: UI/UX/IA redesign — Unified Timeline **"Signal × Track" IMPLEMENTED in SwiftUI
+2026-06-15** (`ios/Refrigate/Features/Timeline/`, commits 2095225/d51c2c0/ebf5629). iPhone + iPad,
+mock-driven + previews, Timeline = default tab, events-only degraded path live; builds green + suite
+passes. **NOT device-visual-verified yet.** macOS + live clip playback deferred (old Events tab kept).
+See decisions.md [2026-06-15 Signal] + roadmap follow-ons. The Direction-B HTML mock-ups
+(`.harness/timeline-ia-b/`) were superseded by claude design's "Signal × Track" bundle.
 
 ## Active milestone
 
