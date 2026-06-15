@@ -5,8 +5,13 @@
 
 ## Branch
 
-`in-app-credentials-editor` (23 commits ahead of origin/main; not pushed). Untracked: `.harness/`,
-`refrigate.png` (`build/` is gitignored — holds the archive/export artifacts).
+`in-app-credentials-editor` → **published to `main` + pushed 2026-06-14**. Untracked left local:
+`refrigate.png`, `.harness/` local dashboard state (the `timeline-ia-b` design prompt + report ARE
+committed). `build/` gitignored.
+
+**Active side-track**: UI/UX/IA redesign — Unified Timeline (Direction B) approved; design handed to
+external "claude design" pass (prompt + mock-ups `.harness/timeline-ia-b/`). Design-only; footage
+layer gated on Phase 6. See roadmap Now + decisions.md [2026-06-14 redesign].
 
 ## Active milestone
 

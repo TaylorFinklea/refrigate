@@ -35,6 +35,12 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   dev.finklea.refrigate must exist, and the App ID must carry Push + App Groups, before upload
   succeeds. CLI export hit "No Accounts" — GUI path chosen. TestFlight-beta-only: do NOT promote to
   public App-Store review until Phase 6 + on-device verification close. -->
+- [ ] **UI/UX/IA redesign — Unified Timeline (Direction B) [owner+design]** — approved IA: one
+  time-axis spine fusing events + footage; tabs Timeline/Cameras/Settings. Design handed to external
+  "claude design" pass; prompt + rendered mock-ups at `.harness/timeline-ia-b/`
+  (decisions.md [2026-06-14 redesign]). <!-- Design-only stage, NOT built. The footage/scrub layer
+  depends on Phase 6 (/vod) — SwiftUI build must ship the events-only degraded state until then.
+  Sequence after v1 phases unless owner re-prioritizes. -->
 - [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
   `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
   ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*

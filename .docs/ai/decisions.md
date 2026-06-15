@@ -372,3 +372,26 @@ so WebRTC-internal symbolication has no value. Do NOT treat as a blocker.
 
 **Gate**: this build is TestFlight-beta-only — NOT for public App-Store review until Phase 6
 (recordings timeline) + on-device verification close.
+
+## [2026-06-14] UI/UX/IA redesign — Unified Timeline (Direction B, approved)
+
+- **Reframe**: owner's "UI/UX/AI" ask was **IA = information architecture**, not artificial
+  intelligence. AI-features track explicitly dropped. Scope = UI craft + UX flows + reimagined IA.
+- **Primary job**: review-first ("see what just happened" across all cameras); entry mix is
+  balanced cold-open vs. notification-tap.
+- **Chosen IA = Direction B "Unified Timeline"** (owner picked the most ambitious of 3 over the
+  recommended A): one time axis fuses *detections* + *continuous footage*; tapping any moment opens
+  that camera then (live if now, recorded scrub if past). Tabs: **Timeline** (default) / **Cameras**
+  / **Settings**.
+- **Four screens designed + approved** (rendered HTML mock-ups, harness-deck run `timeline-ia-b`):
+  Timeline Home, Scrubber, Event Detail, Camera Gallery. Locked defaults (overridable by the design
+  pass): vertical feed + left footage rail, Cameras stays a tab, rich cards, pinned live-glance strip.
+- **Visual language**: dark-first NVR on existing `Ref*` tokens; accent `#5BA8FF`; label-colour
+  system person=blue / car=purple `#C792EA` / animal=green `#46DD86`; live=green `#46DD86`,
+  rec=amber `#F6C76B`; Liquid Glass header/tab-bar/scrubber.
+- **LANDMINE — Phase-6 dependency**: the *footage/scrub* layer (recorded playback, has-footage
+  shading) needs the unbuilt `/vod` recordings work. Mock-ups define the full target AND require a
+  graceful **events-only degraded state** until Phase 6 ships.
+- **Handoff**: external "claude design" pass owns producing the high-fidelity designs. Prompt +
+  rendered mock-up report committed at `.harness/timeline-ia-b/` (`claude-design-prompt.md`,
+  `report.json`). NOT yet built in SwiftUI — design-only stage.
