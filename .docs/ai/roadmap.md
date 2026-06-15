@@ -42,10 +42,15 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   iPhone + iPad, mock-driven + `#Preview`s dark/light, Timeline wired as default tab, events-only
   degraded path live. Builds green; suite passes. <!-- NOT device-visual-verified yet. macOS + live
   clip playback/delete in the new screens deferred (old Events tab kept for the working clip flow). -->
-- [ ] **Signal redesign follow-ons [senior]** — human visual pass on device/sim; live clip
-  playback + delete in the new Event Detail/Scrubber, then retire the old Events tab; real footage
-  thumbnails (currently dark-gradient stand-ins); iPad sidebar camera list; macOS target; wire the
-  full scrubber when Phase 6 `/vod` lands; Dynamic Type (fonts fixed-size to match the pixel spec).
+- [x] **Signal redesign feature round [2026-06-15]** — Timeline filter (type + camera sheet);
+  real snapshots (`SignalSnapshot`, gradient fallback); clip playback (`SignalClipPlayerView` reusing
+  `ClipPlayer`); delete + failure alert; 20s foreground poll + skeleton; permanent DEBUG gallery
+  harness; `TimelineFilterTests`. Sim-verified; decisions.md [2026-06-15 feature round].
+- [ ] **Signal redesign follow-ons [senior]** — wire `SignalCamerasScreen` into the Cameras tab
+  (real camera snapshots, then re-add `cameraSnapshotURL`); retire the old Events tab once the new
+  detail has parity (clip share, etc.); unify iPad filter chips with `TimelineFilter`; iPad sidebar
+  camera list; macOS target; full scrubber when Phase 6 `/vod` lands; Dynamic Type. <!-- snapshot/
+  clip/delete are wired but only render real media against a live server — verify on-device. -->
 - [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
   `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
   ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*

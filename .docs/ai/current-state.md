@@ -17,6 +17,9 @@ harness now removed; caught+fixed a Jump-to-Live wrap). macOS + live clip playba
 Events tab kept).
 See decisions.md [2026-06-15 Signal] + roadmap follow-ons. The Direction-B HTML mock-ups
 (`.harness/timeline-ia-b/`) were superseded by claude design's "Signal × Track" bundle.
+**Feature round 2026-06-15** (decisions.md [feature round]): Timeline filter, real snapshots, clip
+playback, delete+alert, 20s poll, skeleton, permanent DEBUG gallery harness (`-uiScreen`),
+`TimelineFilterTests`. Sim-verified; snapshot/clip/delete need a live server for real media.
 
 ## Active milestone
 

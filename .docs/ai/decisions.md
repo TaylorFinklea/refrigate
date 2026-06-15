@@ -433,3 +433,34 @@ a self-contained, mock-driven, preview-first module under `ios/Refrigate/Feature
 the old Events tab once parity; real footage thumbnails (currently dark-gradient stand-ins);
 camera-list in the iPad sidebar; macOS target; full scrubber wiring when Phase 6 `/vod` lands;
 Dynamic Type (fonts are fixed-size to match the pixel spec).
+
+## [2026-06-15] Signal redesign — feature round (filter, snapshots, clip, delete, poll)
+
+Ultracode autonomous feature build on the redesign. Workflow fan-out built 4 components in parallel
+(`TimelineFilterSheet`, `SignalSnapshot`, `SignalSkeleton`, `SignalClipPlayerView`); I wired them in;
+2nd workflow ran a 3-lens adversarial review (7 findings, all applied).
+
+- **Filter**: `TimelineFilter` (detection class + camera set) + dark `TimelineFilterSheet`; wired the
+  previously-dead iPhone filter button (active-count badge, empty-result copy, gap-drop when active).
+  Headless `TimelineFilterTests`. iPad keeps its own inline chips (not unified — follow-on).
+- **Real imagery**: `SignalSnapshot` (ThumbnailService `imageAtURL`, dark-gradient fallback) wired
+  into `SignalEventRow`/`RowWide` + Event Detail media. Cancellation-guarded post-await write.
+- **Clip playback**: `SignalClipPlayerView` reuses the existing `ClipPlayer` (download + passthrough
+  remux of Frigate's fragmented MP4); launched via `fullScreenCover` from the detail play button
+  (gated on `hasClip` + non-nil clipURL).
+- **Delete**: confirm dialog → `interceptor.deleteEvent` → drop locally + pop; **failure surfaces an
+  alert** (review caught the silent-failure path).
+- **Live data**: `TimelineViewModel` gains `client` + `thumbnails`, snapshot/clip URL builders,
+  `delete`, and `load(showLoading:)` with an `@ObservationIgnored` in-flight guard (coalesces the
+  20s foreground poll vs. pull-to-refresh vs. initial load). Container adds the poll + a skeleton on
+  first load. `RootView` threads `client` + `thumbnails`.
+- **DEBUG gallery harness** (`SignalGalleryHost`, `-uiScreen <name>`) made **permanent** (DEBUG-only,
+  never Release) so every redesign screen is sim-screenshottable without a server — supports the
+  standing "always sim-verify before delivery" preference.
+- **Verification**: builds green (strict concurrency + warnings-as-errors); suite passes; filter
+  sheet + skeleton + timeline **sim-verified** (iPhone). Snapshot/clip/delete are wired but need a
+  live server to render real images — offline shows the gradient fallback.
+
+**Still open**: wire `SignalCamerasScreen` into the Cameras tab (currently old design; removed the
+dead `cameraSnapshotURL` until then); unify iPad filter chips with `TimelineFilter`; the prior
+follow-on list above.
