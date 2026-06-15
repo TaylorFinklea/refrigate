@@ -1,0 +1,207 @@
+import SwiftUI
+
+// The signature filmstrip scrubber for the Unified Timeline redesign. Renders a
+// TimeScrubberModel as an hour-ruler row + a weighted filmstrip with event ticks
+// and a draggable playhead, positioned by fraction via GeometryReader. A
+// degraded (events-only) variant covers the no-recordings state.
+
+// MARK: - Time scrubber
+
+/// The full filmstrip scrubber: hour labels above a weighted footage strip with
+/// fractional event ticks and a fraction-positioned playhead.
+struct TimeScrubber: View {
+    var model: TimeScrubberModel
+    var height: CGFloat = 40
+    var knobSize: CGFloat = 24
+
+    /// Inter-cell gap in the filmstrip HStack; subtracted from each cell's width.
+    private let cellGap: CGFloat = 2
+    private let cellBase = Color(red: 0x14 / 255, green: 0x14 / 255, blue: 0x18 / 255)
+
+    private var totalWeight: Double {
+        let sum = model.cells.reduce(0) { $0 + $1.weight }
+        return sum > 0 ? sum : 1
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            hourRow
+            strip
+        }
+    }
+
+    // MARK: Hour-label row
+
+    private var hourRow: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(model.hourLabels.enumerated()), id: \.offset) { index, label in
+                Text(label)
+                    .font(.signalMono(9))
+                    .foregroundStyle(Color.signalMutedDim)
+                if index < model.hourLabels.count - 1 {
+                    Spacer(minLength: 0)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            if let nowLabel = model.nowLabel {
+                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity)
+                HStack(spacing: 4) {
+                    GlowDot(color: .signalLive, size: 6)
+                    Text(nowLabel)
+                        .font(.signalMono(9, .bold))
+                        .foregroundStyle(Color.signalLive)
+                }
+            }
+        }
+    }
+
+    // MARK: Filmstrip + ticks + playhead
+
+    private var strip: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                filmstrip(width: geo.size.width)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+
+                ForEach(model.ticks) { tick in
+                    Rectangle()
+                        .fill(tick.color)
+                        .frame(width: 3, height: height + 6)
+                        .cornerRadius(2)
+                        .offset(x: geo.size.width * tick.fraction - 1.5, y: -3)
+                }
+
+                if model.playheadFraction > 0 {
+                    playhead(width: geo.size.width)
+                }
+            }
+        }
+        .frame(height: height)
+    }
+
+    private func filmstrip(width: CGFloat) -> some View {
+        let count = model.cells.count
+        // Total horizontal space consumed by inter-cell gaps.
+        let gapTotal = cellGap * CGFloat(max(count - 1, 0))
+        return HStack(spacing: cellGap) {
+            ForEach(Array(model.cells.enumerated()), id: \.element.id) { index, cell in
+                let frac = CGFloat(cell.weight / totalWeight)
+                let cellWidth = max(width * frac - (gapTotal * frac), 0)
+                Group {
+                    if cell.isGap {
+                        HatchFill(stripe: Color.signalRecording.opacity(0.45), base: cellBase)
+                    } else {
+                        Rectangle()
+                            .fill(index.isMultiple(of: 2) ? LinearGradient.signalFilmA
+                                                          : LinearGradient.signalFilmB)
+                    }
+                }
+                .frame(width: cellWidth)
+            }
+        }
+    }
+
+    private func playhead(width: CGFloat) -> some View {
+        let x = width * model.playheadFraction
+        return ZStack {
+            Rectangle()
+                .fill(.white)
+                .frame(width: 2, height: height + 14)
+                .offset(x: x - 1, y: -7)
+
+            Circle()
+                .fill(.white)
+                .frame(width: knobSize, height: knobSize)
+                .overlay {
+                    Circle().stroke(model.playheadColor, lineWidth: 4)
+                }
+                .shadow(color: .black.opacity(0.5), radius: 4)
+                .offset(x: x - knobSize / 2, y: (height - knobSize) / 2)
+        }
+    }
+}
+
+// MARK: - Degraded track
+
+/// The events-only scrubber state: a dashed empty track shown when continuous
+/// recording is unavailable. Either an informational message or faint class-color
+/// ticks hint at the missing footage layer.
+struct DegradedScrubberTrack: View {
+    var message: String? = nil
+
+    private let trackHeight: CGFloat = 34
+    private let trackFill = Color(red: 0x16 / 255, green: 0x16 / 255, blue: 0x1b / 255)
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 8)
+            .fill(trackFill)
+            .frame(height: trackHeight)
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color.white.opacity(0.1),
+                            style: StrokeStyle(lineWidth: 1, dash: [6, 6]))
+            }
+            .overlay {
+                Rectangle()
+                    .fill(Color.white.opacity(0.07))
+                    .frame(height: 1)
+            }
+            .overlay {
+                if let message {
+                    HStack(spacing: 6) {
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.signalMutedDim)
+                        Text(message)
+                            .font(.signal(10, .semibold))
+                            .foregroundStyle(Color.signalMuted)
+                    }
+                } else {
+                    faintTicks
+                }
+            }
+    }
+
+    private var faintTicks: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                tick(at: 0.30, color: .signalPerson, width: geo.size.width)
+                tick(at: 0.55, color: .signalVehicle, width: geo.size.width)
+                tick(at: 0.62, color: .signalAnimal, width: geo.size.width)
+                tick(at: 0.78, color: .signalPerson, width: geo.size.width)
+            }
+            .frame(maxHeight: .infinity, alignment: .center)
+        }
+    }
+
+    private func tick(at fraction: CGFloat, color: Color, width: CGFloat) -> some View {
+        Rectangle()
+            .fill(color)
+            .frame(width: 2, height: 16)
+            .opacity(0.5)
+            .offset(x: width * fraction - 1)
+    }
+}
+
+// MARK: - Preview
+
+#Preview {
+    func column() -> some View {
+        VStack(spacing: Spacing.refXL) {
+            TimeScrubber(model: MockTimelineData.timelineScrubber)
+            TimeScrubber(model: MockTimelineData.playerScrubber, height: 38, knobSize: 22)
+            TimeScrubber(model: MockTimelineData.viewerScrubber, height: 46, knobSize: 26)
+            DegradedScrubberTrack()
+            DegradedScrubberTrack(message: "Continuous recording unavailable — jump between events")
+        }
+        .padding(Spacing.refL)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color.signalBg)
+    }
+
+    return VStack(spacing: 0) {
+        column().preferredColorScheme(.dark)
+        column().preferredColorScheme(.light)
+    }
+}
