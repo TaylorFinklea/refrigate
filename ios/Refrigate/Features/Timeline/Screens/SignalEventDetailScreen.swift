@@ -4,11 +4,18 @@ import SwiftUI
 /// "Around this time" mini-filmstrip, and the jump actions.
 struct SignalEventDetailScreen: View {
     let event: TimelineEvent
+    var snapshotURL: URL? = nil
+    var clipURL: URL? = nil
+    var thumbnails: ThumbnailService? = nil
     var onBack: () -> Void = {}
     var onGoLive: () -> Void = {}
     var onOpenTimeline: () -> Void = {}
     var onShare: () -> Void = {}
-    var onDelete: () -> Void = {}
+    /// Returns true on success; the screen pops itself on a confirmed delete.
+    var onDelete: () async -> Bool = { true }
+
+    @State private var showingClip = false
+    @State private var confirmingDelete = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -57,7 +64,11 @@ struct SignalEventDetailScreen: View {
 
     private var media: some View {
         ZStack {
-            RadialGradient.signalViewer
+            if snapshotURL != nil {
+                SignalSnapshot(url: snapshotURL, thumbnails: thumbnails)
+            } else {
+                RadialGradient.signalViewer
+            }
             // Solid label-color chip (top-leading).
             Text("\(event.label.uppercased()) \(event.scoreText)")
                 .font(.signalMono(9, .bold))
@@ -73,15 +84,26 @@ struct SignalEventDetailScreen: View {
                 .background(Color.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 5))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .padding(7)
-            Image(systemName: "play.fill")
-                .font(.system(size: 16))
-                .foregroundStyle(.white)
-                .frame(width: 46, height: 46)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
+            if event.hasClip {
+                Button { if clipURL != nil { showingClip = true } } label: {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(.white)
+                        .frame(width: 46, height: 46)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .disabled(clipURL == nil)
+            }
         }
         .frame(height: 158)
         .clipShape(RoundedRectangle(cornerRadius: 9))
+        .fullScreenCover(isPresented: $showingClip) {
+            if let clipURL {
+                SignalClipPlayerView(clipURL: clipURL, onClose: { showingClip = false })
+            }
+        }
     }
 
     // MARK: - Meta grid
@@ -171,9 +193,19 @@ struct SignalEventDetailScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.signalHairline, lineWidth: 1))
             }
             iconAction("square.and.arrow.up", tint: .signalFg, border: .signalHairline, action: onShare)
-            iconAction("trash", tint: .signalDanger, border: Color.signalDanger.opacity(0.3), action: onDelete)
+            iconAction("trash", tint: .signalDanger, border: Color.signalDanger.opacity(0.3)) {
+                confirmingDelete = true
+            }
         }
         .buttonStyle(.plain)
+        .confirmationDialog("Delete this event?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                Task { if await onDelete() { onBack() } }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes the event on the server. This can't be undone.")
+        }
     }
 
     private func iconAction(_ systemName: String, tint: Color, border: Color, action: @escaping () -> Void) -> some View {

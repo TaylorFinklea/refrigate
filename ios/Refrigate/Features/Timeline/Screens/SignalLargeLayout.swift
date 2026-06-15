@@ -10,6 +10,8 @@ struct SignalLargeLayout: View {
     let scrubber: TimeScrubberModel
     let capabilities: ServerCapabilities
     var onSelect: (TimelineEvent) -> Void = { _ in }
+    var thumbnails: ThumbnailService? = nil
+    var snapshotURL: (TimelineEvent) -> URL? = { _ in nil }
 
     @State private var filter: DetectionFilter = .all
 
@@ -132,8 +134,12 @@ struct SignalLargeLayout: View {
                     ForEach(filteredEntries) { entry in
                         switch entry {
                         case .event(let event):
-                            Button { onSelect(event) } label: { SignalEventRowWide(event: event) }
-                                .buttonStyle(.plain)
+                            Button { onSelect(event) } label: {
+                                SignalEventRowWide(event: event,
+                                                   snapshotURL: snapshotURL(event),
+                                                   thumbnails: thumbnails)
+                            }
+                            .buttonStyle(.plain)
                         case .gap(let gap):
                             GapRowWide(gap: gap).background(Color.white.opacity(0.015))
                         }

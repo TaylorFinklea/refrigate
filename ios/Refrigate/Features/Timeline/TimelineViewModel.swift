@@ -24,14 +24,26 @@ final class TimelineViewModel {
     var capabilities: ServerCapabilities = .degraded
     var scrubber: TimeScrubberModel = MockTimelineData.degradedScrubber
 
-    private let interceptor: ReloginInterceptor
+    /// Snapshot service for event/camera imagery (passed to the views).
+    let thumbnails: ThumbnailService
 
-    init(interceptor: ReloginInterceptor) {
+    private let interceptor: ReloginInterceptor
+    private let client: FrigateClient
+
+    init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService) {
         self.interceptor = interceptor
+        self.client = client
+        self.thumbnails = thumbnails
     }
 
-    func load() async {
-        state = .loading
+    /// Static URL builders (no network) for event imagery + clip playback.
+    func snapshotURL(for event: TimelineEvent) -> URL { client.eventSnapshotURL(id: event.id) }
+    func clipURL(for event: TimelineEvent) -> URL { client.eventClipURL(id: event.id) }
+    func cameraSnapshotURL(for camera: CameraStatus) -> URL { client.snapshotURL(camera: camera.id) }
+
+    /// `showLoading: false` is the silent foreground-poll path (no skeleton flash).
+    func load(showLoading: Bool = true) async {
+        if showLoading, entries.isEmpty { state = .loading }
         do {
             // Sequential (not async let): the interceptor is a non-Sendable
             // @MainActor object, so it can't be captured into concurrent child
@@ -46,8 +58,26 @@ final class TimelineViewModel {
             scrubber = Self.degradedScrubber(from: mapped)
             state = .loaded
         } catch {
-            state = .failed(friendlyMessage(for: error))
+            // A failed silent poll keeps the cached feed visible.
+            if entries.isEmpty { state = .failed(friendlyMessage(for: error)) }
         }
+    }
+
+    /// Deletes an event server-side (source of truth) then drops it locally.
+    /// Returns false only on a real failure; an already-gone event is success.
+    func delete(_ event: TimelineEvent) async -> Bool {
+        do {
+            try await interceptor.execute { try await $0.deleteEvent(id: event.id) }
+        } catch FrigateError.notFound {
+            // Already gone on the server — treat as success.
+        } catch {
+            return false
+        }
+        entries.removeAll { entry in
+            if case .event(let e) = entry { return e.id == event.id }
+            return false
+        }
+        return true
     }
 
     // MARK: - Mapping

@@ -12,18 +12,20 @@ import SwiftUI
 /// two-line label/sub-label stack, and a trailing chevron.
 struct SignalEventRow: View {
     let event: TimelineEvent
+    /// Real snapshot URL + service; nil → the dark-gradient stand-in.
+    var snapshotURL: URL? = nil
+    var thumbnails: ThumbnailService? = nil
 
     var body: some View {
         HStack(spacing: 9) {
-            RoundedRectangle(cornerRadius: 5)
-                .fill(LinearGradient.signalThumb)
+            SignalSnapshot(url: snapshotURL, thumbnails: thumbnails)
+                .frame(width: 52, height: 36)
                 .overlay(alignment: .leading) {
                     Rectangle()
                         .fill(event.color)
                         .frame(width: 2)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 5))
-                .frame(width: 52, height: 36)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
@@ -57,11 +59,13 @@ struct SignalEventRow: View {
 /// bottom-trailing duration badge, larger type, and no chevron.
 struct SignalEventRowWide: View {
     let event: TimelineEvent
+    var snapshotURL: URL? = nil
+    var thumbnails: ThumbnailService? = nil
 
     var body: some View {
         HStack(spacing: 9) {
-            RoundedRectangle(cornerRadius: 7)
-                .fill(LinearGradient.signalThumb)
+            SignalSnapshot(url: snapshotURL, thumbnails: thumbnails)
+                .frame(width: 64, height: 44)
                 .overlay(alignment: .leading) {
                     Rectangle()
                         .fill(event.color)
@@ -75,8 +79,8 @@ struct SignalEventRowWide: View {
                         .padding(.horizontal, 4)
                         .padding(.vertical, 2)
                         .background(Color.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 3))
+                        .padding(3)
                 }
-                .frame(width: 64, height: 44)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {

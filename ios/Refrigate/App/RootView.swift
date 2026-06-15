@@ -59,7 +59,7 @@ struct RootView: View {
             // The Unified Timeline redesign — the default destination. Driven by
             // a live TimelineViewModel; capabilities default to degraded until
             // the Phase 6 recordings backend ships.
-            SignalTimelineContainer(interceptor: interceptor)
+            SignalTimelineContainer(interceptor: interceptor, client: client, thumbnails: thumbnails)
                 .id(credentialRevision)
                 .tabItem { Label("Timeline", systemImage: "rectangle.stack") }
                 .tag(Tab.timeline)

@@ -9,8 +9,9 @@ struct SignalTimelineContainer: View {
     @State private var selected: TimelineEvent?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    init(interceptor: ReloginInterceptor) {
-        _viewModel = State(initialValue: TimelineViewModel(interceptor: interceptor))
+    init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService) {
+        _viewModel = State(initialValue: TimelineViewModel(
+            interceptor: interceptor, client: client, thumbnails: thumbnails))
     }
 
     var body: some View {
@@ -21,12 +22,27 @@ struct SignalTimelineContainer: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $selected) { event in
-                SignalEventDetailScreen(event: event, onBack: { selected = nil })
-                    .toolbar(.hidden, for: .navigationBar)
+                SignalEventDetailScreen(
+                    event: event,
+                    snapshotURL: viewModel.snapshotURL(for: event),
+                    clipURL: viewModel.clipURL(for: event),
+                    thumbnails: viewModel.thumbnails,
+                    onBack: { selected = nil },
+                    onDelete: { await viewModel.delete(event) }
+                )
+                .toolbar(.hidden, for: .navigationBar)
             }
         }
-        .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        // Initial load, then a gentle foreground poll so new detections surface.
+        .task {
+            await viewModel.load()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(20))
+                guard !Task.isCancelled else { break }
+                await viewModel.load(showLoading: false)
+            }
+        }
+        .refreshable { await viewModel.load(showLoading: false) }
     }
 
     @ViewBuilder
@@ -37,7 +53,9 @@ struct SignalTimelineContainer: View {
                 cameras: viewModel.cameras,
                 scrubber: viewModel.scrubber,
                 capabilities: viewModel.capabilities,
-                onSelect: { selected = $0 }
+                onSelect: { selected = $0 },
+                thumbnails: viewModel.thumbnails,
+                snapshotURL: { viewModel.snapshotURL(for: $0) }
             )
         } else {
             SignalTimelineScreen(
@@ -45,7 +63,9 @@ struct SignalTimelineContainer: View {
                 cameras: viewModel.cameras,
                 scrubber: viewModel.scrubber,
                 capabilities: viewModel.capabilities,
-                onSelect: { selected = $0 }
+                onSelect: { selected = $0 },
+                thumbnails: viewModel.thumbnails,
+                snapshotURL: { viewModel.snapshotURL(for: $0) }
             )
         }
     }
@@ -54,7 +74,11 @@ struct SignalTimelineContainer: View {
     private var overlay: some View {
         switch viewModel.state {
         case .loading where viewModel.entries.isEmpty:
-            ProgressView().controlSize(.large).tint(Color.signalAccent)
+            SignalSkeletonRows()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, 112)
+                .background(Color.signalBg)
+                .allowsHitTesting(false)
         case .failed(let message) where viewModel.entries.isEmpty:
             ContentUnavailableView {
                 Label("Couldn't load the timeline", systemImage: "exclamationmark.triangle")

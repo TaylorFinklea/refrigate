@@ -10,8 +10,14 @@ struct SignalTimelineScreen: View {
     let scrubber: TimeScrubberModel
     let capabilities: ServerCapabilities
     var onSelect: (TimelineEvent) -> Void = { _ in }
+    var thumbnails: ThumbnailService? = nil
+    var snapshotURL: (TimelineEvent) -> URL? = { _ in nil }
+
+    @State private var filter = TimelineFilter()
+    @State private var showingFilter = false
 
     private var liveCameras: [CameraStatus] { cameras.filter(\.isLive) }
+    private var filteredEntries: [TimelineEntry] { filter.apply(to: entries) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,6 +32,9 @@ struct SignalTimelineScreen: View {
         }
         .background(Color.signalBg.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) { scrubberBar }
+        .sheet(isPresented: $showingFilter) {
+            TimelineFilterSheet(filter: $filter, cameras: cameras)
+        }
     }
 
     // MARK: - Header
@@ -53,11 +62,26 @@ struct SignalTimelineScreen: View {
                 .padding(.vertical, 5)
                 .background(Color.signalLive.opacity(0.14), in: RoundedRectangle(cornerRadius: 7))
 
-                Image(systemName: "line.3.horizontal.decrease")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.signalMuted)
-                    .frame(width: 28, height: 28)
-                    .background(Color.signalCard, in: RoundedRectangle(cornerRadius: 7))
+                Button { showingFilter = true } label: {
+                    Image(systemName: "line.3.horizontal.decrease")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(filter.isActive ? Color.signalAccent : Color.signalMuted)
+                        .frame(width: 28, height: 28)
+                        .background(filter.isActive ? Color.signalAccentBg : Color.signalCard,
+                                    in: RoundedRectangle(cornerRadius: 7))
+                        .overlay(alignment: .topTrailing) {
+                            if filter.isActive {
+                                Text("\(filter.activeCount)")
+                                    .font(.signalMono(8, .bold)).foregroundStyle(Color.black.opacity(0.9))
+                                    .frame(width: 13, height: 13)
+                                    .background(Color.signalAccent, in: Circle())
+                                    .offset(x: 4, y: -4)
+                            }
+                        }
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 16)
@@ -84,11 +108,13 @@ struct SignalTimelineScreen: View {
     private var list: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(entries) { entry in
+                ForEach(filteredEntries) { entry in
                     switch entry {
                     case .event(let event):
                         Button { onSelect(event) } label: {
-                            SignalEventRow(event: event)
+                            SignalEventRow(event: event,
+                                           snapshotURL: snapshotURL(event),
+                                           thumbnails: thumbnails)
                         }
                         .buttonStyle(.plain)
                     case .gap(let gap):
@@ -96,6 +122,11 @@ struct SignalTimelineScreen: View {
                             .background(Color.white.opacity(0.015))
                     }
                     Rectangle().fill(Color.signalHairline).frame(height: 1)
+                }
+                if filteredEntries.isEmpty && filter.isActive {
+                    Text("No events match this filter")
+                        .font(.signal(13)).foregroundStyle(Color.signalMuted)
+                        .frame(maxWidth: .infinity).padding(.top, 40)
                 }
             }
         }
