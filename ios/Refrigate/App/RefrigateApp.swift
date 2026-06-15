@@ -13,12 +13,24 @@ struct RefrigateApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(modelContainer: modelContainer)
-                .modelContainer(modelContainer)
-                // App-wide accent so system controls (switches, pickers, the
-                // sidebar selection) match the design system instead of the
-                // default system blue.
-                .tint(Color.refAccent)
+            #if DEBUG
+            if let screen = SignalGalleryHost.requestedScreen {
+                SignalGalleryHost(name: screen) // DEBUG visual-verification harness
+            } else {
+                root
+            }
+            #else
+            root
+            #endif
         }
+    }
+
+    private var root: some View {
+        RootView(modelContainer: modelContainer)
+            .modelContainer(modelContainer)
+            // App-wide accent so system controls (switches, pickers, the
+            // sidebar selection) match the design system instead of the
+            // default system blue.
+            .tint(Color.refAccent)
     }
 }
