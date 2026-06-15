@@ -36,13 +36,19 @@ final class TimelineViewModel {
         self.thumbnails = thumbnails
     }
 
+    @ObservationIgnored private var isLoading = false
+
     /// Static URL builders (no network) for event imagery + clip playback.
     func snapshotURL(for event: TimelineEvent) -> URL { client.eventSnapshotURL(id: event.id) }
     func clipURL(for event: TimelineEvent) -> URL { client.eventClipURL(id: event.id) }
-    func cameraSnapshotURL(for camera: CameraStatus) -> URL { client.snapshotURL(camera: camera.id) }
 
     /// `showLoading: false` is the silent foreground-poll path (no skeleton flash).
     func load(showLoading: Bool = true) async {
+        // Coalesce overlapping loads (poll vs. pull-to-refresh vs. initial) so we
+        // don't double-fetch or write results out of order.
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
         if showLoading, entries.isEmpty { state = .loading }
         do {
             // Sequential (not async let): the interceptor is a non-Sendable

@@ -29,7 +29,11 @@ struct SignalSnapshot: View {
     private func load() async {
         image = nil
         guard let url, let thumbnails else { return }
-        image = try? await thumbnails.imageAtURL(url)
+        let loaded = try? await thumbnails.imageAtURL(url)
+        // A url change cancels this task and starts a new one; don't let the
+        // stale/cancelled run clobber the newer image.
+        guard !Task.isCancelled else { return }
+        image = loaded
     }
 }
 

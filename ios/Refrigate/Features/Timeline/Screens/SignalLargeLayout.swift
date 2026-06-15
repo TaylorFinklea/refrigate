@@ -159,6 +159,8 @@ struct SignalLargeLayout: View {
                 .background(active ? Color.signalAccent : Color.signalCard,
                             in: RoundedRectangle(cornerRadius: 7))
                 .overlay(active ? nil : RoundedRectangle(cornerRadius: 7).strokeBorder(Color.signalHairline, lineWidth: 1))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

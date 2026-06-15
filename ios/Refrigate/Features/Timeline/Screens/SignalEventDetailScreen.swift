@@ -16,6 +16,7 @@ struct SignalEventDetailScreen: View {
 
     @State private var showingClip = false
     @State private var confirmingDelete = false
+    @State private var deleteFailed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -200,11 +201,16 @@ struct SignalEventDetailScreen: View {
         .buttonStyle(.plain)
         .confirmationDialog("Delete this event?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                Task { if await onDelete() { onBack() } }
+                Task { if await onDelete() { onBack() } else { deleteFailed = true } }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This removes the event on the server. This can't be undone.")
+        }
+        .alert("Couldn't delete event", isPresented: $deleteFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The server rejected the delete. Try again.")
         }
     }
 

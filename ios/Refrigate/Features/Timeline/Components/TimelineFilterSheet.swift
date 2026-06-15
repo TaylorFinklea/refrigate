@@ -117,6 +117,7 @@ struct TimelineFilterSheet: View {
             }
             .padding(.vertical, 11)
             .padding(.horizontal, 4)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
