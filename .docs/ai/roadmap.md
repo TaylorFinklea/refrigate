@@ -63,9 +63,21 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 - [x] **Signal redesign follow-ons [mostly done]** — iPad filter chips unified (pt1); Dynamic Type +
   snapshot refresh (pt2); full `/vod` scrubber shipped (Phase 6). Remaining split out below: iPad
   sidebar (in progress), iPad viewer Phase 2 + macOS (deferred).
-- [ ] **Small follow-ups [junior/senior, backlog]** — dead Cameras-header sort/grid icons are
-  non-functional (wire a sort or remove); Phase 3 tail PushManager unit tests (protocol-seam refactor
-  blueprint exists; `.docs` — system-coupled to UNUserNotificationCenter/UIApplication).
+- [ ] **PushManager unit tests [senior, M] — blueprint ready** (Phase 3 tail). PushManager is
+  system-coupled (UNUserNotificationCenter.current(), UIApplication.shared, fire-and-forget `Task`).
+  Approach (verified against the code): add narrow `@MainActor` protocol seams —
+  `NotificationAuthorityProviding` (`requestAuthorization`, `currentAuthorizationStatus()` returning
+  the SCALAR `UNAuthorizationStatus`, NOT `UNNotificationSettings` which has no public init),
+  `RemoteNotificationRegistrar` (`registerForRemoteNotifications()`), and protocol-ize NotifierSettings
+  + PushRegistrationClient; inject all four via defaulted init args (prod call sites unchanged). Make
+  the fire-and-forget `Task` awaitable via a stored `private(set) var registrationTask: Task<Void,Never>?`.
+  Mirror the existing `MockHTTPSession`/`StubPlayer` test idioms. Test: enable granted/denied/throws,
+  syncIfEnabled revoked-out-of-band flag-correction, handleDeviceToken hex+register, retryIfPending
+  guards, deregister success/unauthorized/transport. Verify: `xcodebuild test ... -only-testing
+  RefrigateTests/PushManagerTests`. (Low user-value tail; invasive to working push code — schedule
+  deliberately.)
+- [ ] **Small UI follow-ups [junior]** — dead Cameras-header sort/grid icons are non-functional
+  (wire a sort or remove them).
 - [x] **Redesign cleanup [2026-06-15]** — removed orphaned old Cameras browser, old Settings, and
   old Events-tab screens (`EventsListScreen`/`EventRow`/`EventDetailScreen`/`EventDetailLoader`/
   `EventFilterSheet`/`EventFilter` + `EventFilterTests`); extracted `friendlyMessage`. **KEPT the
