@@ -35,6 +35,18 @@ struct SignalGalleryHost: View {
             case "ipad-degraded":
                 SignalLargeLayout(entries: MockTimelineData.entries, cameras: MockTimelineData.cameras,
                                   scrubber: MockTimelineData.degradedScrubber, capabilities: .degraded)
+            case "settings":
+                NavigationStack {
+                    SignalSettingsScreen(
+                        profile: ServerProfile(serverURL: URL(string: "https://frig.finklea.ninja")!,
+                                               displayName: "Home", authMode: "jwt"),
+                        onSignOut: {},
+                        session: URLSession.shared,
+                        keychain: KeychainStore(),
+                        notifierSettings: NotifierSettings.shared,
+                        pushManager: PushManager.shared
+                    )
+                }
             case "filter-sheet":
                 GalleryFilterSheet()
             case "skeleton":

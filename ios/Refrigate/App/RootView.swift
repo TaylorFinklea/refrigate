@@ -87,7 +87,7 @@ struct RootView: View {
             .tag(Tab.events)
 
             NavigationStack {
-                SettingsScreen(
+                SignalSettingsScreen(
                     profile: profile,
                     onSignOut: signOut,
                     session: session,
