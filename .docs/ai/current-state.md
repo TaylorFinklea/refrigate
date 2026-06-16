@@ -19,7 +19,11 @@ See decisions.md [2026-06-15 Signal] + roadmap follow-ons. The Direction-B HTML 
 (`.harness/timeline-ia-b/`) were superseded by claude design's "Signal × Track" bundle.
 **Feature round 2026-06-15** (decisions.md [feature round]): Timeline filter, real snapshots, clip
 playback, delete+alert, 20s poll, skeleton, permanent DEBUG gallery harness (`-uiScreen`),
-`TimelineFilterTests`. Sim-verified; snapshot/clip/delete need a live server for real media.
+`TimelineFilterTests`. **+ Cameras tab now the Signal gallery** (`SignalCamerasContainer`, live data,
+real snapshots, live detail nav, deep-link; old browser removed; reviewed no high/med). Timeline +
+Cameras now both redesigned; **Settings is the last old-design tab** (next). Sim-verified;
+snapshot/clip/delete + camera nav need a live server for real media. Orphaned old-browser files
+pending cleanup (roadmap).
 
 ## Active milestone
 
