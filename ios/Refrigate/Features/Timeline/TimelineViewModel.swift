@@ -44,6 +44,10 @@ final class TimelineViewModel {
     }
 
     @ObservationIgnored private var isLoading = false
+    /// Cached day recordings (Phase 6) — fetched on initial load + pull-refresh,
+    /// reused across the 20s polls so the large day response isn't re-fetched.
+    @ObservationIgnored private var dayRecordings: [RecordingSegment] = []
+    @ObservationIgnored private var recordingsChecked = false
 
     /// Static URL builders (no network) for event imagery + clip playback.
     func snapshotURL(for event: TimelineEvent) -> URL { client.eventSnapshotURL(id: event.id) }
@@ -81,13 +85,43 @@ final class TimelineViewModel {
 
             let mapped = frigateEvents.map(Self.timelineEvent(from:))
             entries = mapped.map(TimelineEntry.event)
-            cameras = Self.cameraStatuses(cameras: frigateCameras, events: mapped)
-            scrubber = Self.degradedScrubber(from: mapped)
+
+            // Phase 6: detect continuous recordings (re-checked on initial load +
+            // pull-refresh, cached across polls). Present → flip out of degraded
+            // mode and render a real footage scrubber.
+            if showLoading || !recordingsChecked {
+                dayRecordings = await fetchDayRecordings(cameras: frigateCameras)
+                recordingsChecked = true
+            }
+            let hasRecordings = !dayRecordings.isEmpty
+            capabilities = ServerCapabilities(hasRecordings: hasRecordings)
+            cameras = Self.cameraStatuses(cameras: frigateCameras, events: mapped, recording: hasRecordings)
+            if hasRecordings {
+                let dayStart = Calendar.current.startOfDay(for: Date())
+                let now = Date()
+                scrubber = FootageScrubberBuilder.scrubber(
+                    recordings: dayRecordings, events: mapped,
+                    windowStart: dayStart, windowEnd: now, now: now)
+            } else {
+                scrubber = Self.degradedScrubber(from: mapped)
+            }
             state = .loaded
         } catch {
             // A failed silent poll keeps the cached feed visible.
             if entries.isEmpty { state = .failed(friendlyMessage(for: error)) }
         }
+    }
+
+    /// Fetches today's recordings from a representative (enabled) camera. Empty
+    /// if no recordings or the endpoint isn't supported (older Frigate) — either
+    /// way the app stays in events-only degraded mode.
+    private func fetchDayRecordings(cameras: [Camera]) async -> [RecordingSegment] {
+        guard let probe = cameras.first(where: { $0.enabled }) else { return [] }
+        let dayStart = Calendar.current.startOfDay(for: Date())
+        let now = Date()
+        return (try? await interceptor.execute {
+            try await $0.recordings(camera: probe.name, after: dayStart, before: now)
+        }) ?? []
     }
 
     /// Deletes an event server-side (source of truth) then drops it locally.
@@ -134,7 +168,7 @@ final class TimelineViewModel {
         )
     }
 
-    static func cameraStatuses(cameras: [Camera], events: [TimelineEvent]) -> [CameraStatus] {
+    static func cameraStatuses(cameras: [Camera], events: [TimelineEvent], recording: Bool = false) -> [CameraStatus] {
         cameras.map { camera in
             let latest = events.first { $0.camera == camera.displayName }
             let detectionText = latest.map { "\($0.label) · \($0.timeText)" } ?? "No recent events"
@@ -142,8 +176,9 @@ final class TimelineViewModel {
                 id: camera.name,
                 displayName: camera.displayName,
                 isLive: camera.enabled,
-                // Recording state is a Phase-6 capability — unknown until /vod ships.
-                isRecording: false,
+                // Server-wide recordings flag (detected from a representative
+                // camera); per-camera record config isn't surfaced yet.
+                isRecording: recording && camera.enabled,
                 isOnline: camera.enabled,
                 lastSeen: latest?.start,
                 detectionText: detectionText,
