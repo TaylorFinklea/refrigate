@@ -25,6 +25,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Refrigate views live video from your Frigate cameras. The WebRTC framework references the camera API even though Refrigate never captures from this device's camera.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Refrigate connects to your Frigate server on your local network.</string>
 	<key>NSMicrophoneUsageDescription</key>

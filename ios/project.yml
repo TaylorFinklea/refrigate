@@ -80,6 +80,7 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         NSMicrophoneUsageDescription: Refrigate plays live audio from your Frigate cameras. WebRTC requires this permission even though Refrigate never records from the microphone.
+        NSCameraUsageDescription: Refrigate views live video from your Frigate cameras. The WebRTC framework references the camera API even though Refrigate never captures from this device's camera.
         NSLocalNetworkUsageDescription: Refrigate connects to your Frigate server on your local network.
         # Permit plaintext http to .local and unqualified single-label hostnames
         # (http://frigate.local, http://frigate). IP-literal loads
