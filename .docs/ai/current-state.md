@@ -25,7 +25,10 @@ Cameras both redesigned. **+ Settings reskinned + old Events tab RETIRED** (Time
 new detail has share parity; event deep-links → Timeline). **App is now the redesign's clean 3-tab
 IA (Timeline/Cameras/Settings) — no leftover old screens.** Sim-verified (each screen + 3-tab smoke);
 live paths (snapshot/clip/delete/share/camera nav/event deep-link) need a server for real media.
-Sizeable orphaned-file cleanup pending (roadmap: old Cameras + Events + Settings stacks).
+**+ Cleanup done** (removed old Cameras/Events/Settings screens; kept SwiftData `CachedEvent` layer
+which `CameraTimelineScreen` @Querys; Timeline now writes that cache — fixed a markers regression).
+Redesign is feature-complete; remaining = polish (iPad chip unify, snapshot refresh, Dynamic Type),
+macOS, Phase 6 scrubber, on-device verification of live paths. decisions.md [2026-06-15 cleanup].
 
 ## Active milestone
 

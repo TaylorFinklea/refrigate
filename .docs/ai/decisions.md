@@ -464,3 +464,22 @@ Ultracode autonomous feature build on the redesign. Workflow fan-out built 4 com
 **Still open**: wire `SignalCamerasScreen` into the Cameras tab (currently old design; removed the
 dead `cameraSnapshotURL` until then); unify iPad filter chips with `TimelineFilter`; the prior
 follow-on list above.
+
+## [2026-06-15] Redesign complete (3-tab IA) + cleanup + CachedEvent coupling
+
+All 3 tabs redesigned (Timeline/Cameras/Settings); old Events tab retired; orphaned pre-redesign
+files removed in phases (old Cameras browser, old Settings, old Events-tab screens) — each with a
+green build+test gate. Extracted shared `friendlyMessage` → `Frigate/FriendlyMessage.swift`.
+
+- **KEPT (not orphaned, non-obvious):** `CachedEvent`/`EventStore`/`EventSyncService` (SwiftData) +
+  the `modelContainer` — the live `CameraDetailScreen` embeds `CameraTimelineScreen`, which reads
+  `@Query [CachedEvent]` for its **event markers**. Also `ClipPlayer` (reused by
+  `SignalClipPlayerView`), `CameraBrowserLayout`/`CameraOrder` (unit-tested), `CameraDetailScreen`.
+- **LANDMINE fixed:** retiring the Events tab removed the **only `CachedEvent` writer**, so the
+  camera-detail timeline markers went empty. Fix: `TimelineViewModel.load()` now `ingest`s fetched
+  events into SwiftData (+ `prune`), and `delete()` removes from the cache — restoring the markers.
+  The Timeline is now the single event fetcher + cache writer. (Footage previews/scrub were never
+  affected — they fetch via the client.)
+- **Remaining orphans (minor cleanup):** `ClipPlayerView` in `Streaming/VideoControls.swift` (only
+  the deleted old detail used it; `ZoomableContainer` in the same file is still used by
+  `CameraDetailScreen`); `EventSyncService` is now app-write-only via the Timeline + test-covered.

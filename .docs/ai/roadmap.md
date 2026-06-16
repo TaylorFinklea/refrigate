@@ -59,14 +59,15 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 - [ ] **Signal redesign follow-ons [senior]** — unify iPad filter chips with `TimelineFilter`; iPad
   sidebar camera list; macOS target; full scrubber when Phase 6 `/vod` lands; Dynamic Type; camera
   + live-glance snapshot refresh (currently one-shot).
-- [ ] **Redesign cleanup [junior]** — remove orphaned pre-redesign files now unreferenced by the
-  app: `SettingsScreen`; `CamerasScreen`/`CamerasViewModel` + `GridTile`/`CamerasListRow`/
-  `CameraReorderSheet`; the old Events stack `EventsListScreen`/`EventRow`/`EventDetailScreen`/
-  `EventDetailLoader`/`EventFilterSheet`/`EventFilter` + likely `EventSyncService`/`CachedEvent`/
-  `EventStore` (verify the SwiftData container + RootView.modelContainer can drop). <!-- KEEP
-  friendlyMessage (used by SignalCamerasContainer + TimelineViewModel), ClipPlayer (reused by
-  SignalClipPlayerView), CameraBrowserLayout/CameraOrder (unit-tested), CameraDetailScreen (live
-  view, still pushed). Many have tests that must be deleted/retargeted too. -->
+- [x] **Redesign cleanup [2026-06-15]** — removed orphaned old Cameras browser, old Settings, and
+  old Events-tab screens (`EventsListScreen`/`EventRow`/`EventDetailScreen`/`EventDetailLoader`/
+  `EventFilterSheet`/`EventFilter` + `EventFilterTests`); extracted `friendlyMessage`. **KEPT the
+  SwiftData layer** (`CachedEvent`/`EventStore`/`EventSyncService`) — `CameraTimelineScreen`
+  `@Query`s it; fixed the resulting empty-markers regression (Timeline now writes the cache).
+  decisions.md [2026-06-15 cleanup]. Minor leftover: `ClipPlayerView` in `VideoControls.swift`.
+- [ ] **Redesign polish [senior]** — unify iPad filter chips with `TimelineFilter`; iPad sidebar
+  camera list; camera + live-glance snapshot refresh (one-shot today); Dynamic Type; macOS target;
+  full scrubber when Phase 6 `/vod` lands; remove the orphaned `ClipPlayerView`.
 - [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
   `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
   ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*
