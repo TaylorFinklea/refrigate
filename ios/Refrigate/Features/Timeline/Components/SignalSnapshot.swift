@@ -9,6 +9,9 @@ struct SignalSnapshot: View {
     var url: URL?
     var thumbnails: ThumbnailService?
     var fallback: LinearGradient = .signalThumb
+    /// When set (>0), the image reloads on this interval — for live camera tiles.
+    /// Static event snapshots leave it nil (one-shot).
+    var refreshInterval: TimeInterval? = nil
     @State private var image: UIImage?
 
     var body: some View {
@@ -21,19 +24,34 @@ struct SignalSnapshot: View {
             }
         }
         .clipped()
-        .task(id: url) {
-            await load()
+        .task(id: url) { await run() }
+    }
+
+    private func run() async {
+        image = nil
+        await reload(bust: 0)
+        guard let refreshInterval, refreshInterval > 0 else { return }
+        var tick = 0
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(refreshInterval))
+            guard !Task.isCancelled else { break }
+            tick += 1
+            await reload(bust: tick)
         }
     }
 
-    private func load() async {
-        image = nil
+    private func reload(bust: Int) async {
         guard let url, let thumbnails else { return }
-        let loaded = try? await thumbnails.imageAtURL(url)
-        // A url change cancels this task and starts a new one; don't let the
-        // stale/cancelled run clobber the newer image.
+        // Cache-bust refreshes so Frigate's latest.jpg returns a fresh frame
+        // rather than a cached one (the initial load uses the bare URL).
+        let target = bust == 0 ? url
+            : url.appending(queryItems: [URLQueryItem(name: "_t", value: "\(bust)")])
+        let loaded = try? await thumbnails.imageAtURL(target)
+        // A url change cancels this task; don't let a stale run clobber.
         guard !Task.isCancelled else { return }
-        image = loaded
+        // Initial load commits even nil (clears a stale image on url change);
+        // a refresh keeps the prior frame if the fetch blipped.
+        if bust == 0 || loaded != nil { image = loaded }
     }
 }
 

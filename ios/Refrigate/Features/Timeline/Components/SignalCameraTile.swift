@@ -62,7 +62,8 @@ struct SignalCameraTile: View {
     private var snapshot: some View {
         ZStack {
             if snapshotURL != nil, camera.isOnline {
-                SignalSnapshot(url: snapshotURL, thumbnails: thumbnails, fallback: .signalTile)
+                SignalSnapshot(url: snapshotURL, thumbnails: thumbnails, fallback: .signalTile,
+                               refreshInterval: camera.isLive ? 10 : nil)
             } else {
                 LinearGradient.signalTile
             }

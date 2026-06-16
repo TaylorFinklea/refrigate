@@ -13,7 +13,7 @@ struct SignalLargeLayout: View {
     var thumbnails: ThumbnailService? = nil
     var snapshotURL: (TimelineEvent) -> URL? = { _ in nil }
 
-    @State private var filter: DetectionFilter = .all
+    @State private var filter = TimelineFilter()
 
     private var focusedCamera: String { cameras.first(where: \.isLive)?.displayName ?? cameras.first?.displayName ?? "Camera" }
     private var chipEvents: [TimelineEvent] {
@@ -121,7 +121,7 @@ struct SignalLargeLayout: View {
                     Text("Today · \(filteredEventCount)").font(.signal(12, .medium)).foregroundStyle(.signalMuted)
                 }
                 HStack(spacing: 6) {
-                    ForEach(DetectionFilter.allCases, id: \.self) { option in
+                    ForEach(Self.filterOptions, id: \.title) { option in
                         filterChip(option)
                     }
                 }
@@ -150,9 +150,9 @@ struct SignalLargeLayout: View {
         }
     }
 
-    private func filterChip(_ option: DetectionFilter) -> some View {
-        let active = option == filter
-        return Button { filter = option } label: {
+    private func filterChip(_ option: FilterOption) -> some View {
+        let active = option.detectionClass == filter.detectionClass
+        return Button { filter.detectionClass = option.detectionClass } label: {
             Text(option.title).font(.signal(11, .semibold))
                 .foregroundStyle(active ? Color.black.opacity(0.9) : Color.signalFg.opacity(0.85))
                 .padding(.horizontal, 11).padding(.vertical, 6)
@@ -165,38 +165,25 @@ struct SignalLargeLayout: View {
         .buttonStyle(.plain)
     }
 
-    private var filteredEntries: [TimelineEntry] {
-        guard let klass = filter.detectionClass else { return entries }
-        return entries.filter { entry in
-            switch entry {
-            case .event(let e): e.detectionClass == klass
-            case .gap: false
-            }
-        }
-    }
+    /// Shared `TimelineFilter` drives the chips (detection-class only on iPad).
+    private var filteredEntries: [TimelineEntry] { filter.apply(to: entries) }
 
     /// Count of the events actually shown (respects the active filter).
     private var filteredEventCount: Int {
         filteredEntries.reduce(0) { if case .event = $1 { $0 + 1 } else { $0 } }
     }
 
-    enum DetectionFilter: CaseIterable, Hashable {
-        case all, person, vehicle, animal
-        var title: String {
-            switch self {
-            case .all: "All"; case .person: "Person"; case .vehicle: "Vehicle"; case .animal: "Animal"
-            }
-        }
-        /// nil for `.all` (no single lane) — callers treat nil as "no filter".
-        var detectionClass: DetectionClass? {
-            switch self {
-            case .all: nil
-            case .person: .person
-            case .vehicle: .vehicle
-            case .animal: .animal
-            }
-        }
+    struct FilterOption: Hashable {
+        let title: String
+        let detectionClass: DetectionClass?
     }
+
+    static let filterOptions: [FilterOption] = [
+        .init(title: "All", detectionClass: nil),
+        .init(title: "Person", detectionClass: .person),
+        .init(title: "Vehicle", detectionClass: .vehicle),
+        .init(title: "Animal", detectionClass: .animal),
+    ]
 }
 
 private extension View {

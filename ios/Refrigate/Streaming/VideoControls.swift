@@ -1,28 +1,4 @@
 import SwiftUI
-import AVKit
-
-/// `AVPlayerViewController` wrapper — gives the event clip a native fullscreen
-/// button and a scrubber that the SwiftUI `VideoPlayer` does not expose.
-/// Picture-in-Picture is intentionally OFF: it requires the `audio`
-/// `UIBackgroundMode`, which this security-camera app doesn't declare, so
-/// enabling it would only ship a dead control.
-struct ClipPlayerView: UIViewControllerRepresentable {
-    let player: AVPlayer
-
-    func makeUIViewController(context: Context) -> AVPlayerViewController {
-        let controller = AVPlayerViewController()
-        controller.player = player
-        controller.allowsPictureInPicturePlayback = false
-        controller.videoGravity = .resizeAspect
-        return controller
-    }
-
-    func updateUIViewController(_ controller: AVPlayerViewController, context: Context) {
-        if controller.player !== player {
-            controller.player = player
-        }
-    }
-}
 
 /// Pinch-to-zoom + pan wrapper, clamped to `[1, maxScale]`. Used for the
 /// fullscreen live view, where reading a plate or a face needs to enlarge a
