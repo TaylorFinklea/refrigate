@@ -123,6 +123,38 @@ struct FrigateClient: Sendable {
         try await http.get(previewClipsPath(camera: camera, start: start, end: end))
     }
 
+    // MARK: - Continuous recordings (Phase 6)
+
+    /// Continuous-recording segments overlapping a camera/time range
+    /// (`/api/<camera>/recordings?after&before`, epoch-seconds). Empty → no footage.
+    /// Gaps between consecutive segments mean recording was off then.
+    func recordings(camera: String, after: Date, before: Date) async throws -> [RecordingSegment] {
+        let base = apiPath(["api", camera, "recordings"])
+        let path = "\(base)?after=\(Int(after.timeIntervalSince1970))&before=\(Int(before.timeIntervalSince1970))"
+        return try await http.get(path)
+    }
+
+    /// HLS playlist for scrubbable recorded playback of a camera/time range
+    /// (`/vod/<camera>/start/<unix>/end/<unix>/index.m3u8`, served by Frigate's
+    /// nginx-vod-module). HLS, not MP4 — AVPlayer streams + seeks it natively.
+    func recordingVODURL(camera: String, start: Date, end: Date) -> URL {
+        let path = apiPath([
+            "vod", camera, "start", "\(Int(start.timeIntervalSince1970))",
+            "end", "\(Int(end.timeIntervalSince1970))", "index.m3u8",
+        ])
+        return URL(string: path, relativeTo: http.baseURL)!
+    }
+
+    /// MP4 export of an arbitrary recorded range
+    /// (`/api/<camera>/start/<unix>/end/<unix>/clip.mp4`) — for save/share.
+    func recordingClipURL(camera: String, start: Date, end: Date) -> URL {
+        let path = apiPath([
+            "api", camera, "start", "\(Int(start.timeIntervalSince1970))",
+            "end", "\(Int(end.timeIntervalSince1970))", "clip.mp4",
+        ])
+        return URL(string: path, relativeTo: http.baseURL)!
+    }
+
     private func cameraPreviewPath(
         camera: String,
         start: Date,
