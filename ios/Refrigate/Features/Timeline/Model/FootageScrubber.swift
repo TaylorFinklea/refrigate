@@ -17,7 +17,7 @@ enum FootageScrubberBuilder {
         let sorted = recordings.sorted { $0.startTime < $1.startTime }
         var spans: [FootageSegment] = []
         for segment in sorted {
-            if let last = spans.last, segment.startTime <= last.end.addingTimeInterval(gapThreshold) {
+            if let last = spans.last, segment.startTime < last.end.addingTimeInterval(gapThreshold) {
                 if segment.endTime > last.end {
                     spans[spans.count - 1] = FootageSegment(start: last.start, end: segment.endTime)
                 }
@@ -76,13 +76,22 @@ enum FootageScrubberBuilder {
         )
     }
 
-    /// ~4 evenly-spaced hour labels across the window (e.g. "6 AM", "12 PM").
+    /// `count` hour labels across the window (e.g. "6 AM", "12 PM"). Positions are
+    /// `index/count`, NOT `index/(count-1)`: the scrubber's ruler row appends a
+    /// trailing "NOW" marker, so labels + NOW are distributed across `count` equal
+    /// slots (label `k` at `k/count`, NOW at the final slot). Using `count-1` here
+    /// would push every label one slot right of its real time, misaligning the
+    /// ruler with the filmstrip cells.
     static func hourLabels(windowStart: Date, windowEnd: Date, count: Int = 4) -> [String] {
         let total = windowEnd.timeIntervalSince(windowStart)
         guard total > 0, count > 1 else { return [] }
-        let style = Date.FormatStyle.dateTime.hour()
+        // Sub-hour-resolution windows would print duplicate "6 AM, 6 AM" labels;
+        // add the minute once the per-label step drops below an hour.
+        let step = total / Double(count)
+        let style = step < 3600 ? Date.FormatStyle.dateTime.hour().minute()
+                                : Date.FormatStyle.dateTime.hour()
         return (0..<count).map { index in
-            let fraction = Double(index) / Double(count - 1)
+            let fraction = Double(index) / Double(count)
             return windowStart.addingTimeInterval(total * fraction).formatted(style)
         }
     }

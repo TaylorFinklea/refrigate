@@ -13,9 +13,13 @@ struct TimeScrubber: View {
     var model: TimeScrubberModel
     var height: CGFloat = 40
     var knobSize: CGFloat = 24
-    /// Tap/drag-to-seek along the strip. Receives the 0…1 fraction of the tapped
-    /// x-position; nil makes the strip purely decorative (previews, no recordings).
-    var onScrub: ((Double) -> Void)? = nil
+    /// Tap/drag-to-seek along the strip. Receives the 0…1 fraction of the
+    /// x-position and whether this is the final value (drag end / tap release).
+    /// Fires continuously during a drag so callers can scrub live; nil makes the
+    /// strip purely decorative (previews, no recordings). This is the strip's ONE
+    /// gesture — callers must not wrap it with their own `.gesture`, which would
+    /// shadow this one (the inner gesture wins).
+    var onSeek: ((Double, Bool) -> Void)? = nil
 
     /// Inter-cell gap in the filmstrip HStack; subtracted from each cell's width.
     private let cellGap: CGFloat = 2
@@ -80,17 +84,21 @@ struct TimeScrubber: View {
                 }
             }
             // Tap or drag anywhere on the strip to seek. minimumDistance 0 makes a
-            // plain tap register; a no-op when onScrub is nil keeps it decorative.
+            // plain tap register; onChanged fires continuously during a drag,
+            // onEnded marks the final value. No-op when onSeek is nil (decorative).
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onEnded { value in
-                        guard let onScrub, geo.size.width > 0 else { return }
-                        onScrub(min(max(value.location.x / geo.size.width, 0), 1))
-                    }
+                    .onChanged { value in emitSeek(value.location.x, width: geo.size.width, isFinal: false) }
+                    .onEnded { value in emitSeek(value.location.x, width: geo.size.width, isFinal: true) }
             )
         }
         .frame(height: height)
+    }
+
+    private func emitSeek(_ x: CGFloat, width: CGFloat, isFinal: Bool) {
+        guard let onSeek, width > 0 else { return }
+        onSeek(min(max(x / width, 0), 1), isFinal)
     }
 
     private func filmstrip(width: CGFloat) -> some View {

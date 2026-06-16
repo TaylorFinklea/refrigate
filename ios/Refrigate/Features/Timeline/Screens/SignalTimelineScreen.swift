@@ -145,7 +145,8 @@ struct SignalTimelineScreen: View {
         VStack(spacing: 0) {
             Group {
                 if capabilities.hasRecordings {
-                    TimeScrubber(model: scrubber, height: 40, knobSize: 24, onScrub: onScrub)
+                    TimeScrubber(model: scrubber, height: 40, knobSize: 24,
+                                 onSeek: { fraction, isFinal in if isFinal { onScrub(fraction) } })
                 } else {
                     VStack(spacing: 9) {
                         HStack {

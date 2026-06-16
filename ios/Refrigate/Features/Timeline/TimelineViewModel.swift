@@ -49,6 +49,14 @@ final class TimelineViewModel {
     /// across the 20s polls so the large day response isn't re-fetched.
     @ObservationIgnored private var dayRecordings: [RecordingSegment] = []
     @ObservationIgnored private var recordingsChecked = false
+    /// When the cached `dayRecordings` were probed. Drives re-probing: the strip
+    /// would otherwise freeze at the first probe for the whole session (and go
+    /// blank after midnight). It's also the footage window's end so the probe's
+    /// `before:` cutoff and the window edge are the same instant (no trailing gap).
+    @ObservationIgnored private var lastProbeAt: Date?
+    /// Re-probe recordings at most this often on the silent poll (the day response
+    /// can be large); user refresh + day-rollover force a probe regardless.
+    private static let recordingsRefreshInterval: TimeInterval = 120
     /// The camera whose footage backs the cross-camera bottom scrubber, plus the
     /// time window it spans — used to map a tapped scrubber fraction back to a
     /// real camera + timestamp for the recorded player.
@@ -69,7 +77,9 @@ final class TimelineViewModel {
     }
 
     /// `showLoading: false` is the silent foreground-poll path (no skeleton flash).
-    func load(showLoading: Bool = true) async {
+    /// `forceProbe: true` re-probes recordings regardless of the throttle (user
+    /// pull-to-refresh) so a server that just started recording isn't stuck.
+    func load(showLoading: Bool = true, forceProbe: Bool = false) async {
         // Coalesce overlapping loads (poll vs. pull-to-refresh vs. initial) so we
         // don't double-fetch or write results out of order.
         guard !isLoading else { return }
@@ -92,28 +102,37 @@ final class TimelineViewModel {
             let mapped = frigateEvents.map(Self.timelineEvent(from:))
             entries = mapped.map(TimelineEntry.event)
 
-            // Phase 6: detect continuous recordings (re-checked on initial load +
-            // pull-refresh, cached across polls). Present → flip out of degraded
-            // mode and render a real footage scrubber.
-            if showLoading || !recordingsChecked {
-                if let recordings = await fetchDayRecordings(cameras: frigateCameras) {
+            // Phase 6: detect continuous recordings. Re-probe on initial load, on
+            // user refresh, until the first definitive result, when the day rolls
+            // over (else yesterday's segments blank out today's window), or once
+            // the throttle elapses (else the strip freezes for the whole session).
+            let now = Date()
+            let dayStart = Calendar.current.startOfDay(for: now)
+            let dayRolled = lastProbeAt.map { !Calendar.current.isDate($0, inSameDayAs: now) } ?? true
+            let throttleElapsed = lastProbeAt.map { now.timeIntervalSince($0) > Self.recordingsRefreshInterval } ?? true
+            if showLoading || forceProbe || !recordingsChecked || dayRolled || throttleElapsed {
+                if let recordings = await fetchDayRecordings(cameras: frigateCameras, dayStart: dayStart, before: now) {
                     dayRecordings = recordings
                     recordingsChecked = true
+                    lastProbeAt = now
                 }
                 // nil = the probe failed (transient network blip). Leave
                 // recordingsChecked false so the next poll retries instead of
                 // latching a recording-capable server into events-only mode.
             }
-            let hasRecordings = !dayRecordings.isEmpty
+            // The window ends at the probe instant the cached segments cover — so
+            // the playhead sits at the latest known footage and there's no phantom
+            // gap between the probe cutoff and "now". Cross-midnight stale cache
+            // (windowEnd ≤ dayStart) falls back to the degraded scrubber.
+            let windowEnd = lastProbeAt ?? now
+            let hasRecordings = !dayRecordings.isEmpty && windowEnd > dayStart
             capabilities = ServerCapabilities(hasRecordings: hasRecordings)
             cameras = Self.cameraStatuses(cameras: frigateCameras, events: mapped, recording: hasRecordings)
             if hasRecordings {
-                let dayStart = Calendar.current.startOfDay(for: Date())
-                let now = Date()
-                scrubberWindow = (dayStart, now)
+                scrubberWindow = (dayStart, windowEnd)
                 scrubber = FootageScrubberBuilder.scrubber(
                     recordings: dayRecordings, events: mapped,
-                    windowStart: dayStart, windowEnd: now, now: now)
+                    windowStart: dayStart, windowEnd: windowEnd, now: windowEnd)
             } else {
                 scrubberWindow = nil
                 scrubber = Self.degradedScrubber(from: mapped)
@@ -130,16 +149,14 @@ final class TimelineViewModel {
     /// recordings / unsupported); `nil` if every probe errored (transient —
     /// caller should retry rather than conclude degraded). Probing several
     /// cameras avoids one non-recording camera suppressing the whole flip.
-    private func fetchDayRecordings(cameras: [Camera]) async -> [RecordingSegment]? {
+    private func fetchDayRecordings(cameras: [Camera], dayStart: Date, before: Date) async -> [RecordingSegment]? {
         let probes = cameras.filter(\.enabled).prefix(3)
         guard !probes.isEmpty else { return [] }
-        let dayStart = Calendar.current.startOfDay(for: Date())
-        let now = Date()
         var sawError = false
         for camera in probes {
             do {
                 let recordings = try await interceptor.execute {
-                    try await $0.recordings(camera: camera.name, after: dayStart, before: now)
+                    try await $0.recordings(camera: camera.name, after: dayStart, before: before)
                 }
                 if !recordings.isEmpty {
                     // Remember which camera's footage backs the bottom scrubber so
@@ -235,12 +252,13 @@ final class TimelineViewModel {
 
     /// Events-only scrubber: place ticks across the day's span, no footage cells.
     static func degradedScrubber(from events: [TimelineEvent]) -> TimeScrubberModel {
-        guard let newest = events.map(\.start).max(),
-              let oldest = events.map(\.start).min(),
-              newest > oldest else {
+        let starts = events.map(\.start)
+        guard let newest = starts.max(), let oldest = starts.min() else {
             return MockTimelineData.degradedScrubber
         }
-        let span = newest.timeIntervalSince(oldest)
+        // A single event — or several sharing a timestamp — has zero span; clamp
+        // so the fraction math can't collapse and silently drop every tick.
+        let span = max(1, newest.timeIntervalSince(oldest))
         let ticks = events.prefix(12).enumerated().map { index, event in
             TimeScrubberModel.Tick(
                 id: index,

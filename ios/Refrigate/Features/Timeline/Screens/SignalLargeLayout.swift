@@ -82,7 +82,8 @@ struct SignalLargeLayout: View {
                 transport
             }
             if capabilities.hasRecordings {
-                TimeScrubber(model: scrubber, height: 46, knobSize: 26, onScrub: onScrub)
+                TimeScrubber(model: scrubber, height: 46, knobSize: 26,
+                             onSeek: { fraction, isFinal in if isFinal { onScrub(fraction) } })
             } else {
                 DegradedScrubberTrack(message: "Continuous recording unavailable — jump between events")
             }

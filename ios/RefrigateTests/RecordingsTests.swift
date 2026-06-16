@@ -52,6 +52,14 @@ import Foundation
         #expect(spans[0].end == Date(timeIntervalSince1970: 50))
     }
 
+    @Test func gapExactlyThresholdSplitsSpans() {
+        // A gap of exactly 60s is NOT continuous (threshold is exclusive), so a
+        // segment starting precisely 60s after the prior span's end opens a new
+        // span rather than being swallowed as footage.
+        let spans = FootageScrubberBuilder.mergeSpans([seg(0, 10), seg(70, 80)])
+        #expect(spans.count == 2)
+    }
+
     // MARK: - scrubber builder
 
     @Test func scrubberBuildsFootageAndGapCells() {
@@ -81,6 +89,17 @@ import Foundation
         )
         #expect(model.ticks.count == 1)
         #expect(abs(model.ticks[0].fraction - 0.25) < 0.001)
+    }
+
+    @MainActor @Test func degradedScrubberPlacesTickForSingleEvent() {
+        // One event (zero span) must still produce a tick — the clamp prevents a
+        // divide-by-zero from silently dropping every tick.
+        let event = TimelineEvent(id: "e", detectionClass: .person, label: "P", score: 0.9,
+                                  camera: "C", zone: "Z", start: Date(timeIntervalSince1970: 100),
+                                  duration: 5, plate: nil, recognizedFace: nil, hasClip: true)
+        let model = TimelineViewModel.degradedScrubber(from: [event])
+        #expect(model.ticks.count == 1)
+        #expect(model.cells.isEmpty)
     }
 
     // MARK: - URL construction

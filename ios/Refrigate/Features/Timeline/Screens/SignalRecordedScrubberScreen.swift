@@ -12,6 +12,7 @@ struct SignalRecordedScrubberScreen: View {
 
     @State private var scrubFraction: Double
     @State private var didInitialSeek = false
+    @State private var isDragging = false
 
     init(player: RecordedPlayer, scrubber: TimeScrubberModel, cameraName: String,
          stampText: String, startFraction: Double, onClose: @escaping () -> Void = {}) {
@@ -52,6 +53,11 @@ struct SignalRecordedScrubberScreen: View {
                 player.seek(toFraction: scrubFraction)
             }
         }
+        // Advance the playhead during playback, but never fight an active drag.
+        .onChange(of: player.currentFraction) { _, fraction in
+            guard didInitialSeek, !isDragging else { return }
+            scrubFraction = fraction
+        }
         .onDisappear { player.stop() }
     }
 
@@ -89,20 +95,15 @@ struct SignalRecordedScrubberScreen: View {
 
     private var bottomPanel: some View {
         VStack(spacing: 12) {
-            // Draggable scrub over the filmstrip.
-            GeometryReader { geo in
-                TimeScrubber(model: model, height: 40, knobSize: 24)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in
-                                let fraction = min(max(value.location.x / geo.size.width, 0), 1)
-                                scrubFraction = fraction
-                                player.seek(toFraction: fraction)
-                            }
-                    )
-            }
-            .frame(height: 62)
+            // Draggable scrub over the filmstrip — TimeScrubber's own gesture
+            // drives the live seek (wrapping it externally would shadow that one).
+            TimeScrubber(model: model, height: 40, knobSize: 24,
+                         onSeek: { fraction, isFinal in
+                             isDragging = !isFinal
+                             scrubFraction = fraction
+                             player.seek(toFraction: fraction)
+                         })
+                .frame(height: 62)
 
             HStack {
                 Button { player.togglePlayPause() } label: {
@@ -203,12 +204,17 @@ struct SignalRecordedScrubberContainer: View {
             let recordings = try await interceptor.execute {
                 try await $0.recordings(camera: cameraID, after: dayStart, before: now)
             }
+            // The view may have been dismissed during the fetch; bail before
+            // constructing a player nothing would own to tear down.
+            try Task.checkCancellation()
             guard !recordings.isEmpty else { phase = .empty; return }
             scrubber = FootageScrubberBuilder.scrubber(
                 recordings: recordings, events: [], windowStart: dayStart, windowEnd: now, now: now)
             let vodURL = client.recordingVODURL(camera: cameraID, start: dayStart, end: now)
             player = RecordedPlayer(vodURL: vodURL, windowStart: dayStart, windowEnd: now)
             phase = .ready
+        } catch is CancellationError {
+            // View went away mid-load — nothing to present, nothing to clean up.
         } catch {
             phase = .failed(friendlyMessage(for: error))
         }

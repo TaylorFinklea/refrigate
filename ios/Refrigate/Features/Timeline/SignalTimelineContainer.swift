@@ -78,7 +78,7 @@ struct SignalTimelineContainer: View {
                 await viewModel.load(showLoading: false)
             }
         }
-        .refreshable { await viewModel.load(showLoading: false) }
+        .refreshable { await viewModel.load(showLoading: false, forceProbe: true) }
         // A tapped event notification deep-links here: fetch it by id and push
         // the detail. Best-effort — a gone/unreachable event just clears.
         .task(id: deepLinkEventID) {

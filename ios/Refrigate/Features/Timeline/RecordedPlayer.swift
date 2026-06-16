@@ -29,6 +29,13 @@ final class RecordedPlayer {
     /// `.readyToPlay` after seeks/stalls, which would otherwise resurrect a
     /// user-initiated pause.
     private var hasStartedPlayback = false
+    /// Set once `stop()` begins so a KVO/time-observer callback already enqueued
+    /// onto the main actor can't write stale state onto a torn-down player.
+    private var isShutDown = false
+    /// 0…1 playback position across the window, advanced by a periodic time
+    /// observer so the scrubber playhead tracks playback (not just user drags).
+    private(set) var currentFraction: Double = 0
+    private var timeObserver: Any?
 
     init(vodURL: URL, windowStart: Date, windowEnd: Date) {
         self.windowStart = windowStart
@@ -51,7 +58,7 @@ final class RecordedPlayer {
         let item = AVPlayerItem(asset: asset)
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, !self.isShutDown else { return }
                 switch item.status {
                 case .readyToPlay:
                     guard !self.hasStartedPlayback else { return }
@@ -66,12 +73,25 @@ final class RecordedPlayer {
             }
         }
         player.replaceCurrentItem(with: item)
+        // Advance the scrubber playhead during playback. queue: .main lets us
+        // assume main-actor isolation to touch @MainActor state.
+        let interval = CMTime(seconds: 0.5, preferredTimescale: 600)
+        timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+            MainActor.assumeIsolated {
+                guard let self, !self.isShutDown else { return }
+                self.currentFraction = min(max(time.seconds / self.windowDuration, 0), 1)
+            }
+        }
         // The first .readyToPlay starts playback — no eager play() here.
     }
 
     /// Drives the toggle from `state` (the value the UI's icon reads) so the
     /// button label and action never disagree during buffering.
     func togglePlayPause() {
+        // Only act while playable. A tap during .loading would pause mid-buffer
+        // (then auto-play resurrects it); a tap during .failed would fake a
+        // .playing state on an item that can't play.
+        guard state == .playing || state == .paused else { return }
         if state == .paused {
             player.play()
             state = .playing
@@ -97,6 +117,11 @@ final class RecordedPlayer {
     }
 
     func stop() {
+        isShutDown = true
+        if let timeObserver {
+            player.removeTimeObserver(timeObserver)
+            self.timeObserver = nil
+        }
         statusObservation?.invalidate()
         statusObservation = nil
         player.pause()
