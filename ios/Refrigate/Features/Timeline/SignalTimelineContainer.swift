@@ -9,6 +9,7 @@ struct SignalTimelineContainer: View {
     @State private var viewModel: TimelineViewModel
     @State private var selected: TimelineEvent?
     @State private var scrubTarget: ScrubTarget?
+    @State private var liveCamera: Camera?
     @Binding private var deepLinkEventID: String?
 
     /// A recorded-player destination: a camera + the timestamp to focus. Drives
@@ -57,6 +58,13 @@ struct SignalTimelineContainer: View {
                 )
                 .toolbar(.hidden, for: .navigationBar)
             }
+            // iPad: tapping the Timeline viewer opens the focused camera's live
+            // view — the same proven CameraDetailScreen the Cameras tab pushes.
+            .navigationDestination(item: $liveCamera) { camera in
+                CameraDetailScreen(viewModel: liveDetailViewModel(for: camera),
+                                   thumbnails: viewModel.thumbnails, client: client)
+                    .id(camera.id)
+            }
         }
         // "Open in Timeline" / scrubber tap → full-screen recorded scrubber.
         .fullScreenCover(item: $scrubTarget) { target in
@@ -99,7 +107,9 @@ struct SignalTimelineContainer: View {
                 onSelect: { selected = $0 },
                 onScrub: openScrubber(fraction:),
                 thumbnails: viewModel.thumbnails,
-                snapshotURL: { viewModel.snapshotURL(for: $0) }
+                snapshotURL: { viewModel.snapshotURL(for: $0) },
+                cameraSnapshotURL: { viewModel.cameraSnapshotURL(for: $0) },
+                onOpenCamera: openLive(_:)
             )
         } else {
             SignalTimelineScreen(
@@ -121,6 +131,19 @@ struct SignalTimelineContainer: View {
         guard let dest = viewModel.scrubDestination(fraction: fraction) else { return }
         scrubTarget = ScrubTarget(cameraID: dest.cameraID,
                                   displayName: dest.displayName, time: dest.time)
+    }
+
+    /// iPad Timeline viewer tap → push the focused camera's live detail.
+    private func openLive(_ status: CameraStatus) {
+        liveCamera = Camera(name: status.id, enabled: true, trackedObjects: [], hasAudio: false)
+    }
+
+    /// Builds the live-stream view model the same way the Cameras tab does
+    /// (a fresh WebRTC player + coordinator per camera, so no stale state leaks).
+    private func liveDetailViewModel(for camera: Camera) -> CameraDetailViewModel {
+        let webrtc = WebRTCPlayer(signalingURL: client.webrtcURL(camera: camera.name))
+        let coordinator = StreamCoordinator(webrtc: webrtc, fallbackAfter: .seconds(6))
+        return CameraDetailViewModel(camera: camera, coordinator: coordinator)
     }
 
     @ViewBuilder

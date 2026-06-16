@@ -13,10 +13,13 @@ struct SignalLargeLayout: View {
     var onScrub: (Double) -> Void = { _ in }
     var thumbnails: ThumbnailService? = nil
     var snapshotURL: (TimelineEvent) -> URL? = { _ in nil }
+    var cameraSnapshotURL: (CameraStatus) -> URL? = { _ in nil }
+    var onOpenCamera: (CameraStatus) -> Void = { _ in }
 
     @State private var filter = TimelineFilter()
 
-    private var focusedCamera: String { cameras.first(where: \.isLive)?.displayName ?? cameras.first?.displayName ?? "Camera" }
+    private var focusedCameraStatus: CameraStatus? { cameras.first(where: \.isLive) ?? cameras.first }
+    private var focusedCamera: String { focusedCameraStatus?.displayName ?? "Camera" }
     private var chipEvents: [TimelineEvent] {
         entries.compactMap { if case .event(let e) = $0 { e } else { nil } }
     }
@@ -41,7 +44,15 @@ struct SignalLargeLayout: View {
 
     private var viewer: some View {
         ZStack {
-            RadialGradient.signalViewer
+            // A real auto-refreshing snapshot of the focused camera (the gradient
+            // is the fallback while it loads / in the simulator). Replaces the old
+            // static placeholder + hardcoded timestamp.
+            if let focusedCameraStatus {
+                SignalSnapshot(url: cameraSnapshotURL(focusedCameraStatus),
+                               thumbnails: thumbnails, fallback: .signalTile, refreshInterval: 5)
+            } else {
+                RadialGradient.signalViewer
+            }
             LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
             HStack(spacing: 9) {
                 Text(focusedCamera).font(.signal(18, .semibold)).foregroundStyle(.white)
@@ -50,25 +61,31 @@ struct SignalLargeLayout: View {
             }
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            Image(systemName: "play.fill")
-                .font(.system(size: 24)).foregroundStyle(.white)
-                .frame(width: 72, height: 72)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
+            // Tap to open the focused camera's full live view (the proven
+            // CameraDetailScreen) — a real action, not a decorative icon.
+            Button {
+                if let focusedCameraStatus { onOpenCamera(focusedCameraStatus) }
+            } label: {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 24)).foregroundStyle(.white)
+                    .frame(width: 72, height: 72)
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
     }
 
     private var viewerPill: some View {
         HStack(spacing: 6) {
-            GlowDot(color: capabilities.hasRecordings ? .signalRecording : .signalAccent, size: 7, glows: false)
-            Text(capabilities.hasRecordings ? "REC · 1:52 PM" : "Event clip · 1:52 PM")
-                .font(.signalMono(11)).foregroundStyle(capabilities.hasRecordings ? .signalRecording : .signalAccent)
+            GlowDot(color: .signalLive, size: 7)
+            Text("LIVE").font(.signalMono(11)).foregroundStyle(.signalLive)
         }
         .padding(.horizontal, 11).padding(.vertical, 6)
         .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
-            (capabilities.hasRecordings ? Color.signalRecording : .signalAccent).opacity(0.35), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.signalLive.opacity(0.35), lineWidth: 1))
     }
 
     private var timelinePanel: some View {
@@ -93,22 +110,24 @@ struct SignalLargeLayout: View {
         .signalTopHairline()
     }
 
+    // A real action button (the old backward/pause/forward icons were decorative
+    // — there was no player behind them). Opens the focused camera's live view;
+    // recorded scrubbing is reached by tapping the filmstrip below.
     private var transport: some View {
-        HStack(spacing: 16) {
-            Image(systemName: "backward.end.fill").font(.system(size: 16)).foregroundStyle(.white)
-            Image(systemName: "pause.fill").font(.system(size: 16)).foregroundStyle(.black)
-                .frame(width: 40, height: 40).background(.white, in: RoundedRectangle(cornerRadius: 11))
-            Image(systemName: "forward.end.fill").font(.system(size: 16)).foregroundStyle(.white)
-            HStack(spacing: 6) {
-                GlowDot(color: .signalLive, size: 7)
-                Text("Jump to Live").font(.signal(11, .semibold)).foregroundStyle(.signalLive)
-                    .lineLimit(1)
+        Button {
+            if let focusedCameraStatus { onOpenCamera(focusedCameraStatus) }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "play.rectangle.fill").font(.system(size: 14))
+                Text("Open \(focusedCamera) live").font(.signal(11, .semibold)).lineLimit(1)
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
+            .foregroundStyle(.signalLive)
+            .padding(.horizontal, 13).padding(.vertical, 9)
             .background(Color.signalLive.opacity(0.16), in: RoundedRectangle(cornerRadius: 9))
         }
-        // Keep the transport at its intrinsic width so the chips row never
-        // compresses "Jump to Live" into a wrapped column.
+        .buttonStyle(.plain)
+        // Keep the button at its intrinsic width so the chips row never
+        // compresses the label into a wrapped column.
         .fixedSize(horizontal: true, vertical: false)
     }
 
