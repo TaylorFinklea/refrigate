@@ -25,10 +25,13 @@ Cameras both redesigned. **+ Settings reskinned + old Events tab RETIRED** (Time
 new detail has share parity; event deep-links → Timeline). **App is now the redesign's clean 3-tab
 IA (Timeline/Cameras/Settings) — no leftover old screens.** Sim-verified (each screen + 3-tab smoke);
 live paths (snapshot/clip/delete/share/camera nav/event deep-link) need a server for real media.
-**+ Cleanup done** (removed old Cameras/Events/Settings screens; kept SwiftData `CachedEvent` layer
-which `CameraTimelineScreen` @Querys; Timeline now writes that cache — fixed a markers regression).
-Redesign is feature-complete; remaining = polish (iPad chip unify, snapshot refresh, Dynamic Type),
-macOS, Phase 6 scrubber, on-device verification of live paths. decisions.md [2026-06-15 cleanup].
+**+ Cleanup done** (removed old screens; kept the SwiftData `CachedEvent` layer the camera-detail
+timeline @Querys). **+ Dynamic Type + live-glance snapshots. + PHASE 6 IMPLEMENTED** (recordings API
++ `FootageScrubberBuilder` + `RecordedPlayer` HLS `/vod` + recorded scrubber via Event Detail
+"Timeline"; multi-camera probe flips off "Recordings unavailable"; adversarially reviewed). decisions.md
+[2026-06-15 Phase 6]. **Phase 5 + Phase 6 (both REQUIRED for v1) now done → v1 is feature-complete;
+the last gate is OWNER ON-DEVICE VERIFICATION** of all live paths (recorded playback/scrub, real
+snapshots, clip/delete/share, camera nav, event deep-link). macOS target still deferred.
 
 ## Active milestone
 

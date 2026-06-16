@@ -119,9 +119,16 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   Keychain `.whenUnlockedThisDeviceOnly` (both stores; NSE verified not to read keychain);
   orientations + `.appex` CFBundleDisplayName (upload-validation fixes). Archive built + validated.
   <!-- PENDING owner upload — see Now -->
-- [ ] **Phase 6 — Continuous-recordings timeline [XL]** — `/vod` HLS + range clip.mp4 FrigateClient
-  methods; recordings player so scrub seeks real footage; optional has-footage shading; verify smooth
-  scrubbing on device under auth.
+- [x] **Phase 6 — Continuous-recordings timeline [XL]** *(implemented 2026-06-15, commits cf165e0 →
+  74c279e)* — `RecordingSegment` + `recordings()`/`recordingVODURL()`/`recordingClipURL()`;
+  `FootageScrubberBuilder` (merge spans → scrubber cells, unit-tested); `TimelineViewModel` detects
+  recordings (multi-camera probe, no-latch) → flips out of "Recordings unavailable" + real footage
+  cells; `RecordedPlayer` (HLS `/vod`, cookie-attach, seek) + `SignalRecordedScrubberScreen`
+  (drag-to-seek) reached via Event Detail "Timeline". Adversarially reviewed (13 findings fixed).
+  decisions.md [2026-06-15 Phase 6]. **Recorded playback/scrub needs the live server — owner
+  on-device verify is the last gate.** <!-- Polish follow-ups: cross-camera bottom-bar uses ONE
+  representative camera's footage (per-camera Scrubber is accurate); cookie is init-only (no
+  mid-playback JWT refresh); "Latest" = recorded tail at load, not true-live. -->
 
 ## Post-v1 (deferred by the 2026-06-13 scope cut)
 - [ ] Multi-camera live wall (N concurrent WebRTC streams)

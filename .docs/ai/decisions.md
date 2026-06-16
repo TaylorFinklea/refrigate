@@ -483,3 +483,31 @@ green build+test gate. Extracted shared `friendlyMessage` → `Frigate/FriendlyM
 - **Remaining orphans (minor cleanup):** `ClipPlayerView` in `Streaming/VideoControls.swift` (only
   the deleted old detail used it; `ZoomableContainer` in the same file is still used by
   `CameraDetailScreen`); `EventSyncService` is now app-write-only via the Timeline + test-covered.
+
+## [2026-06-15] Phase 6 — continuous-recordings timeline (/vod HLS)
+
+Implemented the footage scrubber against Frigate's recordings API (researched from media.py v0.14.1).
+- **Endpoints**: `/api/<camera>/recordings?after&before` (epoch-second segments) for footage +
+  detection; `/vod/<camera>/start/<unix>/end/<unix>/index.m3u8` (nginx-vod-module HLS) for
+  scrubbable recorded playback; `/api/.../clip.mp4` for range export. Unix-second start/end form
+  (no timezone path math).
+- **HLS auth**: AVPlayer's HLS loader does NOT read `HTTPCookieStorage`, so `RecordedPlayer` injects
+  the `frigate_token` cookie via `AVURLAssetHTTPHeaderFieldsKey` (same pattern as `HLSPlayer`). HLS
+  seeks natively — no download/re-mux (unlike the event `ClipPlayer`). Cookie is captured at load;
+  no mid-playback JWT refresh (acceptable; documented).
+- **Segment→cells**: Frigate emits ~10s segments (8640/day); `FootageScrubberBuilder.mergeSpans`
+  collapses them (60s gap threshold) into a handful of footage spans + real gaps → scrubber cells
+  (weight = seconds). Unit-tested.
+- **Capability detection (key decision)**: `TimelineViewModel` probes up to 3 enabled cameras for
+  today's recordings. Distinguishes definitively-empty (`[]`, latch degraded) from probe failure
+  (`nil`, retry next poll) so one transient blip can't strand a recording server in "Recordings
+  unavailable". Cached across the 20s polls.
+- **LANDMINE / limitation**: the cross-camera bottom-bar scrubber + the global `hasRecordings` flip
+  derive from ONE representative camera's footage (the per-camera Scrubber screen is accurate). A
+  true cross-camera footage union is a post-v1 refinement.
+- **Seek tuning**: 0.5s seek tolerance for the continuous drag (zero-tolerance per drag-frame = janky
+  HLS scrub + seek pileup). Auto-start only on the first `.readyToPlay` (HLS re-enters it after
+  seeks). "Latest" = recorded tail at load, not true-live (labeled accordingly).
+- **Verification**: data layer unit-tested; builds green; **recorded playback/scrub is on-device-only
+  (sim can't decode camera footage)** — owner verification is the final gate. This was the last
+  REQUIRED v1 phase (with Phase 5) → v1 feature-complete pending on-device sign-off. macOS deferred.
