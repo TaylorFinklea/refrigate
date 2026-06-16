@@ -8,11 +8,17 @@ import SwiftUI
 struct SignalTimelineContainer: View {
     @State private var viewModel: TimelineViewModel
     @State private var selected: TimelineEvent?
+    @State private var scrubEvent: TimelineEvent?
     @Binding private var deepLinkEventID: String?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    private let interceptor: ReloginInterceptor
+    private let client: FrigateClient
+
     init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService,
          modelContainer: ModelContainer, deepLinkEventID: Binding<String?>) {
+        self.interceptor = interceptor
+        self.client = client
         _viewModel = State(initialValue: TimelineViewModel(
             interceptor: interceptor, client: client, thumbnails: thumbnails,
             modelContainer: modelContainer))
@@ -33,10 +39,22 @@ struct SignalTimelineContainer: View {
                     clipURL: viewModel.clipURL(for: event),
                     thumbnails: viewModel.thumbnails,
                     onBack: { selected = nil },
+                    onOpenTimeline: { scrubEvent = event },
                     onDelete: { await viewModel.delete(event) }
                 )
                 .toolbar(.hidden, for: .navigationBar)
             }
+        }
+        // "Open in Timeline" → full-screen recorded scrubber for that camera/time.
+        .fullScreenCover(item: $scrubEvent) { event in
+            SignalRecordedScrubberContainer(
+                cameraID: event.cameraID,
+                displayName: event.camera,
+                interceptor: interceptor,
+                client: client,
+                focusTime: event.start,
+                onClose: { scrubEvent = nil }
+            )
         }
         // Initial load, then a gentle foreground poll so new detections surface.
         .task {

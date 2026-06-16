@@ -164,7 +164,8 @@ final class TimelineViewModel {
             duration: max(0, end.timeIntervalSince(event.startTime)),
             plate: plate,
             recognizedFace: recognizedFace,
-            hasClip: event.hasClip
+            hasClip: event.hasClip,
+            cameraID: event.camera
         )
     }
 

@@ -47,6 +47,7 @@ struct TimelineEvent: Identifiable, Sendable, Hashable {
     let label: String
     /// Confidence 0...1 (matches `FrigateEvent.score`).
     let score: Double
+    /// Display camera name (prettified).
     let camera: String
     let zone: String
     let start: Date
@@ -54,6 +55,9 @@ struct TimelineEvent: Identifiable, Sendable, Hashable {
     let plate: String?
     let recognizedFace: String?
     let hasClip: Bool
+    /// Raw Frigate camera name (for recordings/`/vod` URLs). Defaults empty so
+    /// mock/test constructors are unaffected; the live mapping sets it.
+    var cameraID: String = ""
 
     var color: Color { detectionClass.color }
     var scorePercent: Int { Int((score * 100).rounded()) }
