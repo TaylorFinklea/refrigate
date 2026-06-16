@@ -64,14 +64,14 @@ struct RootView: View {
                 .tabItem { Label("Timeline", systemImage: "rectangle.stack") }
                 .tag(Tab.timeline)
 
-            ConnectedCameras(
+            SignalCamerasContainer(
                 interceptor: interceptor,
                 client: client,
                 thumbnails: thumbnails,
                 deepLinkCameraName: $deepLinkCameraName
             )
             .id(credentialRevision)
-            .tabItem { Label("Cameras", systemImage: "list.bullet") }
+            .tabItem { Label("Cameras", systemImage: "square.grid.2x2") }
             .tag(Tab.cameras)
 
             ConnectedEvents(
@@ -181,49 +181,6 @@ struct RootView: View {
 
     private func refreshCredentialConsumers() {
         credentialRevision += 1
-    }
-}
-
-private struct ConnectedCameras: View {
-    let interceptor: ReloginInterceptor
-    let client: FrigateClient
-    let thumbnails: ThumbnailService
-    let deepLinkCameraName: Binding<String?>
-
-    @State private var path: [Camera] = []
-
-    var body: some View {
-        NavigationStack(path: $path) {
-            CamerasScreen(
-                viewModel: CamerasViewModel(interceptor: interceptor),
-                thumbnails: thumbnails
-            )
-            .navigationDestination(for: Camera.self) { camera in
-                CameraDetailScreen(
-                    viewModel: detailViewModel(for: camera),
-                    thumbnails: thumbnails,
-                    client: client
-                )
-                    .id(camera.id)
-            }
-        }
-        // A motion-only notification tap deep-links here by camera name. The
-        // full camera list isn't needed to open it — Camera is keyed by name,
-        // so a name-only value reaches the same detail destination (live +
-        // timeline work; metadata is just sparse until the config loads). Runs
-        // on appear and whenever the pending name changes.
-        .task(id: deepLinkCameraName.wrappedValue) {
-            guard let name = deepLinkCameraName.wrappedValue else { return }
-            path = [Camera(name: name, enabled: true, trackedObjects: [], hasAudio: false)]
-            deepLinkCameraName.wrappedValue = nil
-        }
-    }
-
-    @MainActor
-    private func detailViewModel(for camera: Camera) -> CameraDetailViewModel {
-        let webrtc = WebRTCPlayer(signalingURL: client.webrtcURL(camera: camera.name))
-        let coordinator = StreamCoordinator(webrtc: webrtc, fallbackAfter: .seconds(6))
-        return CameraDetailViewModel(camera: camera, coordinator: coordinator)
     }
 }
 

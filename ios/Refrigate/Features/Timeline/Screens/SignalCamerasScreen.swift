@@ -5,6 +5,8 @@ import SwiftUI
 struct SignalCamerasScreen: View {
     let cameras: [CameraStatus]
     var onSelect: (CameraStatus) -> Void = { _ in }
+    var thumbnails: ThumbnailService? = nil
+    var snapshotURL: (CameraStatus) -> URL? = { _ in nil }
 
     private var liveCount: Int { cameras.filter(\.isLive).count }
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
@@ -16,7 +18,9 @@ struct SignalCamerasScreen: View {
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(cameras) { camera in
                         Button { onSelect(camera) } label: {
-                            SignalCameraTile(camera: camera)
+                            SignalCameraTile(camera: camera,
+                                             snapshotURL: snapshotURL(camera),
+                                             thumbnails: thumbnails)
                         }
                         .buttonStyle(.plain)
                     }

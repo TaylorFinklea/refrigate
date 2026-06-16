@@ -42,6 +42,9 @@ struct LiveGlanceTile: View {
 /// caption.
 struct SignalCameraTile: View {
     var camera: CameraStatus
+    /// Real camera snapshot URL + service; nil → the dark-gradient stand-in.
+    var snapshotURL: URL? = nil
+    var thumbnails: ThumbnailService? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -58,7 +61,11 @@ struct SignalCameraTile: View {
 
     private var snapshot: some View {
         ZStack {
-            LinearGradient.signalTile
+            if snapshotURL != nil, camera.isOnline {
+                SignalSnapshot(url: snapshotURL, thumbnails: thumbnails, fallback: .signalTile)
+            } else {
+                LinearGradient.signalTile
+            }
 
             if !camera.isOnline {
                 Color.black.opacity(0.4)
