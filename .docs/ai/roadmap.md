@@ -49,15 +49,17 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 - [x] **Cameras tab → Signal gallery [2026-06-15]** — `SignalCamerasContainer` (live data, real
   snapshots, tap→live `CameraDetailScreen`, deep-link preserved); old `ConnectedCameras` removed.
   Reviewed: no high/med issues. <!-- live snapshots/nav need a server — on-device verify. -->
-- [ ] **Signal redesign follow-ons [senior]** — **Settings redesign** to the Signal language
-  (preserve all actions); retire the old Events tab once the new detail has parity (clip share);
-  unify iPad filter chips with `TimelineFilter`; iPad sidebar camera list; macOS target; full
-  scrubber when Phase 6 `/vod` lands; Dynamic Type.
-- [ ] **Redesign cleanup [junior]** — remove orphaned old-browser files now that Cameras is the
-  Signal gallery: `CamerasScreen`/`CamerasViewModel` + transitive `GridTile`/`CamerasListRow`/
-  `CameraReorderSheet`. <!-- KEEP friendlyMessage (extract — used by SignalCamerasContainer +
-  TimelineViewModel) and CameraBrowserLayout/CameraOrder (unit-tested). --> Camera-tile snapshot
-  refresh (currently one-shot/stale) + live-glance strip real snapshots are polish follow-ons.
+- [x] **Settings → Signal language [2026-06-15]** — `SignalSettingsScreen` drop-in reskin (dark
+  List, mono headers/values), all actions preserved; sim-verified dark+light. **All 3 tabs
+  (Timeline/Cameras/Settings) now redesigned.**
+- [ ] **Signal redesign follow-ons [senior]** — retire the old Events tab once the new detail has
+  parity (clip share); unify iPad filter chips with `TimelineFilter`; iPad sidebar camera list;
+  macOS target; full scrubber when Phase 6 `/vod` lands; Dynamic Type.
+- [ ] **Redesign cleanup [junior]** — remove orphaned pre-redesign files: `SettingsScreen`;
+  `CamerasScreen`/`CamerasViewModel` + transitive `GridTile`/`CamerasListRow`/`CameraReorderSheet`.
+  <!-- KEEP friendlyMessage (extract — used by SignalCamerasContainer + TimelineViewModel) and
+  CameraBrowserLayout/CameraOrder (unit-tested). --> Camera-tile snapshot refresh (one-shot/stale) +
+  live-glance strip real snapshots are polish follow-ons.
 - [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
   `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
   ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*
