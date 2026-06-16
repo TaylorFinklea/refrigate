@@ -13,6 +13,7 @@ struct RootView: View {
     @State private var credentialRevision = 0
     private let keychain = KeychainStore()
     private let session: HTTPSession = URLSession.shared
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private enum Tab: Hashable {
         case timeline, cameras, settings
@@ -69,12 +70,23 @@ struct RootView: View {
             .tabItem { Label("Timeline", systemImage: "rectangle.stack") }
             .tag(Tab.timeline)
 
-            SignalCamerasContainer(
-                interceptor: interceptor,
-                client: client,
-                thumbnails: thumbnails,
-                deepLinkCameraName: $deepLinkCameraName
-            )
+            Group {
+                if horizontalSizeClass == .regular {
+                    iPadCamerasSplitView(
+                        interceptor: interceptor,
+                        client: client,
+                        thumbnails: thumbnails,
+                        deepLinkCameraName: $deepLinkCameraName
+                    )
+                } else {
+                    SignalCamerasContainer(
+                        interceptor: interceptor,
+                        client: client,
+                        thumbnails: thumbnails,
+                        deepLinkCameraName: $deepLinkCameraName
+                    )
+                }
+            }
             .id(credentialRevision)
             .tabItem { Label("Cameras", systemImage: "square.grid.2x2") }
             .tag(Tab.cameras)
