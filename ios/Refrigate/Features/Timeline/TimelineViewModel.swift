@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Drives the Unified Timeline from a live Frigate server. Mirrors the
@@ -29,11 +30,17 @@ final class TimelineViewModel {
 
     private let interceptor: ReloginInterceptor
     private let client: FrigateClient
+    /// Writes fetched events to the SwiftData cache so the camera-detail timeline
+    /// (`@Query [CachedEvent]`) stays populated now that the Timeline is the only
+    /// event fetcher (the old Events tab used to fill it).
+    private let syncService: EventSyncService
 
-    init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService) {
+    init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService,
+         modelContainer: ModelContainer) {
         self.interceptor = interceptor
         self.client = client
         self.thumbnails = thumbnails
+        self.syncService = EventSyncService(modelContainer: modelContainer)
     }
 
     @ObservationIgnored private var isLoading = false
@@ -65,6 +72,11 @@ final class TimelineViewModel {
                 cameras: [], labels: [], before: nil, after: nil, limit: 50) }
             let frigateCameras = try await interceptor.execute { try await $0.cameras() }
 
+            // Mirror the old Events feed: persist to SwiftData so the
+            // camera-detail timeline's @Query has markers. Best-effort.
+            try? await syncService.ingest(frigateEvents)
+            try? await syncService.prune()
+
             let mapped = frigateEvents.map(Self.timelineEvent(from:))
             entries = mapped.map(TimelineEntry.event)
             cameras = Self.cameraStatuses(cameras: frigateCameras, events: mapped)
@@ -86,6 +98,8 @@ final class TimelineViewModel {
         } catch {
             return false
         }
+        // Drop from the cache too so the camera-detail timeline marker clears.
+        try? await syncService.delete(id: event.id)
         entries.removeAll { entry in
             if case .event(let e) = entry { return e.id == event.id }
             return false

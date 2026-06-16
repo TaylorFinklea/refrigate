@@ -62,6 +62,7 @@ struct RootView: View {
                 interceptor: interceptor,
                 client: client,
                 thumbnails: thumbnails,
+                modelContainer: modelContainer,
                 deepLinkEventID: $deepLinkEventID
             )
             .id(credentialRevision)
