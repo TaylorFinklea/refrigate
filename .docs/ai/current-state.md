@@ -21,10 +21,11 @@ See decisions.md [2026-06-15 Signal] + roadmap follow-ons. The Direction-B HTML 
 playback, delete+alert, 20s poll, skeleton, permanent DEBUG gallery harness (`-uiScreen`),
 `TimelineFilterTests`. **+ Cameras tab now the Signal gallery** (`SignalCamerasContainer`, live data,
 real snapshots, live detail nav, deep-link; old browser removed; reviewed no high/med). Timeline +
-Cameras both redesigned. **+ Settings reskinned** (`SignalSettingsScreen`, all actions preserved,
-sim-verified dark+light). **All 3 tabs (Timeline/Cameras/Settings) now redesigned.** Sim-verified;
-snapshot/clip/delete + camera nav need a live server for real media. Orphaned pre-redesign files
-(`SettingsScreen`/`CamerasScreen`/etc.) pending cleanup (roadmap).
+Cameras both redesigned. **+ Settings reskinned + old Events tab RETIRED** (Timeline replaces it;
+new detail has share parity; event deep-links → Timeline). **App is now the redesign's clean 3-tab
+IA (Timeline/Cameras/Settings) — no leftover old screens.** Sim-verified (each screen + 3-tab smoke);
+live paths (snapshot/clip/delete/share/camera nav/event deep-link) need a server for real media.
+Sizeable orphaned-file cleanup pending (roadmap: old Cameras + Events + Settings stacks).
 
 ## Active milestone
 

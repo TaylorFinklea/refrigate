@@ -52,14 +52,21 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 - [x] **Settings → Signal language [2026-06-15]** — `SignalSettingsScreen` drop-in reskin (dark
   List, mono headers/values), all actions preserved; sim-verified dark+light. **All 3 tabs
   (Timeline/Cameras/Settings) now redesigned.**
-- [ ] **Signal redesign follow-ons [senior]** — retire the old Events tab once the new detail has
-  parity (clip share); unify iPad filter chips with `TimelineFilter`; iPad sidebar camera list;
-  macOS target; full scrubber when Phase 6 `/vod` lands; Dynamic Type.
-- [ ] **Redesign cleanup [junior]** — remove orphaned pre-redesign files: `SettingsScreen`;
-  `CamerasScreen`/`CamerasViewModel` + transitive `GridTile`/`CamerasListRow`/`CameraReorderSheet`.
-  <!-- KEEP friendlyMessage (extract — used by SignalCamerasContainer + TimelineViewModel) and
-  CameraBrowserLayout/CameraOrder (unit-tested). --> Camera-tile snapshot refresh (one-shot/stale) +
-  live-glance strip real snapshots are polish follow-ons.
+- [x] **Retired old Events tab [2026-06-15]** — Unified Timeline replaces it; app now the redesign's
+  3-tab IA (Timeline/Cameras/Settings). New detail has share parity (snapshot + clip ShareLink);
+  event-id deep-links fetch via `TimelineViewModel.event(byID:)` → new detail. Sim-verified
+  (detail + 3-tab launch smoke); deep-link fetch + real share need a server.
+- [ ] **Signal redesign follow-ons [senior]** — unify iPad filter chips with `TimelineFilter`; iPad
+  sidebar camera list; macOS target; full scrubber when Phase 6 `/vod` lands; Dynamic Type; camera
+  + live-glance snapshot refresh (currently one-shot).
+- [ ] **Redesign cleanup [junior]** — remove orphaned pre-redesign files now unreferenced by the
+  app: `SettingsScreen`; `CamerasScreen`/`CamerasViewModel` + `GridTile`/`CamerasListRow`/
+  `CameraReorderSheet`; the old Events stack `EventsListScreen`/`EventRow`/`EventDetailScreen`/
+  `EventDetailLoader`/`EventFilterSheet`/`EventFilter` + likely `EventSyncService`/`CachedEvent`/
+  `EventStore` (verify the SwiftData container + RootView.modelContainer can drop). <!-- KEEP
+  friendlyMessage (used by SignalCamerasContainer + TimelineViewModel), ClipPlayer (reused by
+  SignalClipPlayerView), CameraBrowserLayout/CameraOrder (unit-tested), CameraDetailScreen (live
+  view, still pushed). Many have tests that must be deleted/retargeted too. -->
 - [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
   `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
   ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*
