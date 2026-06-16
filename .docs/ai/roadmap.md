@@ -61,8 +61,14 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   event-id deep-links fetch via `TimelineViewModel.event(byID:)` → new detail. Sim-verified
   (detail + 3-tab launch smoke); deep-link fetch + real share need a server.
 - [x] **Signal redesign follow-ons [mostly done]** — iPad filter chips unified (pt1); Dynamic Type +
-  snapshot refresh (pt2); full `/vod` scrubber shipped (Phase 6). Remaining split out below: iPad
-  sidebar (in progress), iPad viewer Phase 2 + macOS (deferred).
+  snapshot refresh (pt2); full `/vod` scrubber shipped (Phase 6); iPad sidebar camera list shipped
+  (2bcdc44). Remaining: iPad viewer Phase 2 + macOS (deferred).
+- [x] **Timeline UX round 2 — owner feedback [2026-06-16]** — (1) **zoomable bottom scrubber**
+  (0341ce0): configurable window (default 2h in Settings) replacing the full-day strip; pinch/drag/tap
+  + 1h/2h/6h/Day chips + Now; renders windowed from pre-merged spans. (2) **live strip → camera
+  filter** (0341ce0): tap a tile to filter the list; active cameras first + amber dot. (3) **camera
+  reorder + grid density** [in progress]: ⌗ cycles 1/2/3 columns, ⇅ reorder sheet, both persisted.
+  decisions.md [2026-06-16 Timeline UX round 2].
 - [ ] **PushManager unit tests [senior, M] — blueprint ready** (Phase 3 tail). PushManager is
   system-coupled (UNUserNotificationCenter.current(), UIApplication.shared, fire-and-forget `Task`).
   Approach (verified against the code): add narrow `@MainActor` protocol seams —

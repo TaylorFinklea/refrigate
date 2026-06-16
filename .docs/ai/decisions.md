@@ -533,3 +533,14 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 **Tooling lesson — Agent `isolation: "worktree"` branched from a STALE base** (a pre-redesign commit, 2 ancestors back), so the sonnet sidebar agent faithfully built against the OLD deleted Cameras code (`CamerasViewModel`/`ConnectedCameras`) and produced unmergeable work — it honestly flagged the type mismatch, which was the tell. Discarded it; re-ran NON-isolated in the main tree (sees current code). Prefer non-isolated agents on disjoint files over worktree isolation here.
 
 **Model scorecard**: head-to-head results appended to `~/.claude/model-scorecard.md` — minimax-m3 found the highest-impact bug, kimi-k2.7-code (via `-p @file`) crushed native haiku on the layout lens, qwen3.7-max solid; native sonnet precise but mis-calibrated severity. Pi models matched/beat the native subagents this round.
+
+## [2026-06-16] Timeline UX round 2 (owner feedback): zoom, strip filter, camera controls
+
+**Context**: On-device iPhone feedback — bottom timeline spanned the whole day (events crushed to invisible ticks); the top camera strip did nothing on tap; camera reorder/size controls were lost in the redesign. Owner picked (AskUserQuestion): strip→filter, zoom = gestures+buttons (default 2h), camera = reorder+density.
+
+**Decisions**:
+- **Windowed scrubber**: the bottom scrubber renders a configurable VIEW WINDOW (default `@AppStorage timelineDefaultWindowSeconds`, 2h) over the day, not the whole day. `ZoomableScrubber` owns `viewStart/viewEnd`; pinch=zoom (around centre), drag=pan, tap=seek (→ recorded player at that wall-clock time), preset chips (1h/2h/6h/Day) + "Now". Rendered from PRE-MERGED `FootageSegment`s via `FootageScrubberBuilder.windowed(...)` so re-rendering each gesture frame is cheap (no re-merge of thousands of raw segments). `TimelineViewModel` exposes `footageSpans`/`footageEvents`/`footageWindow`; `scrubDestination(at:)` replaced the fraction-based one.
+- **TimeScrubber gesture is now conditional** (`SeekGesture` ViewModifier — attaches the seek DragGesture only when `onSeek != nil`) so `ZoomableScrubber` can wrap it with pan/pinch without the inner gesture shadowing the outer (the earlier shadowing-regression lesson, generalised).
+- **A new-day re-clamp** (`onChange(of: dayRange)`) only resets the window if it fell outside the new range — footage-end advancing each poll does NOT disturb the user's zoom.
+- **Live strip = camera filter**: tapping a strip tile toggles `TimelineFilter.cameras` (accent ring); recently-active cameras (event in last 15 min) sort first with an amber dot. Replaced the dead tap.
+- **Camera reorder + density**: `@AppStorage` for grid columns (1/2/3, the ⌗ icon cycles) + a comma-joined camera-order string (⇅ → reorder sheet); the grid sorts by saved order, new cameras append. iPhone grid only (iPad uses the split-view sidebar) — applying order to the sidebar is a follow-up.
