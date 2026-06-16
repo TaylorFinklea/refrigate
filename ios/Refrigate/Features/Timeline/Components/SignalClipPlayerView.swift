@@ -66,18 +66,26 @@ struct SignalClipPlayerView: View {
         VStack {
             HStack {
                 Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.signal(15, .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .background(Color.black.opacity(0.45), in: Circle())
-                        .contentShape(Circle())
+                    chrome("xmark")
                 }
                 Spacer()
+                // The re-muxed durable MP4 becomes shareable once the clip loads.
+                if let shareURL = clip.shareURL {
+                    ShareLink(item: shareURL) { chrome("square.and.arrow.up") }
+                }
             }
             Spacer()
         }
         .padding(Spacing.refM)
+    }
+
+    private func chrome(_ systemName: String) -> some View {
+        Image(systemName: systemName)
+            .font(.signal(15, .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 44, height: 44)
+            .background(Color.black.opacity(0.45), in: Circle())
+            .contentShape(Circle())
     }
 }
 

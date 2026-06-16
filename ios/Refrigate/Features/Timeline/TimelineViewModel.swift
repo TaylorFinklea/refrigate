@@ -42,6 +42,13 @@ final class TimelineViewModel {
     func snapshotURL(for event: TimelineEvent) -> URL { client.eventSnapshotURL(id: event.id) }
     func clipURL(for event: TimelineEvent) -> URL { client.eventClipURL(id: event.id) }
 
+    /// Fetches a single event by id (notification deep-link). nil if it's gone
+    /// or unreachable — mirrors the prior EventDetailLoader fetch.
+    func event(byID id: String) async -> TimelineEvent? {
+        guard let event = try? await interceptor.execute({ try await $0.event(id: id) }) else { return nil }
+        return Self.timelineEvent(from: event)
+    }
+
     /// `showLoading: false` is the silent foreground-poll path (no skeleton flash).
     func load(showLoading: Bool = true) async {
         // Coalesce overlapping loads (poll vs. pull-to-refresh vs. initial) so we

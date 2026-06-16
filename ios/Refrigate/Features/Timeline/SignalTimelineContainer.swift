@@ -7,11 +7,14 @@ import SwiftUI
 struct SignalTimelineContainer: View {
     @State private var viewModel: TimelineViewModel
     @State private var selected: TimelineEvent?
+    @Binding private var deepLinkEventID: String?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService) {
+    init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService,
+         deepLinkEventID: Binding<String?>) {
         _viewModel = State(initialValue: TimelineViewModel(
             interceptor: interceptor, client: client, thumbnails: thumbnails))
+        _deepLinkEventID = deepLinkEventID
     }
 
     var body: some View {
@@ -43,6 +46,13 @@ struct SignalTimelineContainer: View {
             }
         }
         .refreshable { await viewModel.load(showLoading: false) }
+        // A tapped event notification deep-links here: fetch it by id and push
+        // the detail. Best-effort — a gone/unreachable event just clears.
+        .task(id: deepLinkEventID) {
+            guard let id = deepLinkEventID else { return }
+            if let event = await viewModel.event(byID: id) { selected = event }
+            deepLinkEventID = nil
+        }
     }
 
     @ViewBuilder

@@ -15,7 +15,7 @@ struct RootView: View {
     private let session: HTTPSession = URLSession.shared
 
     private enum Tab: Hashable {
-        case timeline, cameras, events, settings
+        case timeline, cameras, settings
     }
 
     var body: some View {
@@ -48,7 +48,6 @@ struct RootView: View {
         let client = FrigateClient(http: http)
         let interceptor = makeInterceptor(http: http, profile: profile)
         let thumbnails = ThumbnailService(session: session, baseURL: profile.serverURL)
-        let syncService = EventSyncService(modelContainer: modelContainer)
 
         // `.sidebarAdaptable` surfaces the TabView as an iPad sidebar on
         // regular-width devices and as the standard tab bar on iPhone /
@@ -59,10 +58,15 @@ struct RootView: View {
             // The Unified Timeline redesign — the default destination. Driven by
             // a live TimelineViewModel; capabilities default to degraded until
             // the Phase 6 recordings backend ships.
-            SignalTimelineContainer(interceptor: interceptor, client: client, thumbnails: thumbnails)
-                .id(credentialRevision)
-                .tabItem { Label("Timeline", systemImage: "rectangle.stack") }
-                .tag(Tab.timeline)
+            SignalTimelineContainer(
+                interceptor: interceptor,
+                client: client,
+                thumbnails: thumbnails,
+                deepLinkEventID: $deepLinkEventID
+            )
+            .id(credentialRevision)
+            .tabItem { Label("Timeline", systemImage: "rectangle.stack") }
+            .tag(Tab.timeline)
 
             SignalCamerasContainer(
                 interceptor: interceptor,
@@ -73,18 +77,6 @@ struct RootView: View {
             .id(credentialRevision)
             .tabItem { Label("Cameras", systemImage: "square.grid.2x2") }
             .tag(Tab.cameras)
-
-            ConnectedEvents(
-                client: client,
-                interceptor: interceptor,
-                thumbnails: thumbnails,
-                syncService: syncService,
-                deepLinkEventID: $deepLinkEventID,
-                isActive: selectedTab == .events
-            )
-            .id(credentialRevision)
-            .tabItem { Label("Events", systemImage: "sparkles") }
-            .tag(Tab.events)
 
             NavigationStack {
                 SignalSettingsScreen(
@@ -103,8 +95,9 @@ struct RootView: View {
         .tabViewStyle(.sidebarAdaptable)
     }
 
-    /// Routes a tapped notification to the Events tab's Event Detail screen.
-    /// Only navigates when a profile is active and the pending value is
+    /// Routes a tapped notification: an event id opens the Timeline tab (which
+    /// fetches it + pushes the detail), a motion-only camera opens the Cameras
+    /// tab. Only navigates when a profile is active and the pending value is
     /// fresh — otherwise the value is dropped so a stale tap from a previous
     /// session can't hijack the next sign-in.
     private func consumePendingDeepLink() {
@@ -116,7 +109,7 @@ struct RootView: View {
         }
         if let id = router.pendingEventID {
             deepLinkEventID = id
-            selectedTab = .events
+            selectedTab = .timeline
         } else if let camera = router.pendingCamera {
             // A motion-only alert with no event id — open the camera instead
             // of stranding the tap.
@@ -181,213 +174,5 @@ struct RootView: View {
 
     private func refreshCredentialConsumers() {
         credentialRevision += 1
-    }
-}
-
-private struct ConnectedEvents: View {
-    let client: FrigateClient
-    let interceptor: ReloginInterceptor
-    let thumbnails: ThumbnailService
-    let syncService: EventSyncService
-    let deepLinkEventID: Binding<String?>
-    /// Whether the Events tab is frontmost. The sidebarAdaptable TabView keeps
-    /// every tab mounted, so the poll must gate on this rather than rely on a
-    /// (never-fired) onDisappear.
-    let isActive: Bool
-
-    @State private var filter = EventFilter()
-    @State private var selected: CachedEvent?
-    @State private var showingFilter = false
-    @State private var availableCameras: [String] = []
-    @State private var availableLabels: [String] = []
-    @State private var oldestLoaded: Date?
-    @State private var isInitialLoading = true
-    @State private var loadMorePhase: LoadMorePhase = .idle
-    /// Ids deleted this session, so an in-flight poll fetch (started before the
-    /// delete) can't re-ingest a row the user just removed.
-    @State private var deletedEventIDs: Set<String> = []
-
-    var body: some View {
-        NavigationSplitView {
-            EventsListScreen(
-                filter: filter,
-                thumbnails: thumbnails,
-                snapshotURL: { client.eventSnapshotURL(id: $0.id) },
-                onRefresh: { await refresh() },
-                onLoadMore: { await loadMore() },
-                // List(selection:) drives both compact-mode push and
-                // regular-mode detail-column update. Bridge it through a
-                // computed binding so a tap also clears any stale deep-link —
-                // user intent should always win over a notification from a
-                // previous session.
-                selection: Binding(
-                    get: { selected },
-                    set: { newValue in
-                        if newValue != nil {
-                            deepLinkEventID.wrappedValue = nil
-                        }
-                        selected = newValue
-                    }
-                ),
-                onOpenFilter: { showingFilter = true },
-                activeFilterCount: filter.activeCount,
-                isInitialLoading: isInitialLoading,
-                loadMorePhase: loadMorePhase
-            )
-            .id(filter)  // re-create the screen so onRefresh re-fetches when the filter changes
-        } detail: {
-            NavigationStack {
-                eventDetail
-            }
-        }
-        .sheet(isPresented: $showingFilter) {
-            EventFilterSheet(
-                filter: $filter,
-                availableCameras: availableCameras,
-                availableLabels: availableLabels
-            )
-        }
-        .task { await loadCameraOptions() }
-        .task(id: isActive) {
-            // Foreground poll so new detections surface without a manual pull.
-            // Runs only while the Events tab is frontmost (the task re-runs when
-            // isActive flips); uses resetCursor:false so it never clobbers the
-            // user's scroll-back pagination.
-            guard isActive else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(15))
-                guard !Task.isCancelled else { break }
-                await refresh(resetCursor: false)
-            }
-        }
-        // When a notification deep-link arrives, drop any in-detail event
-        // so the loader takes over the detail column on iPad.
-        .onChange(of: deepLinkEventID.wrappedValue) { _, new in
-            if new != nil { selected = nil }
-        }
-        // A filter change re-creates EventsListScreen via `.id(filter)`;
-        // reset the paging cursor + UI phase so the new query starts from
-        // its own initial-loading state instead of inheriting the prior
-        // filter's end-reached or failed phase.
-        .onChange(of: filter) { _, _ in
-            isInitialLoading = true
-            loadMorePhase = .idle
-            oldestLoaded = nil
-        }
-    }
-
-    @ViewBuilder
-    private var eventDetail: some View {
-        if let eventID = deepLinkEventID.wrappedValue {
-            EventDetailLoader(eventID: eventID, interceptor: interceptor, client: client)
-        } else if let event = selected {
-            EventDetailScreen(
-                event: event,
-                snapshotURL: client.eventSnapshotURL(id: event.id),
-                clipURL: client.eventClipURL(id: event.id),
-                onDelete: {
-                    do {
-                        try await interceptor.execute { try await $0.deleteEvent(id: event.id) }
-                    } catch FrigateError.notFound {
-                        // Already gone on the server (e.g. a retried half-delete)
-                        // — treat as success so the user doesn't loop on a row
-                        // that no longer exists.
-                    } catch {
-                        return false
-                    }
-                    // Server delete is the source of truth; the local cache
-                    // delete is best-effort. A SwiftData failure here must not
-                    // report the (already-completed) server delete as failed.
-                    deletedEventIDs.insert(event.id)
-                    try? await syncService.delete(id: event.id)
-                    selected = nil  // dismiss back to the list
-                    return true
-                }
-            )
-        } else {
-            ContentUnavailableView(
-                "Select an Event",
-                systemImage: "sparkles",
-                description: Text("Pick an event from the list to see its detection details.")
-            )
-        }
-    }
-
-    private func loadCameraOptions() async {
-        guard availableCameras.isEmpty else { return }
-        // Only commit on a successful fetch — a transient failure must not
-        // overwrite the options with empties (which would also block the
-        // availableCameras-empty retry on the next appearance).
-        guard let cameras = try? await interceptor.execute({ try await $0.cameras() }) else { return }
-        availableCameras = cameras.map(\.name)
-        // Offer the labels the server actually tracks (plus any already-selected
-        // label), instead of a hardcoded six that silently hid the rest.
-        availableLabels = EventFilter.availableLabels(cameras: cameras, including: Array(filter.labels))
-    }
-
-    private func refresh(resetCursor: Bool = true) async {
-        do {
-            let fetched = try await interceptor.execute { c in
-                try await c.events(
-                    cameras: Array(filter.cameras),
-                    labels: Array(filter.labels),
-                    before: nil,
-                    after: filter.range == .all ? nil : filter.range.cutoff(),
-                    limit: 50
-                )
-            }
-            // Drop ids the user just deleted so a poll fetch that overlapped the
-            // delete can't resurrect the row.
-            let events = fetched.filter { !deletedEventIDs.contains($0.id) }
-            try await syncService.ingest(events)
-            try await syncService.prune()
-            // The background poll (resetCursor:false) must not touch pagination
-            // state, or it would clobber the user's deep scroll-back. Only a
-            // user-initiated refresh re-opens the paging window.
-            if resetCursor {
-                oldestLoaded = events.map(\.startTime).min()
-                loadMorePhase = .idle
-            }
-        } catch {
-            // Refresh failure leaves the cached feed visible.
-        }
-        if resetCursor { isInitialLoading = false }
-    }
-
-    private func loadMore() async {
-        guard let before = oldestLoaded else {
-            loadMorePhase = .endReached
-            return
-        }
-        loadMorePhase = .loading
-        do {
-            let events = try await interceptor.execute { c in
-                try await c.events(
-                    cameras: Array(filter.cameras),
-                    labels: Array(filter.labels),
-                    before: before,
-                    after: filter.range == .all ? nil : filter.range.cutoff(),
-                    limit: 50
-                )
-            }
-            if events.isEmpty {
-                oldestLoaded = nil
-                loadMorePhase = .endReached
-                return
-            }
-            try await syncService.ingest(events)
-            let pageOldest = events.map(\.startTime).min()
-            // Only advance the cursor if this page actually went older,
-            // otherwise the footer would loop forever on the same page.
-            if let pageOldest, pageOldest < before {
-                oldestLoaded = pageOldest
-                loadMorePhase = .idle
-            } else {
-                oldestLoaded = nil
-                loadMorePhase = .endReached
-            }
-        } catch {
-            loadMorePhase = .failed("Couldn't load more events.")
-        }
     }
 }

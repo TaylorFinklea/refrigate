@@ -10,13 +10,13 @@ struct SignalEventDetailScreen: View {
     var onBack: () -> Void = {}
     var onGoLive: () -> Void = {}
     var onOpenTimeline: () -> Void = {}
-    var onShare: () -> Void = {}
     /// Returns true on success; the screen pops itself on a confirmed delete.
     var onDelete: () async -> Bool = { true }
 
     @State private var showingClip = false
     @State private var confirmingDelete = false
     @State private var deleteFailed = false
+    @State private var snapshotImage: UIImage?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -36,6 +36,19 @@ struct SignalEventDetailScreen: View {
             }
         }
         .background(Color.signalBg.ignoresSafeArea())
+        .task(id: snapshotURL) { await loadSnapshot() }
+    }
+
+    private func loadSnapshot() async {
+        guard let snapshotURL else { return }
+        if let thumbnails {
+            snapshotImage = try? await thumbnails.imageAtURL(snapshotURL)
+        } else {
+            let request = URLRequest(url: snapshotURL, timeoutInterval: 10)
+            if let (data, _) = try? await URLSession.shared.data(for: request) {
+                snapshotImage = UIImage(data: data)
+            }
+        }
     }
 
     // MARK: - Nav bar
@@ -193,7 +206,7 @@ struct SignalEventDetailScreen: View {
                     .background(Color.signalCard, in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.signalHairline, lineWidth: 1))
             }
-            iconAction("square.and.arrow.up", tint: .signalFg, border: .signalHairline, action: onShare)
+            shareButton
             iconAction("trash", tint: .signalDanger, border: Color.signalDanger.opacity(0.3)) {
                 confirmingDelete = true
             }
@@ -214,15 +227,31 @@ struct SignalEventDetailScreen: View {
         }
     }
 
-    private func iconAction(_ systemName: String, tint: Color, border: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 14))
-                .foregroundStyle(tint)
-                .frame(width: 44, height: 44)
-                .background(Color.signalCard, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(border, lineWidth: 1))
+    /// Shares the event snapshot once it's loaded; dimmed until then.
+    @ViewBuilder
+    private var shareButton: some View {
+        if let snapshotImage {
+            ShareLink(item: Image(uiImage: snapshotImage),
+                      preview: SharePreview(event.label, image: Image(uiImage: snapshotImage))) {
+                iconChrome("square.and.arrow.up", tint: .signalFg, border: .signalHairline)
+            }
+        } else {
+            iconChrome("square.and.arrow.up", tint: .signalFg, border: .signalHairline)
+                .opacity(0.5)
         }
+    }
+
+    private func iconAction(_ systemName: String, tint: Color, border: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) { iconChrome(systemName, tint: tint, border: border) }
+    }
+
+    private func iconChrome(_ systemName: String, tint: Color, border: Color) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 14))
+            .foregroundStyle(tint)
+            .frame(width: 44, height: 44)
+            .background(Color.signalCard, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(border, lineWidth: 1))
     }
 }
 
