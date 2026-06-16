@@ -16,6 +16,8 @@ struct SignalSettingsScreen: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var activeSheet: SettingsSheet?
+    /// Default span (seconds) the bottom timeline opens at; read by the scrubber.
+    @AppStorage("timelineDefaultWindowSeconds") private var timelineWindow: Double = 7200
 
     private enum SettingsSheet: String, Identifiable {
         case credentials
@@ -35,6 +37,7 @@ struct SignalSettingsScreen: View {
 
             List {
                 serverSection
+                timelineSection
                 notificationsSection
                 Section {
                     Button("Sign Out", role: .destructive, action: onSignOut)
@@ -83,6 +86,29 @@ struct SignalSettingsScreen: View {
             }
         } header: {
             sectionHeader("Server")
+        }
+        .listRowBackground(Color.signalElevated)
+    }
+
+    // MARK: - Timeline
+
+    private var timelineSection: some View {
+        Section {
+            Picker("Default zoom", selection: $timelineWindow) {
+                Text("1 hour").tag(3600.0)
+                Text("2 hours").tag(7200.0)
+                Text("4 hours").tag(14400.0)
+                Text("6 hours").tag(21600.0)
+                Text("12 hours").tag(43200.0)
+                Text("Full day").tag(86400.0)
+            }
+            .foregroundStyle(Color.signalFg)
+        } header: {
+            sectionHeader("Timeline")
+        } footer: {
+            Text("The bottom timeline opens at this window. Pinch, drag, or the chips change it on the fly.")
+                .font(.signal(12))
+                .foregroundStyle(Color.signalMutedDim)
         }
         .listRowBackground(Color.signalElevated)
     }

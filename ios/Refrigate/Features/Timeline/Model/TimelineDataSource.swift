@@ -94,6 +94,16 @@ enum MockTimelineData {
                      detectionClass: nil),
     ]
 
+    /// Footage inputs for the zoomable bottom scrubber (recordings path).
+    static let footageWindow: ClosedRange<Date> = clock(0, 0)...clock(14, 0)
+    static let footageSpans: [FootageSegment] = [
+        FootageSegment(start: clock(6, 0), end: clock(12, 40)),
+        FootageSegment(start: clock(13, 5), end: clock(14, 0)),
+    ]
+    static var footageEvents: [TimelineEvent] {
+        entries.compactMap { if case .event(let e) = $0 { e } else { nil } }
+    }
+
     /// The bottom timeline filmstrip on the iPhone Timeline screen.
     static let timelineScrubber = TimeScrubberModel(
         cells: [

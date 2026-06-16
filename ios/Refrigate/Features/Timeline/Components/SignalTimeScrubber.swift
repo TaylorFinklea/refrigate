@@ -83,22 +83,14 @@ struct TimeScrubber: View {
                     playhead(width: geo.size.width)
                 }
             }
-            // Tap or drag anywhere on the strip to seek. minimumDistance 0 makes a
-            // plain tap register; onChanged fires continuously during a drag,
-            // onEnded marks the final value. No-op when onSeek is nil (decorative).
+            // Tap or drag the strip to seek. onChanged fires continuously, onEnded
+            // marks the final value. The gesture is attached ONLY when onSeek is
+            // set — so a wrapper (the zoomable scrubber) can add pan/pinch without
+            // this one shadowing it (an inner gesture wins over an outer one).
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in emitSeek(value.location.x, width: geo.size.width, isFinal: false) }
-                    .onEnded { value in emitSeek(value.location.x, width: geo.size.width, isFinal: true) }
-            )
+            .modifier(SeekGesture(width: geo.size.width, onSeek: onSeek))
         }
         .frame(height: height)
-    }
-
-    private func emitSeek(_ x: CGFloat, width: CGFloat, isFinal: Bool) {
-        guard let onSeek, width > 0 else { return }
-        onSeek(min(max(x / width, 0), 1), isFinal)
     }
 
     private func filmstrip(width: CGFloat) -> some View {
@@ -140,6 +132,30 @@ struct TimeScrubber: View {
                 .shadow(color: .black.opacity(0.5), radius: 4)
                 .offset(x: x - knobSize / 2, y: (height - knobSize) / 2)
         }
+    }
+}
+
+/// Attaches the tap/drag-to-seek gesture only when `onSeek` is non-nil, so a
+/// decorative or wrapped TimeScrubber doesn't shadow an outer gesture.
+private struct SeekGesture: ViewModifier {
+    let width: CGFloat
+    let onSeek: ((Double, Bool) -> Void)?
+
+    func body(content: Content) -> some View {
+        if let onSeek {
+            content.gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { v in emit(v.location.x, onSeek, false) }
+                    .onEnded { v in emit(v.location.x, onSeek, true) }
+            )
+        } else {
+            content
+        }
+    }
+
+    private func emit(_ x: CGFloat, _ onSeek: (Double, Bool) -> Void, _ isFinal: Bool) {
+        guard width > 0 else { return }
+        onSeek(min(max(x / width, 0), 1), isFinal)
     }
 }
 

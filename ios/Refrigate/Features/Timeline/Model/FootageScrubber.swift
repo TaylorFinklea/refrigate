@@ -28,9 +28,8 @@ enum FootageScrubberBuilder {
         return spans
     }
 
-    /// Builds the full-footage scrubber over `[windowStart, windowEnd]`: footage
-    /// cells (weight = span seconds) interleaved with hatched gap cells, event
-    /// ticks at their fractional positions, and the playhead at `now`.
+    /// Builds the full-footage scrubber over `[windowStart, windowEnd]` from raw
+    /// recordings (merges first). Convenience over `windowed`.
     static func scrubber(
         recordings: [RecordingSegment],
         events: [TimelineEvent],
@@ -38,16 +37,32 @@ enum FootageScrubberBuilder {
         windowEnd: Date,
         now: Date
     ) -> TimeScrubberModel {
-        let total = windowEnd.timeIntervalSince(windowStart)
+        windowed(spans: mergeSpans(recordings), events: events,
+                 viewStart: windowStart, viewEnd: windowEnd, now: now)
+    }
+
+    /// Renders a `[viewStart, viewEnd]` window from PRE-MERGED footage spans:
+    /// footage cells (weight = span seconds) interleaved with hatched gap cells,
+    /// event ticks at their fractional positions, and the playhead at `now`.
+    /// Cheap (iterates the few merged spans), so the zoomable scrubber can call
+    /// it on every pan/pinch without re-merging thousands of raw segments.
+    static func windowed(
+        spans: [FootageSegment],
+        events: [TimelineEvent],
+        viewStart: Date,
+        viewEnd: Date,
+        now: Date
+    ) -> TimeScrubberModel {
+        let total = viewEnd.timeIntervalSince(viewStart)
         guard total > 0 else { return MockTimelineData.degradedScrubber }
 
         var cells: [TimeScrubberModel.Cell] = []
         var id = 0
-        var cursor = windowStart
+        var cursor = viewStart
         let epsilon: TimeInterval = 1
-        for span in mergeSpans(recordings) {
-            let start = max(span.start, windowStart)
-            let end = min(span.end, windowEnd)
+        for span in spans {
+            let start = max(span.start, viewStart)
+            let end = min(span.end, viewEnd)
             guard end > start else { continue }
             if start > cursor.addingTimeInterval(epsilon) {
                 cells.append(.init(id: id, weight: start.timeIntervalSince(cursor), isGap: true)); id += 1
@@ -55,24 +70,26 @@ enum FootageScrubberBuilder {
             cells.append(.init(id: id, weight: end.timeIntervalSince(start), isGap: false)); id += 1
             cursor = end
         }
-        if windowEnd > cursor.addingTimeInterval(epsilon) {
-            cells.append(.init(id: id, weight: windowEnd.timeIntervalSince(cursor), isGap: true)); id += 1
+        if viewEnd > cursor.addingTimeInterval(epsilon) {
+            cells.append(.init(id: id, weight: viewEnd.timeIntervalSince(cursor), isGap: true)); id += 1
         }
 
         let ticks: [TimeScrubberModel.Tick] = events.enumerated().compactMap { index, event in
-            let fraction = event.start.timeIntervalSince(windowStart) / total
+            let fraction = event.start.timeIntervalSince(viewStart) / total
             guard fraction >= 0, fraction <= 1 else { return nil }
             return .init(id: index, fraction: fraction, detectionClass: event.detectionClass)
         }
 
-        let playhead = min(max(now.timeIntervalSince(windowStart) / total, 0), 1)
+        // The playhead/NOW only shows when `now` falls inside the window.
+        let nowInWindow = now >= viewStart && now <= viewEnd
+        let playhead = nowInWindow ? min(max(now.timeIntervalSince(viewStart) / total, 0), 1) : 0
         return TimeScrubberModel(
             cells: cells,
             ticks: ticks,
             playheadFraction: playhead,
-            playheadIsLive: true,
-            hourLabels: hourLabels(windowStart: windowStart, windowEnd: windowEnd),
-            nowLabel: "NOW"
+            playheadIsLive: nowInWindow,
+            hourLabels: hourLabels(windowStart: viewStart, windowEnd: viewEnd),
+            nowLabel: nowInWindow ? "NOW" : nil
         )
     }
 

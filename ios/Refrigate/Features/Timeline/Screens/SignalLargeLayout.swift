@@ -10,13 +10,17 @@ struct SignalLargeLayout: View {
     let scrubber: TimeScrubberModel
     let capabilities: ServerCapabilities
     var onSelect: (TimelineEvent) -> Void = { _ in }
-    var onScrub: (Double) -> Void = { _ in }
+    var onSeekTime: (Date) -> Void = { _ in }
     var thumbnails: ThumbnailService? = nil
     var snapshotURL: (TimelineEvent) -> URL? = { _ in nil }
     var cameraSnapshotURL: (CameraStatus) -> URL? = { _ in nil }
     var onOpenCamera: (CameraStatus) -> Void = { _ in }
+    var footageSpans: [FootageSegment] = []
+    var footageEvents: [TimelineEvent] = []
+    var footageWindow: ClosedRange<Date>? = nil
 
     @State private var filter = TimelineFilter()
+    @AppStorage("timelineDefaultWindowSeconds") private var defaultWindow: Double = 7200
 
     private var focusedCameraStatus: CameraStatus? { cameras.first(where: \.isLive) ?? cameras.first }
     private var focusedCamera: String { focusedCameraStatus?.displayName ?? "Camera" }
@@ -98,9 +102,9 @@ struct SignalLargeLayout: View {
                 Spacer()
                 transport
             }
-            if capabilities.hasRecordings {
-                TimeScrubber(model: scrubber, height: 46, knobSize: 26,
-                             onSeek: { fraction, isFinal in if isFinal { onScrub(fraction) } })
+            if capabilities.hasRecordings, let window = footageWindow {
+                ZoomableScrubber(spans: footageSpans, events: footageEvents,
+                                 dayRange: window, defaultSpan: defaultWindow, onSeek: onSeekTime)
             } else {
                 DegradedScrubberTrack(message: "Continuous recording unavailable — jump between events")
             }

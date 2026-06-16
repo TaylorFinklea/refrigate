@@ -10,16 +10,46 @@ struct SignalTimelineScreen: View {
     let scrubber: TimeScrubberModel
     let capabilities: ServerCapabilities
     var onSelect: (TimelineEvent) -> Void = { _ in }
-    var onScrub: (Double) -> Void = { _ in }
+    var onSeekTime: (Date) -> Void = { _ in }
     var thumbnails: ThumbnailService? = nil
     var snapshotURL: (TimelineEvent) -> URL? = { _ in nil }
     var cameraSnapshotURL: (CameraStatus) -> URL? = { _ in nil }
+    // Footage for the zoomable scrubber (recordings path).
+    var footageSpans: [FootageSegment] = []
+    var footageEvents: [TimelineEvent] = []
+    var footageWindow: ClosedRange<Date>? = nil
 
     @State private var filter = TimelineFilter()
     @State private var showingFilter = false
+    @AppStorage("timelineDefaultWindowSeconds") private var defaultWindow: Double = 7200
 
     private var liveCameras: [CameraStatus] { cameras.filter(\.isLive) }
     private var filteredEntries: [TimelineEntry] { filter.apply(to: entries) }
+
+    /// Cameras with an event in the last 15 min — surfaced first in the strip and
+    /// flagged with an activity dot so the useful cameras are the visible ones.
+    private var recentCameraNames: Set<String> {
+        let cutoff = Date().addingTimeInterval(-15 * 60)
+        var names: Set<String> = []
+        for case .event(let event) in entries where event.start >= cutoff {
+            names.insert(event.camera)
+        }
+        return names
+    }
+
+    /// Live cameras, recently-active ones first (stable within each group).
+    private var stripCameras: [CameraStatus] {
+        liveCameras.enumerated().sorted { lhs, rhs in
+            let l = recentCameraNames.contains(lhs.element.displayName) ? 0 : 1
+            let r = recentCameraNames.contains(rhs.element.displayName) ? 0 : 1
+            return l != r ? l < r : lhs.offset < rhs.offset
+        }.map(\.element)
+    }
+
+    private func toggleCameraFilter(_ name: String) {
+        if filter.cameras.contains(name) { filter.cameras.remove(name) }
+        else { filter.cameras.insert(name) }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -95,10 +125,15 @@ struct SignalTimelineScreen: View {
     private var liveStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 5) {
-                ForEach(liveCameras) { camera in
-                    LiveGlanceTile(name: camera.displayName,
-                                   snapshotURL: cameraSnapshotURL(camera),
-                                   thumbnails: thumbnails)
+                ForEach(stripCameras) { camera in
+                    Button { toggleCameraFilter(camera.displayName) } label: {
+                        LiveGlanceTile(name: camera.displayName,
+                                       snapshotURL: cameraSnapshotURL(camera),
+                                       thumbnails: thumbnails,
+                                       isSelected: filter.cameras.contains(camera.displayName),
+                                       isActive: recentCameraNames.contains(camera.displayName))
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 16)
@@ -144,9 +179,9 @@ struct SignalTimelineScreen: View {
     private var scrubberBar: some View {
         VStack(spacing: 0) {
             Group {
-                if capabilities.hasRecordings {
-                    TimeScrubber(model: scrubber, height: 40, knobSize: 24,
-                                 onSeek: { fraction, isFinal in if isFinal { onScrub(fraction) } })
+                if capabilities.hasRecordings, let window = footageWindow {
+                    ZoomableScrubber(spans: footageSpans, events: footageEvents,
+                                     dayRange: window, defaultSpan: defaultWindow, onSeek: onSeekTime)
                 } else {
                     VStack(spacing: 9) {
                         HStack {

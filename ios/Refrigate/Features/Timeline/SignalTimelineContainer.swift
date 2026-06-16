@@ -105,11 +105,14 @@ struct SignalTimelineContainer: View {
                 scrubber: viewModel.scrubber,
                 capabilities: viewModel.capabilities,
                 onSelect: { selected = $0 },
-                onScrub: openScrubber(fraction:),
+                onSeekTime: openScrubber(at:),
                 thumbnails: viewModel.thumbnails,
                 snapshotURL: { viewModel.snapshotURL(for: $0) },
                 cameraSnapshotURL: { viewModel.cameraSnapshotURL(for: $0) },
-                onOpenCamera: openLive(_:)
+                onOpenCamera: openLive(_:),
+                footageSpans: viewModel.footageSpans,
+                footageEvents: viewModel.footageEvents,
+                footageWindow: viewModel.footageWindow
             )
         } else {
             SignalTimelineScreen(
@@ -118,17 +121,20 @@ struct SignalTimelineContainer: View {
                 scrubber: viewModel.scrubber,
                 capabilities: viewModel.capabilities,
                 onSelect: { selected = $0 },
-                onScrub: openScrubber(fraction:),
+                onSeekTime: openScrubber(at:),
                 thumbnails: viewModel.thumbnails,
                 snapshotURL: { viewModel.snapshotURL(for: $0) },
-                cameraSnapshotURL: { viewModel.cameraSnapshotURL(for: $0) }
+                cameraSnapshotURL: { viewModel.cameraSnapshotURL(for: $0) },
+                footageSpans: viewModel.footageSpans,
+                footageEvents: viewModel.footageEvents,
+                footageWindow: viewModel.footageWindow
             )
         }
     }
 
-    /// A tapped bottom-scrubber fraction → open the recorded player at that time.
-    private func openScrubber(fraction: Double) {
-        guard let dest = viewModel.scrubDestination(fraction: fraction) else { return }
+    /// A tapped scrubber time → open the recorded player at that wall-clock time.
+    private func openScrubber(at date: Date) {
+        guard let dest = viewModel.scrubDestination(at: date) else { return }
         scrubTarget = ScrubTarget(cameraID: dest.cameraID,
                                   displayName: dest.displayName, time: dest.time)
     }

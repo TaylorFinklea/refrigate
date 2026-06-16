@@ -15,7 +15,10 @@ struct SignalGalleryHost: View {
             switch name {
             case "timeline-full":
                 SignalTimelineScreen(entries: MockTimelineData.entries, cameras: MockTimelineData.cameras,
-                                     scrubber: MockTimelineData.timelineScrubber, capabilities: .full)
+                                     scrubber: MockTimelineData.timelineScrubber, capabilities: .full,
+                                     footageSpans: MockTimelineData.footageSpans,
+                                     footageEvents: MockTimelineData.footageEvents,
+                                     footageWindow: MockTimelineData.footageWindow)
             case "timeline-degraded":
                 SignalTimelineScreen(entries: MockTimelineData.entries, cameras: MockTimelineData.cameras,
                                      scrubber: MockTimelineData.degradedScrubber, capabilities: .degraded)
@@ -31,7 +34,10 @@ struct SignalGalleryHost: View {
                                      scrubber: MockTimelineData.degradedScrubber, chipEvents: galleryChips)
             case "ipad-full":
                 SignalLargeLayout(entries: MockTimelineData.entries, cameras: MockTimelineData.cameras,
-                                  scrubber: MockTimelineData.viewerScrubber, capabilities: .full)
+                                  scrubber: MockTimelineData.viewerScrubber, capabilities: .full,
+                                  footageSpans: MockTimelineData.footageSpans,
+                                  footageEvents: MockTimelineData.footageEvents,
+                                  footageWindow: MockTimelineData.footageWindow)
             case "ipad-degraded":
                 SignalLargeLayout(entries: MockTimelineData.entries, cameras: MockTimelineData.cameras,
                                   scrubber: MockTimelineData.degradedScrubber, capabilities: .degraded)

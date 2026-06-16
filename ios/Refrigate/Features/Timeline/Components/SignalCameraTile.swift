@@ -14,6 +14,10 @@ struct LiveGlanceTile: View {
     /// Real live snapshot; nil → the dark-gradient stand-in.
     var snapshotURL: URL? = nil
     var thumbnails: ThumbnailService? = nil
+    /// Tapped-to-filter state — draws an accent ring.
+    var isSelected: Bool = false
+    /// Had a recent event — draws an amber activity dot top-trailing.
+    var isActive: Bool = false
 
     var body: some View {
         Group {
@@ -28,11 +32,19 @@ struct LiveGlanceTile: View {
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(
             RoundedRectangle(cornerRadius: 6)
-                .strokeBorder(Color.signalHairline, lineWidth: 1)
+                .strokeBorder(isSelected ? Color.signalAccent : Color.signalHairline,
+                              lineWidth: isSelected ? 2 : 1)
         )
         .overlay(alignment: .topLeading) {
             GlowDot(color: .signalLive, size: 5)
                 .padding(4)
+        }
+        .overlay(alignment: .topTrailing) {
+            if isActive {
+                Circle().fill(Color.signalRecording)
+                    .frame(width: 5, height: 5)
+                    .padding(4)
+            }
         }
         .overlay(alignment: .bottomLeading) {
             Text(name)

@@ -23,7 +23,14 @@ final class TimelineViewModel {
     var entries: [TimelineEntry] = []
     var cameras: [CameraStatus] = []
     var capabilities: ServerCapabilities = .degraded
+    /// The degraded (events-only) scrubber model. The recordings path renders a
+    /// zoomable window from `footageSpans`/`footageEvents` instead.
     var scrubber: TimeScrubberModel = MockTimelineData.degradedScrubber
+    /// Pre-merged footage spans + the day's events + the day window — fed to the
+    /// zoomable bottom scrubber, which renders any sub-window from them cheaply.
+    var footageSpans: [FootageSegment] = []
+    var footageEvents: [TimelineEvent] = []
+    var footageWindow: ClosedRange<Date>?
 
     /// Snapshot service for event/camera imagery (passed to the views).
     let thumbnails: ThumbnailService
@@ -130,11 +137,15 @@ final class TimelineViewModel {
             cameras = Self.cameraStatuses(cameras: frigateCameras, events: mapped, recording: hasRecordings)
             if hasRecordings {
                 scrubberWindow = (dayStart, windowEnd)
-                scrubber = FootageScrubberBuilder.scrubber(
-                    recordings: dayRecordings, events: mapped,
-                    windowStart: dayStart, windowEnd: windowEnd, now: windowEnd)
+                // Merge once; the zoomable scrubber renders any sub-window from these.
+                footageSpans = FootageScrubberBuilder.mergeSpans(dayRecordings)
+                footageEvents = mapped
+                footageWindow = dayStart...windowEnd
             } else {
                 scrubberWindow = nil
+                footageSpans = []
+                footageEvents = []
+                footageWindow = nil
                 scrubber = Self.degradedScrubber(from: mapped)
             }
             state = .loaded
@@ -171,19 +182,17 @@ final class TimelineViewModel {
         return sawError ? nil : []
     }
 
-    /// Maps a tapped bottom-scrubber fraction (0…1) to the camera + timestamp it
-    /// represents, so the container can open the recorded player there. The
-    /// footage cells span the full window with gaps weighted by real seconds, so
-    /// the fraction is linear in time. nil when there's no footage scrubber.
-    func scrubDestination(fraction: Double) -> (cameraID: String, displayName: String, time: Date)? {
+    /// Maps a tapped wall-clock time on the scrubber to the camera + timestamp to
+    /// open the recorded player at (clamped to the day window). nil when there's
+    /// no footage scrubber.
+    func scrubDestination(at date: Date) -> (cameraID: String, displayName: String, time: Date)? {
         guard capabilities.hasRecordings,
               let cameraID = scrubberCameraID,
               let window = scrubberWindow,
               window.end > window.start else { return nil }
-        let clamped = min(max(fraction, 0), 1)
-        let time = window.start.addingTimeInterval(clamped * window.end.timeIntervalSince(window.start))
+        let clamped = min(max(date, window.start), window.end)
         let displayName = Camera(name: cameraID, enabled: true, trackedObjects: [], hasAudio: false).displayName
-        return (cameraID, displayName, time)
+        return (cameraID, displayName, clamped)
     }
 
     /// Deletes an event server-side (source of truth) then drops it locally.
