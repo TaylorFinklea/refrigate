@@ -519,3 +519,17 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 **Decision**: Upload from the CLI by passing the App Store Connect **auth-key** flags (`-authenticationKeyPath/-authenticationKeyID/-authenticationKeyIssuerID`) with the **account-level** ASC API key shared across the user's apps (`~/.appstoreconnect/AuthKey_J79935N6P6.p8`, issuer `fe27785a-1413-46ff-bd82-111de0da024f`), plus an `ExportOptions.plist` (`method=app-store-connect`, `destination=upload`, `teamID=K7CBQW6MPG`, automatic signing). Captured as `scripts/ios-testflight.sh` (mirrors tesela/hermes-voice).
 
 **Rationale**: The "no accounts" error was never about the account — it was the missing auth-key flags. The same account-level key already drives tesela/simmersmith/hermes-voice releases; refrigate is on the same team (K7CBQW6MPG), so it just works. The dev-signed archive is re-signed for distribution during export via `-allowProvisioningUpdates`. The WebRTC-dSYM upload-symbols warning is benign (no dSYM for the prebuilt xcframework) — ignore it.
+
+## [2026-06-16] iPad fixes + multi-model bug hunt + honest iPad viewer
+
+**Context**: Owner on-device iPad feedback (thin camera tiles, dead bottom scrubber) + a 5-model adversarial bug hunt on the redesign/Phase-6 code while they tested.
+
+**Decisions**:
+- **Camera tiles**: 16:9 aspect ratio (not fixed height) + size-class-adaptive grid (2-up iPhone, adaptive iPad). A fixed 86pt height turned wide iPad tiles into strips.
+- **TimeScrubber has ONE gesture**: a single `onSeek:(fraction, isFinal)` that fires continuously. The recorded scrubber drives live seek via it; the timeline-home opens the player only on `isFinal`. Earlier (today) the home's internal gesture SHADOWED the recorded screen's external `.gesture` (child gesture wins) → recorded drag was dead. Callers must NOT wrap TimeScrubber with their own gesture. (Found by minimax-m3.)
+- **Recordings probe re-runs**: the `recordingsChecked` gate was one-shot → footage strip froze all session and blanked after midnight. Now re-probes on user refresh (`forceProbe`), day rollover, and a 120s throttle; the window end is the probe instant (so probe `before:` == window edge — no phantom right-edge gap).
+- **iPad Timeline viewer Phase 1**: replaced the non-functional placeholder (fake gradient/play-icon, decorative transport, hardcoded "1:52 PM") with a real focused-camera snapshot glance + "LIVE" pill + "Open <camera> live" → the proven `CameraDetailScreen` (via a `$liveCamera` nav destination). Chose reuse-via-navigation over embedding WebRTC in-place to avoid live-stream lifecycle risk I can't sim-verify; live/recorded in-place is the deferred Phase 2.
+
+**Tooling lesson — Agent `isolation: "worktree"` branched from a STALE base** (a pre-redesign commit, 2 ancestors back), so the sonnet sidebar agent faithfully built against the OLD deleted Cameras code (`CamerasViewModel`/`ConnectedCameras`) and produced unmergeable work — it honestly flagged the type mismatch, which was the tell. Discarded it; re-ran NON-isolated in the main tree (sees current code). Prefer non-isolated agents on disjoint files over worktree isolation here.
+
+**Model scorecard**: head-to-head results appended to `~/.claude/model-scorecard.md` — minimax-m3 found the highest-impact bug, kimi-k2.7-code (via `-p @file`) crushed native haiku on the layout lens, qwen3.7-max solid; native sonnet precise but mis-calibrated severity. Pi models matched/beat the native subagents this round.

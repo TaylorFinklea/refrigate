@@ -5,6 +5,13 @@
 
 ## Branch
 
+**2026-06-16 session (NOT pushed; on `in-app-credentials-editor`):** TestFlight **build 3** uploaded
+(`d32c612`; CLI upload now works via `scripts/ios-testflight.sh` + account-level ASC key — Organizer
+no longer needed). iPad owner-feedback fixes (`f775a87`: 16:9 tiles + tappable scrubber). 5-model
+bug hunt + fixes (`37d1d88`; scorecard updated). Honest iPad Timeline viewer Phase 1 (`537c2ef`).
+**In progress:** iPad sidebar camera list (sonnet agent, main tree). v1 = feature-complete; last gate
+is owner on-device verify. See roadmap Now + decisions.md [2026-06-16].
+
 `in-app-credentials-editor` → **published to `main` + pushed 2026-06-14**. Untracked left local:
 `refrigate.png`, `.harness/` local dashboard state (the `timeline-ia-b` design prompt + report ARE
 committed). `build/` gitignored.

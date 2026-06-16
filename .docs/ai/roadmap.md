@@ -60,9 +60,12 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   3-tab IA (Timeline/Cameras/Settings). New detail has share parity (snapshot + clip ShareLink);
   event-id deep-links fetch via `TimelineViewModel.event(byID:)` → new detail. Sim-verified
   (detail + 3-tab launch smoke); deep-link fetch + real share need a server.
-- [ ] **Signal redesign follow-ons [senior]** — unify iPad filter chips with `TimelineFilter`; iPad
-  sidebar camera list; macOS target; full scrubber when Phase 6 `/vod` lands; Dynamic Type; camera
-  + live-glance snapshot refresh (currently one-shot).
+- [x] **Signal redesign follow-ons [mostly done]** — iPad filter chips unified (pt1); Dynamic Type +
+  snapshot refresh (pt2); full `/vod` scrubber shipped (Phase 6). Remaining split out below: iPad
+  sidebar (in progress), iPad viewer Phase 2 + macOS (deferred).
+- [ ] **Small follow-ups [junior/senior, backlog]** — dead Cameras-header sort/grid icons are
+  non-functional (wire a sort or remove); Phase 3 tail PushManager unit tests (protocol-seam refactor
+  blueprint exists; `.docs` — system-coupled to UNUserNotificationCenter/UIApplication).
 - [x] **Redesign cleanup [2026-06-15]** — removed orphaned old Cameras browser, old Settings, and
   old Events-tab screens (`EventsListScreen`/`EventRow`/`EventDetailScreen`/`EventDetailLoader`/
   `EventFilterSheet`/`EventFilter` + `EventFilterTests`); extracted `friendlyMessage`. **KEPT the
@@ -75,12 +78,25 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 - [x] **Redesign polish pt2 [2026-06-15]** — Dynamic Type (UIFontMetrics-scaled `signal`/`signalMono`
   tokens, 1.6× cap; sim-verified at accessibility-extra-large) + live-glance strip real snapshots
   (`LiveGlanceTile` → `SignalSnapshot`, threaded `cameraSnapshotURL`).
-- [ ] **Redesign polish pt3 [senior]** — iPad sidebar camera list (needs a custom
-  `NavigationSplitView` — the auto `.sidebarAdaptable` only shows destinations). Awaiting owner's
-  multi-hour on-device feedback (running 0.3.0 with the redesign against the live server).
-- [ ] **Bigger deferred** — macOS target; full footage scrubber when Phase 6 `/vod` lands
-  (the "Recordings unavailable" degraded banner stays until this ships — it's the real Phase-6 gap,
-  not a bug; owner noticed it on-device).
+- [x] **iPad fixes from owner feedback [2026-06-16, f775a87]** — camera tiles were thin strips
+  (fixed 86pt height → 16:9 aspect + size-class adaptive grid); bottom timeline scrubber did nothing
+  on tap (added tap/drag-to-seek → opens the recorded player at that time).
+- [x] **Multi-model bug hunt + fixes [2026-06-16, 37d1d88]** — 5-model adversarial review
+  (sonnet/haiku + pi qwen3.7-max/minimax-m3/kimi-k2.7-code) of the redesign + Phase 6; fixed a
+  same-day gesture-shadowing regression (recorded drag was dead), the sticky recordings-probe gate
+  (frozen/blank scrubber), togglePlayPause in non-playable states, playhead-during-playback, +5 more.
+  Scorecard updated (`~/.claude/model-scorecard.md`).
+- [x] **Honest iPad Timeline viewer — Phase 1 [2026-06-16, 537c2ef]** — killed the placeholder
+  (fake gradient/play-icon, decorative transport, hardcoded "1:52 PM"): real focused-camera snapshot
+  glance + "LIVE" pill + "Open <camera> live" button → the proven CameraDetailScreen.
+- [ ] **iPad Timeline viewer — Phase 2 [senior, deferred]** — live WebRTC in-place + recorded `/vod`
+  in-place when scrubbing (blueprint exists; device-only verify). Phase 1 is the honest interim.
+- [~] **Redesign polish pt3 — iPad sidebar camera list [senior, in progress 2026-06-16]** — custom
+  `NavigationSplitView` (the auto `.sidebarAdaptable` only shows tab destinations). Building on
+  `SignalCamerasContainer`/`CameraStatus`. <!-- do in MAIN tree; worktree isolation branched from a
+  pre-redesign base and produced unmergeable work (decisions.md [2026-06-16 worktree base]). -->
+- [ ] **Bigger deferred** — macOS target. (Phase 6 `/vod` footage scrubber SHIPPED — the
+  "Recordings unavailable" banner now correctly appears only when the server truly has no recordings.)
 - [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
   `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
   ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*
