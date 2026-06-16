@@ -32,11 +32,15 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 ### Now — Phase 0 + 1
 - [ ] **Finish Phase 5 upload [owner]** — Organizer → Distribute → App Store Connect → Upload →
   TestFlight, from `build/Refrigate.xcarchive` (**0.3.0 / build 2**, includes the Signal redesign).
-  <!-- ASC app record now created by owner. Build 1 already uploaded earlier; build bumped to 2
-  (project.yml CURRENT_PROJECT_VERSION) because ASC rejects duplicate CFBundleVersion. CLI
-  -exportArchive upload fails "Failed to Use Accounts" (no Apple ID in CLI session) — Organizer GUI
-  is the working path (account signed in there). Benign WebRTC-dSYM warning on every upload — ignore.
-  TestFlight-beta-only: do NOT promote to public App-Store review until Phase 6 + on-device verify. -->
+  <!-- ASC app record now created by owner. Build 1 uploaded but REJECTED by ASC processing
+  (ITMS-90683: missing NSCameraUsageDescription — WebRTC references AVCaptureDevice though Refrigate
+  never captures). FIXED 2026-06-16 (commit b01d0ec): NSCameraUsageDescription added to
+  project.yml info.properties, mirrors the NSMicrophone rationale; verified in generated Info.plist;
+  sim build green. Build already bumped to 2 (project.yml CURRENT_PROJECT_VERSION) — re-archive +
+  re-upload that build. CLI -exportArchive upload fails "Failed to Use Accounts" (no Apple ID in CLI
+  session) — Organizer GUI is the working path (account signed in there). Benign WebRTC-dSYM warning
+  on every upload — ignore. TestFlight-beta-only: do NOT promote to public App-Store review until
+  Phase 6 + on-device verify. -->
 - [x] **UI/UX/IA redesign — Unified Timeline "Signal × Track" [done 2026-06-15, design stage]** —
   SwiftUI implementation under `ios/Refrigate/Features/Timeline/` (decisions.md [2026-06-15 Signal]).
   iPhone + iPad, mock-driven + `#Preview`s dark/light, Timeline wired as default tab, events-only
