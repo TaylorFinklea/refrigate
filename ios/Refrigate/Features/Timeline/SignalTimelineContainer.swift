@@ -77,7 +77,8 @@ struct SignalTimelineContainer: View {
                 capabilities: viewModel.capabilities,
                 onSelect: { selected = $0 },
                 thumbnails: viewModel.thumbnails,
-                snapshotURL: { viewModel.snapshotURL(for: $0) }
+                snapshotURL: { viewModel.snapshotURL(for: $0) },
+                cameraSnapshotURL: { viewModel.cameraSnapshotURL(for: $0) }
             )
         }
     }

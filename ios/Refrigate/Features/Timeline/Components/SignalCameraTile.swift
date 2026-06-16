@@ -11,27 +11,38 @@ import SwiftUI
 /// a glowing live dot top-leading and the camera name bottom-leading.
 struct LiveGlanceTile: View {
     var name: String
+    /// Real live snapshot; nil → the dark-gradient stand-in.
+    var snapshotURL: URL? = nil
+    var thumbnails: ThumbnailService? = nil
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 6)
-            .fill(LinearGradient.signalLiveTile)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(Color.signalHairline, lineWidth: 1)
-            )
-            .overlay(alignment: .topLeading) {
-                GlowDot(color: .signalLive, size: 5)
-                    .padding(4)
+        Group {
+            if snapshotURL != nil {
+                SignalSnapshot(url: snapshotURL, thumbnails: thumbnails,
+                               fallback: .signalLiveTile, refreshInterval: 10)
+            } else {
+                LinearGradient.signalLiveTile
             }
-            .overlay(alignment: .bottomLeading) {
-                Text(name)
-                    .font(.signal(7, .semibold))
-                    .foregroundStyle(.white.opacity(0.92))
-                    .lineLimit(1)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 3)
-            }
-            .frame(width: 62, height: 40)
+        }
+        .frame(width: 62, height: 40)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(Color.signalHairline, lineWidth: 1)
+        )
+        .overlay(alignment: .topLeading) {
+            GlowDot(color: .signalLive, size: 5)
+                .padding(4)
+        }
+        .overlay(alignment: .bottomLeading) {
+            Text(name)
+                .font(.signal(7, .semibold))
+                .foregroundStyle(.white.opacity(0.95))
+                .lineLimit(1)
+                .shadow(color: .black.opacity(0.7), radius: 2) // legible over real frames
+                .padding(.horizontal, 5)
+                .padding(.vertical, 3)
+        }
     }
 }
 

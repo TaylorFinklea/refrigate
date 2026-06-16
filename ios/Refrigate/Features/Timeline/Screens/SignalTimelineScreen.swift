@@ -12,6 +12,7 @@ struct SignalTimelineScreen: View {
     var onSelect: (TimelineEvent) -> Void = { _ in }
     var thumbnails: ThumbnailService? = nil
     var snapshotURL: (TimelineEvent) -> URL? = { _ in nil }
+    var cameraSnapshotURL: (CameraStatus) -> URL? = { _ in nil }
 
     @State private var filter = TimelineFilter()
     @State private var showingFilter = false
@@ -94,7 +95,9 @@ struct SignalTimelineScreen: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 5) {
                 ForEach(liveCameras) { camera in
-                    LiveGlanceTile(name: camera.displayName)
+                    LiveGlanceTile(name: camera.displayName,
+                                   snapshotURL: cameraSnapshotURL(camera),
+                                   thumbnails: thumbnails)
                 }
             }
             .padding(.horizontal, 16)

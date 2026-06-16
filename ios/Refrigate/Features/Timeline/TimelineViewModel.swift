@@ -48,6 +48,8 @@ final class TimelineViewModel {
     /// Static URL builders (no network) for event imagery + clip playback.
     func snapshotURL(for event: TimelineEvent) -> URL { client.eventSnapshotURL(id: event.id) }
     func clipURL(for event: TimelineEvent) -> URL { client.eventClipURL(id: event.id) }
+    /// Camera latest.jpg, for the live-glance strip tiles.
+    func cameraSnapshotURL(for camera: CameraStatus) -> URL { client.snapshotURL(camera: camera.id) }
 
     /// Fetches a single event by id (notification deep-link). nil if it's gone
     /// or unreachable — mirrors the prior EventDetailLoader fetch.

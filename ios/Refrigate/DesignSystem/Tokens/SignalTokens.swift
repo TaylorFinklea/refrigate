@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Signal palette
 //
@@ -62,18 +63,43 @@ private extension UIColor {
 
 // MARK: - Signal typography
 //
-// The mockups are pixel-specified at small fixed sizes (8–21pt) with SF Pro and
-// SF Mono. Fixed sizes match the design exactly; Dynamic Type scaling is a
-// deliberate follow-up (tracked in the redesign spec).
+// The mockups are pixel-specified (8–30pt) with SF Pro and SF Mono. The sizes
+// match the design at the default text size, then scale with Dynamic Type via
+// `UIFontMetrics` (relative to `.body`) with a cap so the pixel-tight layouts
+// don't overflow at the largest accessibility sizes (most text is lineLimit(1)
+// + truncating, so it degrades gracefully).
 
 extension Font {
-    /// Fixed-size SF Pro for the redesign's pixel-specified type.
+    /// Dynamic-Type-scaled SF Pro for the redesign's pixel-specified type.
     static func signal(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight)
+        scaled(.systemFont(ofSize: size, weight: weight.uiKit), base: size)
     }
 
-    /// Fixed-size SF Mono for timestamps, scores, IDs.
+    /// Dynamic-Type-scaled SF Mono for timestamps, scores, IDs.
     static func signalMono(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
-        .system(size: size, weight: weight, design: .monospaced)
+        scaled(.monospacedSystemFont(ofSize: size, weight: weight.uiKit), base: size)
+    }
+
+    /// Scales a fixed-size UIFont with Dynamic Type, capped at 1.6× the spec
+    /// size so dense layouts stay intact.
+    private static func scaled(_ font: UIFont, base: CGFloat) -> Font {
+        Font(UIFontMetrics(forTextStyle: .body).scaledFont(for: font, maximumPointSize: base * 1.6))
+    }
+}
+
+private extension Font.Weight {
+    /// Bridges `Font.Weight` (not an enum) to `UIFont.Weight` for UIFontMetrics.
+    var uiKit: UIFont.Weight {
+        switch self {
+        case .black: .black
+        case .heavy: .heavy
+        case .bold: .bold
+        case .semibold: .semibold
+        case .medium: .medium
+        case .light: .light
+        case .thin: .thin
+        case .ultraLight: .ultraLight
+        default: .regular
+        }
     }
 }
