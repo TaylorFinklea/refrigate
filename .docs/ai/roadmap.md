@@ -65,9 +65,14 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   SwiftData layer** (`CachedEvent`/`EventStore`/`EventSyncService`) — `CameraTimelineScreen`
   `@Query`s it; fixed the resulting empty-markers regression (Timeline now writes the cache).
   decisions.md [2026-06-15 cleanup]. Minor leftover: `ClipPlayerView` in `VideoControls.swift`.
-- [ ] **Redesign polish [senior]** — unify iPad filter chips with `TimelineFilter`; iPad sidebar
-  camera list; camera + live-glance snapshot refresh (one-shot today); Dynamic Type; macOS target;
-  full scrubber when Phase 6 `/vod` lands; remove the orphaned `ClipPlayerView`.
+- [x] **Redesign polish pt1 [2026-06-15]** — unified iPad filter chips with `TimelineFilter`;
+  camera-tile snapshot refresh (`SignalSnapshot.refreshInterval`, cache-busted, live tiles ~10s);
+  removed orphaned `ClipPlayerView`.
+- [ ] **Redesign polish pt2 [senior]** — live-glance strip real snapshots (thread a camera→URL into
+  `SignalTimelineScreen.liveStrip`/`LiveGlanceTile`); iPad sidebar camera list (needs a custom
+  `NavigationSplitView` — the auto sidebarAdaptable only shows destinations); **Dynamic Type
+  DEFERRED** (fonts are pixel-spec fixed-size; scaling fights the design — needs a product call).
+- [ ] **Bigger deferred** — macOS target; full footage scrubber when Phase 6 `/vod` lands.
 - [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
   `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
   ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*
