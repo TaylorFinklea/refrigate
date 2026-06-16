@@ -100,7 +100,11 @@ struct SignalCameraTile: View {
             }
             .padding(8)
         }
-        .frame(height: 86)
+        // 16:9 keeps the snapshot proportional to the tile width. A fixed height
+        // turned the wide iPad tiles into thin strips; an aspect ratio scales
+        // with the column width on every device.
+        .frame(maxWidth: .infinity)
+        .aspectRatio(16.0 / 9.0, contentMode: .fit)
         .clipped()
     }
 

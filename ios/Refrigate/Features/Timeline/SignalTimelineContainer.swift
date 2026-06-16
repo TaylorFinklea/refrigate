@@ -8,8 +8,18 @@ import SwiftUI
 struct SignalTimelineContainer: View {
     @State private var viewModel: TimelineViewModel
     @State private var selected: TimelineEvent?
-    @State private var scrubEvent: TimelineEvent?
+    @State private var scrubTarget: ScrubTarget?
     @Binding private var deepLinkEventID: String?
+
+    /// A recorded-player destination: a camera + the timestamp to focus. Drives
+    /// the full-screen scrubber, opened from the event-detail "Timeline" button
+    /// or a tap on the bottom footage scrubber.
+    private struct ScrubTarget: Identifiable {
+        let id = UUID()
+        let cameraID: String
+        let displayName: String
+        let time: Date
+    }
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private let interceptor: ReloginInterceptor
@@ -39,21 +49,24 @@ struct SignalTimelineContainer: View {
                     clipURL: viewModel.clipURL(for: event),
                     thumbnails: viewModel.thumbnails,
                     onBack: { selected = nil },
-                    onOpenTimeline: { scrubEvent = event },
+                    onOpenTimeline: {
+                        scrubTarget = ScrubTarget(cameraID: event.cameraID,
+                                                  displayName: event.camera, time: event.start)
+                    },
                     onDelete: { await viewModel.delete(event) }
                 )
                 .toolbar(.hidden, for: .navigationBar)
             }
         }
-        // "Open in Timeline" → full-screen recorded scrubber for that camera/time.
-        .fullScreenCover(item: $scrubEvent) { event in
+        // "Open in Timeline" / scrubber tap → full-screen recorded scrubber.
+        .fullScreenCover(item: $scrubTarget) { target in
             SignalRecordedScrubberContainer(
-                cameraID: event.cameraID,
-                displayName: event.camera,
+                cameraID: target.cameraID,
+                displayName: target.displayName,
                 interceptor: interceptor,
                 client: client,
-                focusTime: event.start,
-                onClose: { scrubEvent = nil }
+                focusTime: target.time,
+                onClose: { scrubTarget = nil }
             )
         }
         // Initial load, then a gentle foreground poll so new detections surface.
@@ -84,6 +97,7 @@ struct SignalTimelineContainer: View {
                 scrubber: viewModel.scrubber,
                 capabilities: viewModel.capabilities,
                 onSelect: { selected = $0 },
+                onScrub: openScrubber(fraction:),
                 thumbnails: viewModel.thumbnails,
                 snapshotURL: { viewModel.snapshotURL(for: $0) }
             )
@@ -94,11 +108,19 @@ struct SignalTimelineContainer: View {
                 scrubber: viewModel.scrubber,
                 capabilities: viewModel.capabilities,
                 onSelect: { selected = $0 },
+                onScrub: openScrubber(fraction:),
                 thumbnails: viewModel.thumbnails,
                 snapshotURL: { viewModel.snapshotURL(for: $0) },
                 cameraSnapshotURL: { viewModel.cameraSnapshotURL(for: $0) }
             )
         }
+    }
+
+    /// A tapped bottom-scrubber fraction → open the recorded player at that time.
+    private func openScrubber(fraction: Double) {
+        guard let dest = viewModel.scrubDestination(fraction: fraction) else { return }
+        scrubTarget = ScrubTarget(cameraID: dest.cameraID,
+                                  displayName: dest.displayName, time: dest.time)
     }
 
     @ViewBuilder

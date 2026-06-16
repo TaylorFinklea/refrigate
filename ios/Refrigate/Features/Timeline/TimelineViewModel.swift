@@ -49,6 +49,11 @@ final class TimelineViewModel {
     /// across the 20s polls so the large day response isn't re-fetched.
     @ObservationIgnored private var dayRecordings: [RecordingSegment] = []
     @ObservationIgnored private var recordingsChecked = false
+    /// The camera whose footage backs the cross-camera bottom scrubber, plus the
+    /// time window it spans — used to map a tapped scrubber fraction back to a
+    /// real camera + timestamp for the recorded player.
+    @ObservationIgnored private var scrubberCameraID: String?
+    @ObservationIgnored private var scrubberWindow: (start: Date, end: Date)?
 
     /// Static URL builders (no network) for event imagery + clip playback.
     func snapshotURL(for event: TimelineEvent) -> URL { client.eventSnapshotURL(id: event.id) }
@@ -105,10 +110,12 @@ final class TimelineViewModel {
             if hasRecordings {
                 let dayStart = Calendar.current.startOfDay(for: Date())
                 let now = Date()
+                scrubberWindow = (dayStart, now)
                 scrubber = FootageScrubberBuilder.scrubber(
                     recordings: dayRecordings, events: mapped,
                     windowStart: dayStart, windowEnd: now, now: now)
             } else {
+                scrubberWindow = nil
                 scrubber = Self.degradedScrubber(from: mapped)
             }
             state = .loaded
@@ -134,12 +141,32 @@ final class TimelineViewModel {
                 let recordings = try await interceptor.execute {
                     try await $0.recordings(camera: camera.name, after: dayStart, before: now)
                 }
-                if !recordings.isEmpty { return recordings }
+                if !recordings.isEmpty {
+                    // Remember which camera's footage backs the bottom scrubber so
+                    // a tapped fraction can open that camera's recorded player.
+                    scrubberCameraID = camera.name
+                    return recordings
+                }
             } catch {
                 sawError = true
             }
         }
         return sawError ? nil : []
+    }
+
+    /// Maps a tapped bottom-scrubber fraction (0…1) to the camera + timestamp it
+    /// represents, so the container can open the recorded player there. The
+    /// footage cells span the full window with gaps weighted by real seconds, so
+    /// the fraction is linear in time. nil when there's no footage scrubber.
+    func scrubDestination(fraction: Double) -> (cameraID: String, displayName: String, time: Date)? {
+        guard capabilities.hasRecordings,
+              let cameraID = scrubberCameraID,
+              let window = scrubberWindow,
+              window.end > window.start else { return nil }
+        let clamped = min(max(fraction, 0), 1)
+        let time = window.start.addingTimeInterval(clamped * window.end.timeIntervalSince(window.start))
+        let displayName = Camera(name: cameraID, enabled: true, trackedObjects: [], hasAudio: false).displayName
+        return (cameraID, displayName, time)
     }
 
     /// Deletes an event server-side (source of truth) then drops it locally.

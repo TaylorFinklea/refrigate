@@ -8,8 +8,19 @@ struct SignalCamerasScreen: View {
     var thumbnails: ThumbnailService? = nil
     var snapshotURL: (CameraStatus) -> URL? = { _ in nil }
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     private var liveCount: Int { cameras.filter(\.isLive).count }
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    /// iPhone keeps the design's fixed 2-up grid. On iPad/regular width the tiles
+    /// flow adaptively (~3–4 columns) so they don't balloon into one huge tile per
+    /// row and reflow on rotation / sidebar collapse.
+    private var columns: [GridItem] {
+        if horizontalSizeClass == .regular {
+            return [GridItem(.adaptive(minimum: 300), spacing: 12)]
+        }
+        return [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    }
 
     var body: some View {
         VStack(spacing: 0) {

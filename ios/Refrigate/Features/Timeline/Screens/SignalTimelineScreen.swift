@@ -10,6 +10,7 @@ struct SignalTimelineScreen: View {
     let scrubber: TimeScrubberModel
     let capabilities: ServerCapabilities
     var onSelect: (TimelineEvent) -> Void = { _ in }
+    var onScrub: (Double) -> Void = { _ in }
     var thumbnails: ThumbnailService? = nil
     var snapshotURL: (TimelineEvent) -> URL? = { _ in nil }
     var cameraSnapshotURL: (CameraStatus) -> URL? = { _ in nil }
@@ -144,7 +145,7 @@ struct SignalTimelineScreen: View {
         VStack(spacing: 0) {
             Group {
                 if capabilities.hasRecordings {
-                    TimeScrubber(model: scrubber, height: 40, knobSize: 24)
+                    TimeScrubber(model: scrubber, height: 40, knobSize: 24, onScrub: onScrub)
                 } else {
                     VStack(spacing: 9) {
                         HStack {

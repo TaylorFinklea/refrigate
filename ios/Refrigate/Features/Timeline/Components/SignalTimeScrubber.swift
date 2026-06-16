@@ -13,6 +13,9 @@ struct TimeScrubber: View {
     var model: TimeScrubberModel
     var height: CGFloat = 40
     var knobSize: CGFloat = 24
+    /// Tap/drag-to-seek along the strip. Receives the 0…1 fraction of the tapped
+    /// x-position; nil makes the strip purely decorative (previews, no recordings).
+    var onScrub: ((Double) -> Void)? = nil
 
     /// Inter-cell gap in the filmstrip HStack; subtracted from each cell's width.
     private let cellGap: CGFloat = 2
@@ -76,6 +79,16 @@ struct TimeScrubber: View {
                     playhead(width: geo.size.width)
                 }
             }
+            // Tap or drag anywhere on the strip to seek. minimumDistance 0 makes a
+            // plain tap register; a no-op when onScrub is nil keeps it decorative.
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onEnded { value in
+                        guard let onScrub, geo.size.width > 0 else { return }
+                        onScrub(min(max(value.location.x / geo.size.width, 0), 1))
+                    }
+            )
         }
         .frame(height: height)
     }
@@ -201,7 +214,7 @@ struct DegradedScrubberTrack: View {
 // MARK: - Preview
 
 #Preview {
-    func column() -> some View {
+    @MainActor func column() -> some View {
         VStack(spacing: Spacing.refXL) {
             TimeScrubber(model: MockTimelineData.timelineScrubber)
             TimeScrubber(model: MockTimelineData.playerScrubber, height: 38, knobSize: 22)

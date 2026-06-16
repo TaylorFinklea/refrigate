@@ -10,6 +10,7 @@ struct SignalLargeLayout: View {
     let scrubber: TimeScrubberModel
     let capabilities: ServerCapabilities
     var onSelect: (TimelineEvent) -> Void = { _ in }
+    var onScrub: (Double) -> Void = { _ in }
     var thumbnails: ThumbnailService? = nil
     var snapshotURL: (TimelineEvent) -> URL? = { _ in nil }
 
@@ -81,7 +82,7 @@ struct SignalLargeLayout: View {
                 transport
             }
             if capabilities.hasRecordings {
-                TimeScrubber(model: scrubber, height: 46, knobSize: 26)
+                TimeScrubber(model: scrubber, height: 46, knobSize: 26, onScrub: onScrub)
             } else {
                 DegradedScrubberTrack(message: "Continuous recording unavailable — jump between events")
             }
