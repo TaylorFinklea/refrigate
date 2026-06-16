@@ -68,11 +68,15 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 - [x] **Redesign polish pt1 [2026-06-15]** — unified iPad filter chips with `TimelineFilter`;
   camera-tile snapshot refresh (`SignalSnapshot.refreshInterval`, cache-busted, live tiles ~10s);
   removed orphaned `ClipPlayerView`.
-- [ ] **Redesign polish pt2 [senior]** — live-glance strip real snapshots (thread a camera→URL into
-  `SignalTimelineScreen.liveStrip`/`LiveGlanceTile`); iPad sidebar camera list (needs a custom
-  `NavigationSplitView` — the auto sidebarAdaptable only shows destinations); **Dynamic Type
-  DEFERRED** (fonts are pixel-spec fixed-size; scaling fights the design — needs a product call).
-- [ ] **Bigger deferred** — macOS target; full footage scrubber when Phase 6 `/vod` lands.
+- [x] **Redesign polish pt2 [2026-06-15]** — Dynamic Type (UIFontMetrics-scaled `signal`/`signalMono`
+  tokens, 1.6× cap; sim-verified at accessibility-extra-large) + live-glance strip real snapshots
+  (`LiveGlanceTile` → `SignalSnapshot`, threaded `cameraSnapshotURL`).
+- [ ] **Redesign polish pt3 [senior]** — iPad sidebar camera list (needs a custom
+  `NavigationSplitView` — the auto `.sidebarAdaptable` only shows destinations). Awaiting owner's
+  multi-hour on-device feedback (running 0.3.0 with the redesign against the live server).
+- [ ] **Bigger deferred** — macOS target; full footage scrubber when Phase 6 `/vod` lands
+  (the "Recordings unavailable" degraded banner stays until this ships — it's the real Phase-6 gap,
+  not a bug; owner noticed it on-device).
 - [ ] **Phase 0 — Ground-truth verification [M]** — fold in prereq fixes FIRST (event score decode
   `FrigateEvent.swift:49`, filter labels from `trackedObjects` `RootView.swift:187`, https-default +
   ATS `ConnectionViewModel.swift:97`), then smoke the push pipeline *exercising real failure modes*
