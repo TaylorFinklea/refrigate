@@ -11,6 +11,7 @@ struct SignalRecordedScrubberScreen: View {
     var onClose: () -> Void = {}
 
     @State private var scrubFraction: Double
+    @State private var didInitialSeek = false
 
     init(player: RecordedPlayer, scrubber: TimeScrubberModel, cameraName: String,
          stampText: String, startFraction: Double, onClose: @escaping () -> Void = {}) {
@@ -43,7 +44,14 @@ struct SignalRecordedScrubberScreen: View {
                 bottomPanel
             }
         }
-        .onAppear { scrubFraction = scrubFraction }
+        // Start at the focus time (the event's position in the day) once the
+        // stream is ready — the player auto-starts at the window start otherwise.
+        .onChange(of: player.state) { _, newState in
+            if newState == .playing, !didInitialSeek {
+                didInitialSeek = true
+                player.seek(toFraction: scrubFraction)
+            }
+        }
         .onDisappear { player.stop() }
     }
 
@@ -177,6 +185,9 @@ struct SignalRecordedScrubberContainer: View {
             }
         }
         .task { await load() }
+        // The container owns construction, so it owns teardown — can't be skipped
+        // if the screen's onDisappear doesn't fire. stop() is idempotent.
+        .onDisappear { player?.stop() }
     }
 
     private var dayStart: Date { Calendar.current.startOfDay(for: Date()) }

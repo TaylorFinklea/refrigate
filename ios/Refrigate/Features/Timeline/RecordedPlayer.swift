@@ -25,6 +25,10 @@ final class RecordedPlayer {
     private let windowStart: Date
     private let windowDuration: TimeInterval
     private var statusObservation: NSKeyValueObservation?
+    /// Auto-start only on the FIRST ready transition — HLS re-enters
+    /// `.readyToPlay` after seeks/stalls, which would otherwise resurrect a
+    /// user-initiated pause.
+    private var hasStartedPlayback = false
 
     init(vodURL: URL, windowStart: Date, windowEnd: Date) {
         self.windowStart = windowStart
@@ -50,6 +54,8 @@ final class RecordedPlayer {
                 guard let self else { return }
                 switch item.status {
                 case .readyToPlay:
+                    guard !self.hasStartedPlayback else { return }
+                    self.hasStartedPlayback = true
                     self.state = .playing
                     self.player.play()
                 case .failed:
@@ -60,11 +66,13 @@ final class RecordedPlayer {
             }
         }
         player.replaceCurrentItem(with: item)
-        player.play()
+        // The first .readyToPlay starts playback — no eager play() here.
     }
 
+    /// Drives the toggle from `state` (the value the UI's icon reads) so the
+    /// button label and action never disagree during buffering.
     func togglePlayPause() {
-        if player.timeControlStatus == .paused {
+        if state == .paused {
             player.play()
             state = .playing
         } else {
@@ -73,11 +81,14 @@ final class RecordedPlayer {
         }
     }
 
-    /// Seek to a 0...1 position across the recorded window.
+    /// Seek to a 0...1 position across the recorded window. A small tolerance
+    /// lets HLS snap to a nearby keyframe — zero-tolerance per drag-frame causes
+    /// janky scrubbing + pending-seek pileup.
     func seek(toFraction fraction: Double) {
         let clamped = min(max(fraction, 0), 1)
         let time = CMTime(seconds: windowDuration * clamped, preferredTimescale: 600)
-        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
+        let tolerance = CMTime(seconds: 0.5, preferredTimescale: 600)
+        player.seek(to: time, toleranceBefore: tolerance, toleranceAfter: tolerance)
     }
 
     /// Seek to a wall-clock time within the window.

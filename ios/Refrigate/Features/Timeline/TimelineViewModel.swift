@@ -44,8 +44,9 @@ final class TimelineViewModel {
     }
 
     @ObservationIgnored private var isLoading = false
-    /// Cached day recordings (Phase 6) — fetched on initial load + pull-refresh,
-    /// reused across the 20s polls so the large day response isn't re-fetched.
+    /// Cached day recordings (Phase 6). Probed on initial load + pull-refresh,
+    /// and retried each poll until a definitive (non-error) result, then reused
+    /// across the 20s polls so the large day response isn't re-fetched.
     @ObservationIgnored private var dayRecordings: [RecordingSegment] = []
     @ObservationIgnored private var recordingsChecked = false
 
@@ -90,8 +91,13 @@ final class TimelineViewModel {
             // pull-refresh, cached across polls). Present → flip out of degraded
             // mode and render a real footage scrubber.
             if showLoading || !recordingsChecked {
-                dayRecordings = await fetchDayRecordings(cameras: frigateCameras)
-                recordingsChecked = true
+                if let recordings = await fetchDayRecordings(cameras: frigateCameras) {
+                    dayRecordings = recordings
+                    recordingsChecked = true
+                }
+                // nil = the probe failed (transient network blip). Leave
+                // recordingsChecked false so the next poll retries instead of
+                // latching a recording-capable server into events-only mode.
             }
             let hasRecordings = !dayRecordings.isEmpty
             capabilities = ServerCapabilities(hasRecordings: hasRecordings)
@@ -112,16 +118,28 @@ final class TimelineViewModel {
         }
     }
 
-    /// Fetches today's recordings from a representative (enabled) camera. Empty
-    /// if no recordings or the endpoint isn't supported (older Frigate) — either
-    /// way the app stays in events-only degraded mode.
-    private func fetchDayRecordings(cameras: [Camera]) async -> [RecordingSegment] {
-        guard let probe = cameras.first(where: { $0.enabled }) else { return [] }
+    /// Probes up to 3 enabled cameras for today's recordings. Returns the first
+    /// non-empty result; `[]` if all probes definitively returned empty (no
+    /// recordings / unsupported); `nil` if every probe errored (transient —
+    /// caller should retry rather than conclude degraded). Probing several
+    /// cameras avoids one non-recording camera suppressing the whole flip.
+    private func fetchDayRecordings(cameras: [Camera]) async -> [RecordingSegment]? {
+        let probes = cameras.filter(\.enabled).prefix(3)
+        guard !probes.isEmpty else { return [] }
         let dayStart = Calendar.current.startOfDay(for: Date())
         let now = Date()
-        return (try? await interceptor.execute {
-            try await $0.recordings(camera: probe.name, after: dayStart, before: now)
-        }) ?? []
+        var sawError = false
+        for camera in probes {
+            do {
+                let recordings = try await interceptor.execute {
+                    try await $0.recordings(camera: camera.name, after: dayStart, before: now)
+                }
+                if !recordings.isEmpty { return recordings }
+            } catch {
+                sawError = true
+            }
+        }
+        return sawError ? nil : []
     }
 
     /// Deletes an event server-side (source of truth) then drops it locally.
