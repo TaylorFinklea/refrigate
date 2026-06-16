@@ -511,3 +511,11 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 - **Verification**: data layer unit-tested; builds green; **recorded playback/scrub is on-device-only
   (sim can't decode camera footage)** — owner verification is the final gate. This was the last
   REQUIRED v1 phase (with Phase 5) → v1 feature-complete pending on-device sign-off. macOS deferred.
+
+## [2026-06-16] CLI TestFlight upload via account-level ASC API key
+
+**Context**: Refrigate's TestFlight upload was believed to require the Xcode Organizer GUI — bare `xcodebuild -exportArchive` failed "Failed to Use Accounts" (no Apple ID in the CLI session), so the roadmap treated the GUI as the only working path.
+
+**Decision**: Upload from the CLI by passing the App Store Connect **auth-key** flags (`-authenticationKeyPath/-authenticationKeyID/-authenticationKeyIssuerID`) with the **account-level** ASC API key shared across the user's apps (`~/.appstoreconnect/AuthKey_J79935N6P6.p8`, issuer `fe27785a-1413-46ff-bd82-111de0da024f`), plus an `ExportOptions.plist` (`method=app-store-connect`, `destination=upload`, `teamID=K7CBQW6MPG`, automatic signing). Captured as `scripts/ios-testflight.sh` (mirrors tesela/hermes-voice).
+
+**Rationale**: The "no accounts" error was never about the account — it was the missing auth-key flags. The same account-level key already drives tesela/simmersmith/hermes-voice releases; refrigate is on the same team (K7CBQW6MPG), so it just works. The dev-signed archive is re-signed for distribution during export via `-allowProvisioningUpdates`. The WebRTC-dSYM upload-symbols warning is benign (no dSYM for the prebuilt xcframework) — ignore it.

@@ -30,17 +30,17 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 ## Road to v1 (7 phases — all required)
 
 ### Now — Phase 0 + 1
-- [ ] **Finish Phase 5 upload [owner]** — Organizer → Distribute → App Store Connect → Upload →
-  TestFlight, from `build/Refrigate.xcarchive` (**0.3.0 / build 2**, includes the Signal redesign).
-  <!-- ASC app record now created by owner. Build 1 uploaded but REJECTED by ASC processing
-  (ITMS-90683: missing NSCameraUsageDescription — WebRTC references AVCaptureDevice though Refrigate
-  never captures). FIXED 2026-06-16 (commit b01d0ec): NSCameraUsageDescription added to
-  project.yml info.properties, mirrors the NSMicrophone rationale; verified in generated Info.plist;
-  sim build green. Build already bumped to 2 (project.yml CURRENT_PROJECT_VERSION) — re-archive +
-  re-upload that build. CLI -exportArchive upload fails "Failed to Use Accounts" (no Apple ID in CLI
-  session) — Organizer GUI is the working path (account signed in there). Benign WebRTC-dSYM warning
-  on every upload — ignore. TestFlight-beta-only: do NOT promote to public App-Store review until
-  Phase 6 + on-device verify. -->
+- [x] **Phase 5 upload — TestFlight [done 2026-06-16]** — **0.3.0 / build 3** uploaded to App Store
+  Connect (includes Signal redesign + iPad fixes f775a87). Run `scripts/ios-testflight.sh` for future
+  releases (bumps build, tests, archives, uploads, commits).
+  <!-- CLI upload NOW WORKS — the "Failed to Use Accounts" failure was just missing auth-key flags.
+  Fix: pass -authenticationKeyPath/-authenticationKeyID/-authenticationKeyIssuerID with the
+  ACCOUNT-LEVEL ASC key (~/.appstoreconnect/AuthKey_J79935N6P6.p8, issuer fe27785a-…, shared with
+  tesela/simmersmith/hermes-voice) + ExportOptions.plist (destination=upload, method
+  app-store-connect, team K7CBQW6MPG). Organizer GUI no longer needed. Build 1 was REJECTED
+  (ITMS-90683 missing NSCameraUsageDescription, fixed b01d0ec); build 2 never shipped; build 3 is the
+  live one. Benign WebRTC-dSYM upload-symbols warning every upload — ignore. TestFlight-beta-only: do
+  NOT promote to public App-Store review until on-device verify. -->
 - [x] **UI/UX/IA redesign — Unified Timeline "Signal × Track" [done 2026-06-15, design stage]** —
   SwiftUI implementation under `ios/Refrigate/Features/Timeline/` (decisions.md [2026-06-15 Signal]).
   iPhone + iPad, mock-driven + `#Preview`s dark/light, Timeline wired as default tab, events-only
