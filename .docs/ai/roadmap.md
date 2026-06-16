@@ -67,8 +67,9 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   (0341ce0): configurable window (default 2h in Settings) replacing the full-day strip; pinch/drag/tap
   + 1h/2h/6h/Day chips + Now; renders windowed from pre-merged spans. (2) **live strip → camera
   filter** (0341ce0): tap a tile to filter the list; active cameras first + amber dot. (3) **camera
-  reorder + grid density** [in progress]: ⌗ cycles 1/2/3 columns, ⇅ reorder sheet, both persisted.
-  decisions.md [2026-06-16 Timeline UX round 2].
+  reorder + grid density** (990c910): ⌗ cycles 1/2/3 columns, ⇅ reorder sheet, both persisted to
+  @AppStorage. decisions.md [2026-06-16 Timeline UX round 2]. <!-- follow-up: apply saved camera
+  order to the iPad split-view sidebar too (currently iPhone grid only). -->
 - [ ] **PushManager unit tests [senior, M] — blueprint ready** (Phase 3 tail). PushManager is
   system-coupled (UNUserNotificationCenter.current(), UIApplication.shared, fire-and-forget `Task`).
   Approach (verified against the code): add narrow `@MainActor` protocol seams —
@@ -82,8 +83,8 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   guards, deregister success/unauthorized/transport. Verify: `xcodebuild test ... -only-testing
   RefrigateTests/PushManagerTests`. (Low user-value tail; invasive to working push code — schedule
   deliberately.)
-- [ ] **Small UI follow-ups [junior]** — dead Cameras-header sort/grid icons are non-functional
-  (wire a sort or remove them).
+- [x] **Cameras-header icons wired [2026-06-16, 990c910]** — the ⌗/⇅ icons now drive grid density +
+  reorder (were dead placeholders).
 - [x] **Redesign cleanup [2026-06-15]** — removed orphaned old Cameras browser, old Settings, and
   old Events-tab screens (`EventsListScreen`/`EventRow`/`EventDetailScreen`/`EventDetailLoader`/
   `EventFilterSheet`/`EventFilter` + `EventFilterTests`); extracted `friendlyMessage`. **KEPT the
