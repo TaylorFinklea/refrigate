@@ -3,13 +3,6 @@ import Testing
 @testable import Refrigate
 
 @Suite struct CameraTimelineTests {
-    @Test func cameraDetailModeDefaultsToLive() {
-        // Tapping a camera lands on the big live view; an explicit choice persists.
-        #expect(CameraDetailMode.persisted(rawValue: nil) == .live)
-        #expect(CameraDetailMode.persisted(rawValue: "timeline") == .timeline)
-        #expect(CameraDetailMode.persisted(rawValue: "bogus") == .live)
-    }
-
     @Test func currentDayScopeUsesLocalCalendarAndNearNowPlayhead() throws {
         let calendar = utcCalendar()
         let now = try date("2026-06-07T15:45:10Z")

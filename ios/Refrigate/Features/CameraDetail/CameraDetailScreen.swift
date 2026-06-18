@@ -1,47 +1,42 @@
 import SwiftUI
 
+/// Unified camera surface (Apple-Home style): one big view that is LIVE by
+/// default, with an always-present bottom footage scrubber. Scrubbing into the
+/// past swaps the main surface to recorded HLS playback; the LIVE pill returns
+/// to the live stream. No tabs.
 struct CameraDetailScreen: View {
-    @State var viewModel: CameraDetailViewModel
+    @State private var viewModel: CameraDetailViewModel
+    @State private var scrubberVM: CameraScrubberViewModel
     let thumbnails: ThumbnailService
     let client: FrigateClient
 
-    @AppStorage(CameraDetailMode.storageKey) private var modeRawValue = CameraDetailMode.defaultMode.rawValue
+    @AppStorage("timelineDefaultWindowSeconds") private var defaultWindow: Double = 7200
     @Environment(\.scenePhase) private var scenePhase
     @State private var pausedForBackground = false
     @State private var isLiveFullScreen = false
+    @State private var surfaceMode: Surface = .live
+    @State private var lastThumbUpdate: Date?
+
+    private enum Surface { case live, recorded }
+
+    init(viewModel: CameraDetailViewModel, thumbnails: ThumbnailService, client: FrigateClient) {
+        _viewModel = State(initialValue: viewModel)
+        _scrubberVM = State(initialValue: CameraScrubberViewModel(camera: viewModel.camera, client: client))
+        self.thumbnails = thumbnails
+        self.client = client
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Mode", selection: modeBinding) {
-                ForEach(CameraDetailMode.allCases) { mode in
-                    Label(mode.title, systemImage: mode.systemImage)
-                        .tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, Spacing.refL)
-            .padding(.vertical, Spacing.refS)
-
-            switch currentMode {
-            case .timeline:
-                // Recorded timeline + camera metadata, scrollable.
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Spacing.refL) {
-                        CameraTimelineScreen(camera: viewModel.camera, client: client, thumbnails: thumbnails)
-                        MetadataSection(camera: viewModel.camera)
-                    }
-                    .padding(Spacing.refL)
-                }
-            case .live:
-                // Big, edge-to-edge, pinch-zoomable live view (camera config moves
-                // to the Timeline tab so the live image gets the whole screen).
-                liveView
-            }
+            mainSurface
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            bottomBar
         }
+        .background(Color.black)
         .navigationTitle(viewModel.camera.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if currentMode == .live {
+            if surfaceMode == .live {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         viewModel.toggleMute()
@@ -52,34 +47,25 @@ struct CameraDetailScreen: View {
                 }
             }
         }
+        .task { scrubberVM.load() }
+        // Live by default — tapping a camera means "show me this camera, now."
         .onAppear {
-            if currentMode == .live {
-                viewModel.start()
-            }
+            if surfaceMode == .live { viewModel.start() }
         }
-        .onChange(of: currentMode) { _, mode in
-            switch mode {
-            case .timeline:
-                viewModel.stop()
-            case .live:
-                viewModel.start()
-            }
+        .onDisappear {
+            viewModel.stop()
+            scrubberVM.stop()
         }
-        .onDisappear { viewModel.stop() }
         // Tear the live stream down when backgrounded so the peer connection,
-        // decoder, and audio session don't leak (or get killed by iOS), and
-        // re-establish it on return to the foreground.
+        // decoder, and audio session don't leak; re-establish on return. Only
+        // relevant while showing live — recorded AVPlayer pauses on its own.
         .onChange(of: scenePhase) { _, phase in
-            guard currentMode == .live else { return }
+            guard surfaceMode == .live else { return }
             switch phase {
             case .background:
                 viewModel.stop()
                 pausedForBackground = true
             case .active:
-                // Only restart after a real background round-trip — a transient
-                // .inactive (Control Center / notification pulldown, app-switcher
-                // peek) returns to .active without a .background and must NOT
-                // restart (which would double-start the stream).
                 if pausedForBackground {
                     pausedForBackground = false
                     viewModel.start()
@@ -92,20 +78,21 @@ struct CameraDetailScreen: View {
         }
     }
 
-    private var currentMode: CameraDetailMode {
-        CameraDetailMode.persisted(rawValue: modeRawValue)
+    @ViewBuilder
+    private var mainSurface: some View {
+        switch surfaceMode {
+        case .live:
+            liveView
+        case .recorded:
+            recordedView
+        }
     }
 
-    private var modeBinding: Binding<CameraDetailMode> {
-        Binding(
-            get: { currentMode },
-            set: { modeRawValue = $0.rawValue }
-        )
-    }
+    // MARK: - Live
 
     /// The focused live view: a width-filling, pinch-zoomable 16:9 surface that
-    /// uses the whole screen below the picker (Apple-Home style). Double-tap or
-    /// pinch to zoom in; the corner button goes truly fullscreen (hides the bars).
+    /// uses the whole area above the scrubber (Apple-Home style). Double-tap or
+    /// pinch to zoom; the corner button goes truly fullscreen (hides the bars).
     private var liveView: some View {
         ZStack {
             Color.black
@@ -113,12 +100,14 @@ struct CameraDetailScreen: View {
             // negotiation (~500ms on hardware) the user sees the latest still
             // instead of a black void; once frames arrive the Metal view covers
             // it. On the Simulator — which can't decode WebRTC H.264 — the still
-            // stays so the user still sees something useful.
+            // stays so the user still sees something useful. The poll also feeds
+            // the "updated Ns ago" badge below.
             RefThumbnail(
                 camera: viewModel.camera.name,
                 service: thumbnails,
                 refreshInterval: 5,
-                contentMode: .fit
+                contentMode: .fit,
+                lastUpdatedAt: $lastThumbUpdate
             )
             .aspectRatio(16.0/9.0, contentMode: .fit)
             // Pinch-zoomable live surface. Removed while the fullscreen cover is
@@ -154,6 +143,12 @@ struct CameraDetailScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black)
         .clipped()
+        // "Updated Ns ago" — taps the thumbnail snapshot age, ticking every
+        // second; tap it to toggle the exact time.
+        .overlay(alignment: .topLeading) {
+            ThumbnailUpdateBadge(updatedAt: lastThumbUpdate)
+                .padding(Spacing.refM)
+        }
         .overlay(alignment: .bottomTrailing) {
             if !isFailed {
                 Button {
@@ -178,6 +173,151 @@ struct CameraDetailScreen: View {
                 onClose: { isLiveFullScreen = false }
             )
         }
+    }
+
+    // MARK: - Recorded
+
+    /// Recorded HLS playback in the main surface, reached by scrubbing the bottom
+    /// strip into the past. The LIVE pill returns to the live stream.
+    private var recordedView: some View {
+        ZStack {
+            Color.black
+            if let player = scrubberVM.player {
+                RecordedPlayerLayer(player: player.player)
+                    .aspectRatio(16.0/9.0, contentMode: .fit)
+            }
+            if case .failed(let message)? = scrubberVM.player?.state {
+                VStack(spacing: Spacing.refM) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(Color.refDanger)
+                    Text("Couldn't Play Recording")
+                        .font(.refHeadline)
+                        .foregroundStyle(.white)
+                    Text(message)
+                        .font(.refCaption)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .multilineTextAlignment(.center)
+                }
+                .padding(Spacing.refL)
+                .refGlassOverlay(cornerRadius: 8, tint: .black.opacity(0.58))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black)
+        .clipped()
+        .overlay(alignment: .topLeading) { recStamp }
+        .overlay(alignment: .bottomLeading) { playPauseButton }
+        .overlay(alignment: .bottomTrailing) { livePill }
+    }
+
+    @ViewBuilder
+    private var playPauseButton: some View {
+        if let player = scrubberVM.player, player.state == .playing || player.state == .paused {
+            Button {
+                player.togglePlayPause()
+            } label: {
+                Image(systemName: player.state == .paused ? "play.fill" : "pause.fill")
+                    .font(.refHeadline)
+                    .foregroundStyle(.white)
+                    .padding(Spacing.refS)
+                    .refGlassCircle(tint: .black.opacity(0.46), interactive: true)
+            }
+            .accessibilityLabel(player.state == .paused ? "Play" : "Pause")
+            .padding(Spacing.refM)
+        }
+    }
+
+    private var recStamp: some View {
+        HStack(spacing: 6) {
+            Circle().fill(Color.signalRecording).frame(width: 6, height: 6)
+            Text(recStampText)
+                .font(.signalMono(10))
+                .foregroundStyle(Color.signalRecording)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Color.black.opacity(0.5), in: Capsule())
+        .padding(Spacing.refM)
+        .accessibilityLabel("Playing recording")
+    }
+
+    private var recStampText: String {
+        let date = scrubberVM.playheadDate ?? Date()
+        return "REC · \(date.formatted(.dateTime.hour().minute()))"
+    }
+
+    private var livePill: some View {
+        Button(action: returnToLive) {
+            HStack(spacing: 5) {
+                Circle().fill(Color.signalLive).frame(width: 6, height: 6)
+                Text("LIVE")
+                    .font(.signal(11, .semibold))
+                    .foregroundStyle(Color.signalLive)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.black.opacity(0.5), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Return to live")
+        .padding(Spacing.refM)
+    }
+
+    // MARK: - Bottom scrubber
+
+    @ViewBuilder
+    private var bottomBar: some View {
+        switch scrubberVM.phase {
+        case .ready:
+            if let window = scrubberVM.footageWindow {
+                ZoomableScrubber(
+                    spans: scrubberVM.footageSpans,
+                    events: [],
+                    dayRange: window,
+                    defaultSpan: defaultWindow,
+                    onSeek: enterRecorded,
+                    playheadDate: surfaceMode == .recorded ? scrubberVM.playheadDate : nil
+                )
+                .padding(.horizontal, Spacing.refM)
+                .padding(.top, Spacing.refS)
+                .padding(.bottom, Spacing.refM)
+                .background(Color.black)
+            }
+        case .loading:
+            scrubberStatus("Loading footage…", showSpinner: true)
+        case .empty:
+            scrubberStatus("No recorded footage today")
+        case .failed(let message):
+            scrubberStatus(message)
+        }
+    }
+
+    private func scrubberStatus(_ text: String, showSpinner: Bool = false) -> some View {
+        HStack(spacing: Spacing.refS) {
+            if showSpinner { ProgressView().controlSize(.small).tint(.white) }
+            Text(text)
+                .font(.refCaption)
+                .foregroundStyle(.white.opacity(0.7))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.refM)
+        .background(Color.black)
+    }
+
+    // MARK: - Mode transitions
+
+    /// Scrub into the past → recorded playback. Stop the live stream first so the
+    /// WebRTC decoder/peer connection is freed while recorded HLS plays.
+    private func enterRecorded(_ date: Date) {
+        viewModel.stop()
+        scrubberVM.seek(to: date)
+        surfaceMode = .recorded
+    }
+
+    private func returnToLive() {
+        scrubberVM.stopPlayback()
+        surfaceMode = .live
+        viewModel.start()
     }
 
     private var isFailed: Bool {

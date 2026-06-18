@@ -5,6 +5,13 @@
 
 ## Branch
 
+**2026-06-18 (NOT pushed; on `in-app-credentials-editor`):** Camera detail reworked into a unified
+**Apple-Home surface** (owner picked hdeck option B) — tabs gone, live-by-default + bottom
+`ZoomableScrubber`, scrub-into-past → recorded HLS in the main surface, LIVE pill + play/pause, restored
+"updated Ns ago" badge. New `CameraScrubberViewModel` + shared `RecordedPlayerLayer` + `ZoomableScrubber.playheadDate`.
+Build green, 134 tests. **Device-only verify (WebRTC + HLS need the server) — needs a TestFlight build to test.**
+decisions.md [2026-06-18]; 3 fast-follows in roadmap (event ticks, dead `CameraTimelineScreen` cleanup, recorded-audio mute).
+
 **2026-06-16 session (NOT pushed; on `in-app-credentials-editor`):** TestFlight **build 3** uploaded
 (`d32c612`; CLI upload now works via `scripts/ios-testflight.sh` + account-level ASC key — Organizer
 no longer needed). iPad owner-feedback fixes (`f775a87`: 16:9 tiles + tappable scrubber). 5-model

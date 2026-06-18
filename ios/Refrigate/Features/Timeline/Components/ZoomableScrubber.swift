@@ -17,6 +17,9 @@ struct ZoomableScrubber: View {
     let defaultSpan: TimeInterval
     /// Tap-to-seek → open the recorded player at this wall-clock time.
     var onSeek: (Date) -> Void = { _ in }
+    /// When set (recorded playback), the playhead tracks this wall-clock time
+    /// instead of "now". `nil` keeps the live NOW behavior.
+    var playheadDate: Date? = nil
 
     @State private var viewStart: Date
     @State private var viewEnd: Date
@@ -27,12 +30,14 @@ struct ZoomableScrubber: View {
     private let minSpan: TimeInterval = 5 * 60
 
     init(spans: [FootageSegment], events: [TimelineEvent], dayRange: ClosedRange<Date>,
-         defaultSpan: TimeInterval, onSeek: @escaping (Date) -> Void = { _ in }) {
+         defaultSpan: TimeInterval, onSeek: @escaping (Date) -> Void = { _ in },
+         playheadDate: Date? = nil) {
         self.spans = spans
         self.events = events
         self.dayRange = dayRange
         self.defaultSpan = defaultSpan
         self.onSeek = onSeek
+        self.playheadDate = playheadDate
         let end = dayRange.upperBound
         let start = max(dayRange.lowerBound, end.addingTimeInterval(-defaultSpan))
         _viewStart = State(initialValue: start)
@@ -43,9 +48,19 @@ struct ZoomableScrubber: View {
     private var span: TimeInterval { viewEnd.timeIntervalSince(viewStart) }
 
     private var model: TimeScrubberModel {
-        FootageScrubberBuilder.windowed(spans: spans, events: events,
-                                        viewStart: viewStart, viewEnd: viewEnd,
-                                        now: dayRange.upperBound)
+        var m = FootageScrubberBuilder.windowed(spans: spans, events: events,
+                                                viewStart: viewStart, viewEnd: viewEnd,
+                                                now: dayRange.upperBound)
+        // In recorded mode the playhead follows playback, not "now". Show it only
+        // when it falls inside the current view window; otherwise hide it (the
+        // user scrolled the window off the playback position).
+        if let playheadDate {
+            let total = viewEnd.timeIntervalSince(viewStart)
+            let inWindow = total > 0 && playheadDate >= viewStart && playheadDate <= viewEnd
+            m.playheadFraction = inWindow ? (playheadDate.timeIntervalSince(viewStart) / total) : 0
+            m.playheadIsLive = false
+        }
+        return m
     }
 
     var body: some View {

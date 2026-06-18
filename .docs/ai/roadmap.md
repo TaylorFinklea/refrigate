@@ -89,6 +89,18 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   recorded Timeline) with a full-bleed, width-filling, pinch/double-tap-zoomable 16:9 surface (Apple
   Home style; reuses `ZoomableContainer`); Status metadata moved under the Timeline tab. Owner
   on-device verify (live image + zoom are device-only). decisions.md [2026-06-17 Live camera view].
+- [x] **Camera detail → unified Apple-Home surface [2026-06-18]** — owner picked **option B** (hdeck
+  `refrigate/20260618-camera-detail-layout`). Tabs removed; live-by-default + always-present bottom
+  `ZoomableScrubber`; scrub into the past → recorded HLS in the main surface (reuses `RecordedPlayer`
+  + shared `RecordedPlayerLayer`; new `CameraScrubberViewModel`); LIVE pill + play/pause return/control;
+  "updated Ns ago" badge restored (`ThumbnailUpdateBadge`, was orphaned). Build green, 134 tests.
+  **Device-only** verify (WebRTC + HLS need the server). decisions.md [2026-06-18]. Fast-follows ↓.
+  - [ ] **Event ticks on the camera-detail strip** — currently `events: []` (footage cells + playhead
+    only); wire the camera's day events → orange ticks like the Timeline strip. [junior, S]
+  - [ ] **Delete dead `CameraTimelineScreen` tree** — now unreferenced (CameraTimelineScreen +
+    CameraTimelineViewModel + TimelinePreviewHero/LaneView/preview player). Keep the preview/scope
+    *types* in CameraTimelineModels (still tested + used). [junior, M]
+  - [ ] **Recorded-audio mute parity** — the live mute toggle doesn't gate recorded HLS audio. [junior, S]
 - [x] **Redesign cleanup [2026-06-15]** — removed orphaned old Cameras browser, old Settings, and
   old Events-tab screens (`EventsListScreen`/`EventRow`/`EventDetailScreen`/`EventDetailLoader`/
   `EventFilterSheet`/`EventFilter` + `EventFilterTests`); extracted `friendlyMessage`. **KEPT the

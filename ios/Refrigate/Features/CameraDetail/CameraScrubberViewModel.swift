@@ -1,0 +1,99 @@
+import Foundation
+import Observation
+
+/// Owns the recorded-footage side of the camera-detail surface: fetches the
+/// day's continuous recordings for ONE camera, merges them into footage spans
+/// for the bottom scrubber, and lazily builds the HLS `RecordedPlayer` when the
+/// user scrubs into the past. The live stream stays with `CameraDetailViewModel`;
+/// this view model only knows about recordings.
+@MainActor
+@Observable
+final class CameraScrubberViewModel {
+    enum Phase: Equatable {
+        case loading
+        case ready
+        case empty
+        case failed(String)
+    }
+
+    let camera: Camera
+    private let client: FrigateClient
+
+    private(set) var phase: Phase = .loading
+    /// Pre-merged footage spans + the day window feeding the bottom scrubber.
+    private(set) var footageSpans: [FootageSegment] = []
+    private(set) var footageWindow: ClosedRange<Date>?
+    /// Built lazily on the first seek; `nil` while the surface shows live.
+    private(set) var player: RecordedPlayer?
+
+    private let dayStart: Date
+    private var loadTask: Task<Void, Never>?
+
+    init(camera: Camera, client: FrigateClient, now: Date = .now, calendar: Calendar = .current) {
+        self.camera = camera
+        self.client = client
+        self.dayStart = calendar.startOfDay(for: now)
+    }
+
+    /// Fetch the day's recordings and prepare the scrubber. The window is fixed
+    /// at load time (`dayStart…now`), matching the standalone recorded scrubber;
+    /// the LIVE pill returns to the live edge regardless.
+    func load() {
+        loadTask?.cancel()
+        phase = .loading
+        let cameraName = camera.name
+        let start = dayStart
+        loadTask = Task { [weak self] in
+            guard let self else { return }
+            let now = Date()
+            do {
+                let recordings = try await client.recordings(camera: cameraName, after: start, before: now)
+                try Task.checkCancellation()
+                guard !recordings.isEmpty else {
+                    self.phase = .empty
+                    return
+                }
+                self.footageSpans = FootageScrubberBuilder.mergeSpans(recordings)
+                self.footageWindow = start...now
+                self.phase = .ready
+            } catch is CancellationError {
+                return
+            } catch {
+                self.phase = .failed("Couldn't load recordings.")
+            }
+        }
+    }
+
+    /// Enter recorded playback at a wall-clock time: build the HLS player on the
+    /// first seek, then seek to `date`.
+    func seek(to date: Date) {
+        guard let window = footageWindow else { return }
+        if player == nil {
+            let vodURL = client.recordingVODURL(
+                camera: camera.name, start: window.lowerBound, end: window.upperBound)
+            player = RecordedPlayer(
+                vodURL: vodURL, windowStart: window.lowerBound, windowEnd: window.upperBound)
+        }
+        player?.seek(to: date)
+    }
+
+    /// The current playback position as a wall-clock time, for the scrubber's
+    /// playhead. `nil` until a player exists.
+    var playheadDate: Date? {
+        guard let player, let window = footageWindow else { return nil }
+        let span = window.upperBound.timeIntervalSince(window.lowerBound)
+        return window.lowerBound.addingTimeInterval(span * player.currentFraction)
+    }
+
+    /// Leave recorded playback — tear the HLS player down so the next entry
+    /// starts fresh.
+    func stopPlayback() {
+        player?.stop()
+        player = nil
+    }
+
+    func stop() {
+        loadTask?.cancel()
+        stopPlayback()
+    }
+}

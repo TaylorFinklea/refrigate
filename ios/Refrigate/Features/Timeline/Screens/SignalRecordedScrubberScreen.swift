@@ -133,23 +133,6 @@ struct SignalRecordedScrubberScreen: View {
     }
 }
 
-/// Bare AVPlayerLayer host (no default controls — the Signal scrubber is the UI).
-private struct RecordedPlayerLayer: UIViewRepresentable {
-    let player: AVPlayer
-    func makeUIView(context: Context) -> UIView {
-        let view = PlayerUIView()
-        view.playerLayer.player = player
-        view.playerLayer.videoGravity = .resizeAspect
-        view.backgroundColor = .black
-        return view
-    }
-    func updateUIView(_ uiView: UIView, context: Context) {}
-    final class PlayerUIView: UIView {
-        override class var layerClass: AnyClass { AVPlayerLayer.self }
-        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
-    }
-}
-
 /// Loads a camera's recordings + drives the recorded scrubber. Presented from
 /// "Open in Timeline" on an event.
 struct SignalRecordedScrubberContainer: View {

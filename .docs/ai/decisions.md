@@ -554,3 +554,18 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 - **Live mode is now full-bleed + zoomable inline**: a `maxHeight`-filling ZStack with a width-filling 16:9 surface (centered, black bars — Apple-Home framing) wrapped in the existing `ZoomableContainer` (pinch / double-tap / pan, clamp 1–5×). The corner button still goes truly fullscreen (`LiveFullScreenView`) for landscape/edge-to-edge.
 - **Metadata (Status) moved under the Timeline tab** so the live image isn't crowded (it was low-value during live viewing).
 - The live image + zoom are **device-only** (WebRTC can't decode in the simulator; offline snapshots need the server) — layout reasoned + build/test-verified, owner verifies on-device.
+
+## [2026-06-18] Camera detail → unified Apple-Home surface (live + recorded fused, bottom scrubber)
+
+**Context**: Owner: "Put the timeline at the bottom like Apple Home rather than two tabs… default to live… click the live chip to switch back." Plus: restore the lost "updated Ns ago" thumbnail-age indicator. Design fork was posed via an hdeck report (`refrigate/20260618-camera-detail-layout`) with three rendered mockups; **owner chose option B — faithful Apple Home** (the bottom strip drives the MAIN surface into recorded footage).
+
+**Decision**:
+- **Tabs removed.** `CameraDetailScreen` is one surface, **live by default**, with an always-present bottom `ZoomableScrubber`. `CameraDetailMode` enum + `cameraDetailModeV2` storage key + its test deleted.
+- **Scrub into the past → recorded HLS in the main surface.** Reuses `RecordedPlayer` (`/vod`) + `RecordedPlayerLayer` (extracted from `SignalRecordedScrubberScreen` into a shared `Features/Timeline/Components/RecordedPlayerLayer.swift`). A new `CameraScrubberViewModel` (`@MainActor @Observable`, calls `client.recordings`/`recordingVODURL` directly — no interceptor, mirroring `CameraTimelineViewModel`) owns per-camera footage + lazy player construction.
+- **LIVE pill** returns to the live stream (stops the recorded player, restarts WebRTC). Entering recorded **stops the live stream first** to free the WebRTC decoder/peer connection. **Play/pause** button added on the recorded surface (resume after a background-pause without re-seeking).
+- **`ZoomableScrubber` gained `playheadDate: Date?`** — when set (recorded mode) the playhead tracks playback instead of "now"; backward-compatible default `nil` (Timeline's all-cameras use unaffected).
+- **"Updated Ns ago" badge restored**: the existing tested `ThumbnailUpdateBadge` (orphaned — wired into no view) now overlays the live surface, fed by `RefThumbnail(lastUpdatedAt:)` polling every 5s; the badge itself ticks every 1s.
+
+**Scope cuts (v1, fast-follows)**: event ticks on the strip not wired (passing `events: []` — footage cells + playhead only); `MetadataSection` (Status) dropped from camera detail (no tab to host it, not in the Apple-Home model); recorded window fixed at load (`dayStart…loadTime`); recorded audio not gated by the live mute toggle. `CameraTimelineScreen` + its VM/preview tree are now **unreferenced dead code** (left in place — deleting the tree is a separate cleanup).
+
+**Verify**: build green (iPhone 16 sim); full suite **134 green** (was 135 − the removed mode test). Live + recorded are **device-only** (WebRTC no-decode in sim; HLS recordings need the owner's Frigate server) — owner verifies on TestFlight.

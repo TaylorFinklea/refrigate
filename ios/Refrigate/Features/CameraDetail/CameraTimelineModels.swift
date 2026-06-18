@@ -1,39 +1,5 @@
 import Foundation
 
-enum CameraDetailMode: String, CaseIterable, Identifiable {
-    case timeline
-    case live
-
-    // Bumped to V2 so the new Live-first default takes effect for existing users
-    // (tapping a camera lands on the big live view, not the recorded timeline);
-    // the choice still persists per the new key after the first switch.
-    static let storageKey = "cameraDetailModeV2"
-    static let defaultMode: CameraDetailMode = .live
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .timeline: "Timeline"
-        case .live: "Live"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .timeline: "film.stack"
-        case .live: "dot.radiowaves.left.and.right"
-        }
-    }
-
-    static func persisted(rawValue: String?) -> CameraDetailMode {
-        guard let rawValue, let mode = CameraDetailMode(rawValue: rawValue) else {
-            return defaultMode
-        }
-        return mode
-    }
-}
-
 enum TimelinePreviewFormat: String, CaseIterable, Codable, Equatable, Identifiable, Sendable {
     case mp4
     case gif
