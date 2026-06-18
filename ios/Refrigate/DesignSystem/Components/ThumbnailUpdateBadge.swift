@@ -30,34 +30,53 @@ enum ThumbnailTimestampFormatter {
 
 struct ThumbnailUpdateBadge: View {
     let updatedAt: Date?
+    /// Interactive (detail surface): tap to toggle the exact time. Non-interactive
+    /// (grid card): a compact ticking age chip with no Button — safe to nest inside
+    /// the tappable camera tile.
+    var interactive: Bool = true
 
     @State private var showsExactTime = false
 
     var body: some View {
         if let updatedAt {
             TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        showsExactTime.toggle()
-                    }
-                } label: {
-                    Label {
-                        Text(labelText(for: updatedAt, now: timeline.date))
-                            .lineLimit(1)
-                    } icon: {
-                        Image(systemName: "clock.fill")
-                    }
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, Spacing.refS)
-                    .padding(.vertical, Spacing.refXS)
-                    .refGlassCapsule(tint: .black.opacity(0.52), interactive: true)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Thumbnail last updated")
-                .accessibilityValue(ThumbnailTimestampFormatter.exactText(for: updatedAt, now: timeline.date))
+                content(for: updatedAt, now: timeline.date)
             }
         }
+    }
+
+    @ViewBuilder
+    private func content(for updatedAt: Date, now: Date) -> some View {
+        if interactive {
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    showsExactTime.toggle()
+                }
+            } label: {
+                chip(text: labelText(for: updatedAt, now: now))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Thumbnail last updated")
+            .accessibilityValue(ThumbnailTimestampFormatter.exactText(for: updatedAt, now: now))
+        } else {
+            chip(text: ThumbnailTimestampFormatter.compactText(for: updatedAt, now: now))
+                .accessibilityLabel("Thumbnail last updated")
+                .accessibilityValue(ThumbnailTimestampFormatter.exactText(for: updatedAt, now: now))
+        }
+    }
+
+    private func chip(text: String) -> some View {
+        Label {
+            Text(text)
+                .lineLimit(1)
+        } icon: {
+            Image(systemName: "clock.fill")
+        }
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, Spacing.refS)
+        .padding(.vertical, Spacing.refXS)
+        .refGlassCapsule(tint: .black.opacity(0.52), interactive: interactive)
     }
 
     private func labelText(for updatedAt: Date, now: Date) -> String {

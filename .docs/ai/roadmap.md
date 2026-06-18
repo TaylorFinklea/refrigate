@@ -101,6 +101,12 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
     CameraTimelineViewModel + TimelinePreviewHero/LaneView/preview player). Keep the preview/scope
     *types* in CameraTimelineModels (still tested + used). [junior, M]
   - [ ] **Recorded-audio mute parity** — the live mute toggle doesn't gate recorded HLS audio. [junior, S]
+- [x] **Cameras-grid thumbnails faster + "updated" chip [2026-06-18]** — owner (build 6): grid thumbs
+  slow + no last-updated chip. `SignalSnapshot` gained `lastUpdatedAt` + `maxHeight` (`latest.jpg?h=`);
+  live tiles refresh 10s→5s, **cache-bust the initial load** (kills stale URLCache frame), and fetch
+  **downscaled** frames (cards 540 / small 240) — faster + lighter. Non-interactive `ThumbnailUpdateBadge`
+  chip on grid cards. Adversarially verified (3-lens workflow, 0 correctness bugs). Build green, 134 tests.
+  **Device-verified** (real snapshots need the server). decisions.md [2026-06-18 Cameras-grid].
 - [x] **Redesign cleanup [2026-06-15]** — removed orphaned old Cameras browser, old Settings, and
   old Events-tab screens (`EventsListScreen`/`EventRow`/`EventDetailScreen`/`EventDetailLoader`/
   `EventFilterSheet`/`EventFilter` + `EventFilterTests`); extracted `friendlyMessage`. **KEPT the

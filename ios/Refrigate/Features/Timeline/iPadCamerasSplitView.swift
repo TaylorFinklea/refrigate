@@ -70,7 +70,8 @@ struct iPadCamerasSplitView: View {
             SignalSnapshot(
                 url: dataSource.snapshotURL(for: status),
                 thumbnails: dataSource.thumbnails,
-                refreshInterval: status.isLive ? 10 : nil
+                refreshInterval: status.isLive ? 5 : nil,
+                maxHeight: 240
             )
             .frame(width: 72, height: 46)
             .clipShape(RoundedRectangle(cornerRadius: 7))

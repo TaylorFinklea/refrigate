@@ -12,6 +12,14 @@
 Build green, 134 tests. **Device-only verify (WebRTC + HLS need the server) — needs a TestFlight build to test.**
 decisions.md [2026-06-18]; 3 fast-follows in roadmap (event ticks, dead `CameraTimelineScreen` cleanup, recorded-audio mute).
 
+**2026-06-18 cameras-grid follow-up (NOT pushed):** owner on build 6 — grid thumbnails slow + no
+"updated" chip (the restored badge had landed on camera *detail*, not the grid). Fixed on the grid:
+`SignalSnapshot` now surfaces `lastUpdatedAt` + requests downscaled `latest.jpg?h=` frames; live tiles
+5s refresh + cache-busted initial load; non-interactive `ThumbnailUpdateBadge` chip on cards. 134 tests;
+adversarially verified (workflow `wf_51931b9a`, 0 correctness bugs). **NOTE: build 6 ALREADY has the
+Apple-Home camera-detail rework (08e83d3) — if the owner still sees Timeline/Live tabs they're on build 5;
+update in TestFlight. This grid fix needs build 7.**
+
 **2026-06-16 session (NOT pushed; on `in-app-credentials-editor`):** TestFlight **build 3** uploaded
 (`d32c612`; CLI upload now works via `scripts/ios-testflight.sh` + account-level ASC key — Organizer
 no longer needed). iPad owner-feedback fixes (`f775a87`: 16:9 tiles + tappable scrubber). 5-model

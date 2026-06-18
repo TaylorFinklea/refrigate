@@ -12,6 +12,13 @@ struct SignalSnapshot: View {
     /// When set (>0), the image reloads on this interval — for live camera tiles.
     /// Static event snapshots leave it nil (one-shot).
     var refreshInterval: TimeInterval? = nil
+    /// Surfaces the time a fresh frame was last fetched, so the caller can show an
+    /// "updated Ns ago" chip. Cleared on a url change, set on each successful load.
+    var lastUpdatedAt: Binding<Date?>? = nil
+    /// Request a downscaled frame (Frigate `latest.jpg?h=`) sized to the tile, so a
+    /// 5s poll fetches a small image instead of the full camera frame — faster
+    /// updates + far less bandwidth. nil → full resolution (event snapshots).
+    var maxHeight: Int? = nil
     @State private var image: UIImage?
 
     var body: some View {
@@ -29,29 +36,38 @@ struct SignalSnapshot: View {
 
     private func run() async {
         image = nil
-        await reload(bust: 0)
-        guard let refreshInterval, refreshInterval > 0 else { return }
-        var tick = 0
+        lastUpdatedAt?.wrappedValue = nil
+        let isLive = (refreshInterval ?? 0) > 0
+        // Live tiles bust even the first load so a stale URLCache copy of
+        // latest.jpg can't linger until the first timed refresh; static event
+        // snapshots use the bare (cacheable) URL since they're immutable.
+        await reload(bust: isLive ? 1 : 0, isInitial: true)
+        guard isLive, let refreshInterval else { return }
+        var tick = 1
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(refreshInterval))
             guard !Task.isCancelled else { break }
             tick += 1
-            await reload(bust: tick)
+            await reload(bust: tick, isInitial: false)
         }
     }
 
-    private func reload(bust: Int) async {
+    private func reload(bust: Int, isInitial: Bool) async {
         guard let url, let thumbnails else { return }
-        // Cache-bust refreshes so Frigate's latest.jpg returns a fresh frame
-        // rather than a cached one (the initial load uses the bare URL).
-        let target = bust == 0 ? url
-            : url.appending(queryItems: [URLQueryItem(name: "_t", value: "\(bust)")])
+        // Downscale to the tile size and cache-bust refreshes so Frigate's
+        // latest.jpg returns a small, fresh frame (bust 0 + no maxHeight = the
+        // bare, cacheable URL for static event snapshots).
+        var items: [URLQueryItem] = []
+        if let maxHeight { items.append(URLQueryItem(name: "h", value: "\(maxHeight)")) }
+        if bust != 0 { items.append(URLQueryItem(name: "_t", value: "\(bust)")) }
+        let target = items.isEmpty ? url : url.appending(queryItems: items)
         let loaded = try? await thumbnails.imageAtURL(target)
         // A url change cancels this task; don't let a stale run clobber.
         guard !Task.isCancelled else { return }
         // Initial load commits even nil (clears a stale image on url change);
         // a refresh keeps the prior frame if the fetch blipped.
-        if bust == 0 || loaded != nil { image = loaded }
+        if isInitial || loaded != nil { image = loaded }
+        if loaded != nil { lastUpdatedAt?.wrappedValue = Date() }
     }
 }
 

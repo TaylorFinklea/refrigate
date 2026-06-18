@@ -569,3 +569,16 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 **Scope cuts (v1, fast-follows)**: event ticks on the strip not wired (passing `events: []` — footage cells + playhead only); `MetadataSection` (Status) dropped from camera detail (no tab to host it, not in the Apple-Home model); recorded window fixed at load (`dayStart…loadTime`); recorded audio not gated by the live mute toggle. `CameraTimelineScreen` + its VM/preview tree are now **unreferenced dead code** (left in place — deleting the tree is a separate cleanup).
 
 **Verify**: build green (iPhone 16 sim); full suite **134 green** (was 135 − the removed mode test). Live + recorded are **device-only** (WebRTC no-decode in sim; HLS recordings need the owner's Frigate server) — owner verifies on TestFlight.
+
+## [2026-06-18] Cameras-grid thumbnails: faster refresh + restored "updated Ns ago" chip
+
+**Context**: Owner on build 6: "thumbnails still take a long time to update and don't show the last time they were updated in the chip on the **cameras page**." The badge restored earlier landed on the camera *detail*, not the grid. The grid tiles render via `SignalSnapshot`, which used the one-shot uncached `imageAtURL` path (bare `UIImage`, **no timestamp**) and polled every **10s**; the initial frame used the bare `latest.jpg` URL, which URLCache can serve stale.
+
+**Decision**:
+- `SignalSnapshot` gained `lastUpdatedAt: Binding<Date?>?` (set on each successful fetch) and `maxHeight: Int?` (requests `latest.jpg?h=<n>` — a downscaled frame).
+- **Live tiles now cache-bust the INITIAL load** (`bust:1`) so a stale URLCache `latest.jpg` can't linger until the first timed refresh; static event snapshots keep the bare cacheable URL (`bust:0`, `maxHeight` nil → byte-identical to before, no regression).
+- **Refresh 10s → 5s** on the grid card, live-glance strip, and iPad sidebar tiles.
+- **Downscaled frames** via `?h=` (cards 540, small tiles 240) — a 5s poll fetches a small image, not the full ~1920px frame: *faster* updates + far less bandwidth (resolves the adversarial-review medium finding on doubled full-res polling).
+- `ThumbnailUpdateBadge` gained `interactive: Bool` — the grid uses the **non-interactive** compact chip (no nested Button inside the tappable tile); the detail surface keeps the tap-to-toggle-exact-time variant.
+
+**Verify**: build green; **134 tests**. Adversarially verified via a 3-lens workflow (strict-concurrency / observation / regression+bugfix) → 0 correctness bugs (12 dismissed, incl. nested-button-tap + event-snapshot-regression confirmed safe), 1 medium (full-res polling → fixed with `?h=`), 1 nit (fetch-time vs capture-time timestamp — accepted). Real snapshots need the server → **device-verified**. Known minor (accepted): a non-live but online camera shows a one-shot chip that counts up (the frame genuinely is that old).

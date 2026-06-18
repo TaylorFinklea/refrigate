@@ -23,7 +23,7 @@ struct LiveGlanceTile: View {
         Group {
             if snapshotURL != nil {
                 SignalSnapshot(url: snapshotURL, thumbnails: thumbnails,
-                               fallback: .signalLiveTile, refreshInterval: 10)
+                               fallback: .signalLiveTile, refreshInterval: 5, maxHeight: 240)
             } else {
                 LinearGradient.signalLiveTile
             }
@@ -69,6 +69,8 @@ struct SignalCameraTile: View {
     var snapshotURL: URL? = nil
     var thumbnails: ThumbnailService? = nil
 
+    @State private var lastUpdatedAt: Date?
+
     var body: some View {
         VStack(spacing: 0) {
             snapshot
@@ -86,7 +88,8 @@ struct SignalCameraTile: View {
         ZStack {
             if snapshotURL != nil, camera.isOnline {
                 SignalSnapshot(url: snapshotURL, thumbnails: thumbnails, fallback: .signalTile,
-                               refreshInterval: camera.isLive ? 10 : nil)
+                               refreshInterval: camera.isLive ? 5 : nil,
+                               lastUpdatedAt: $lastUpdatedAt, maxHeight: 540)
             } else {
                 LinearGradient.signalTile
             }
@@ -111,6 +114,12 @@ struct SignalCameraTile: View {
                 if !camera.isOnline { StatusBadge(.offline) }
             }
             .padding(8)
+        }
+        // "Updated Ns ago" — how fresh the displayed frame is, ticking every
+        // second. Non-interactive so it doesn't swallow taps on the tile button.
+        .overlay(alignment: .bottomTrailing) {
+            ThumbnailUpdateBadge(updatedAt: lastUpdatedAt, interactive: false)
+                .padding(8)
         }
         // 16:9 keeps the snapshot proportional to the tile width. A fixed height
         // turned the wide iPad tiles into thin strips; an aspect ratio scales
