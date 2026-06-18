@@ -544,3 +544,13 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 - **A new-day re-clamp** (`onChange(of: dayRange)`) only resets the window if it fell outside the new range — footage-end advancing each poll does NOT disturb the user's zoom.
 - **Live strip = camera filter**: tapping a strip tile toggles `TimelineFilter.cameras` (accent ring); recently-active cameras (event in last 15 min) sort first with an amber dot. Replaced the dead tap.
 - **Camera reorder + density**: `@AppStorage` for grid columns (1/2/3, the ⌗ icon cycles) + a comma-joined camera-order string (⇅ → reorder sheet); the grid sorts by saved order, new cameras append. iPhone grid only (iPad uses the split-view sidebar) — applying order to the sidebar is a follow-up.
+
+## [2026-06-17] Live camera view = big + pinch-zoomable, live-first (owner feedback)
+
+**Context**: Owner's "most annoying part" — tapping a camera opened on the recorded Timeline tab with a small padded 16:9 live box (not zoomable), vs Apple Home's focused fill-the-screen, pinch-to-zoom live view.
+
+**Decisions**:
+- **Camera detail opens on Live** (`CameraDetailMode.defaultMode = .live`; `storageKey` bumped to `cameraDetailModeV2` so existing users get the new default rather than their stale persisted `.timeline`; the choice still persists after a manual switch). Tapping a camera means "show it live."
+- **Live mode is now full-bleed + zoomable inline**: a `maxHeight`-filling ZStack with a width-filling 16:9 surface (centered, black bars — Apple-Home framing) wrapped in the existing `ZoomableContainer` (pinch / double-tap / pan, clamp 1–5×). The corner button still goes truly fullscreen (`LiveFullScreenView`) for landscape/edge-to-edge.
+- **Metadata (Status) moved under the Timeline tab** so the live image isn't crowded (it was low-value during live viewing).
+- The live image + zoom are **device-only** (WebRTC can't decode in the simulator; offline snapshots need the server) — layout reasoned + build/test-verified, owner verifies on-device.

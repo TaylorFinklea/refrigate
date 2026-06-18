@@ -85,6 +85,10 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   deliberately.)
 - [x] **Cameras-header icons wired [2026-06-16, 990c910]** — the ⌗/⇅ icons now drive grid density +
   reorder (were dead placeholders).
+- [x] **Big pinch-zoomable live view [2026-06-17, bd3e4de]** — camera detail opens on Live (was
+  recorded Timeline) with a full-bleed, width-filling, pinch/double-tap-zoomable 16:9 surface (Apple
+  Home style; reuses `ZoomableContainer`); Status metadata moved under the Timeline tab. Owner
+  on-device verify (live image + zoom are device-only). decisions.md [2026-06-17 Live camera view].
 - [x] **Redesign cleanup [2026-06-15]** — removed orphaned old Cameras browser, old Settings, and
   old Events-tab screens (`EventsListScreen`/`EventRow`/`EventDetailScreen`/`EventDetailLoader`/
   `EventFilterSheet`/`EventFilter` + `EventFilterTests`); extracted `friendlyMessage`. **KEPT the
