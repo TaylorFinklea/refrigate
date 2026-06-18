@@ -11,30 +11,31 @@ struct CameraDetailScreen: View {
     @State private var isLiveFullScreen = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.refL) {
-                Picker("Mode", selection: modeBinding) {
-                    ForEach(CameraDetailMode.allCases) { mode in
-                        Label(mode.title, systemImage: mode.systemImage)
-                            .tag(mode)
-                    }
+        VStack(spacing: 0) {
+            Picker("Mode", selection: modeBinding) {
+                ForEach(CameraDetailMode.allCases) { mode in
+                    Label(mode.title, systemImage: mode.systemImage)
+                        .tag(mode)
                 }
-                .pickerStyle(.segmented)
-
-                switch currentMode {
-                case .timeline:
-                    CameraTimelineScreen(camera: viewModel.camera, client: client, thumbnails: thumbnails)
-                case .live:
-                    videoSurface
-                }
-
-                MetadataSection(camera: viewModel.camera)
             }
-            .padding(Spacing.refL)
-        }
-        .refreshable {
-            if currentMode == .live {
-                viewModel.restart()
+            .pickerStyle(.segmented)
+            .padding(.horizontal, Spacing.refL)
+            .padding(.vertical, Spacing.refS)
+
+            switch currentMode {
+            case .timeline:
+                // Recorded timeline + camera metadata, scrollable.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.refL) {
+                        CameraTimelineScreen(camera: viewModel.camera, client: client, thumbnails: thumbnails)
+                        MetadataSection(camera: viewModel.camera)
+                    }
+                    .padding(Spacing.refL)
+                }
+            case .live:
+                // Big, edge-to-edge, pinch-zoomable live view (camera config moves
+                // to the Timeline tab so the live image gets the whole screen).
+                liveView
             }
         }
         .navigationTitle(viewModel.camera.displayName)
@@ -102,15 +103,17 @@ struct CameraDetailScreen: View {
         )
     }
 
-    private var videoSurface: some View {
+    /// The focused live view: a width-filling, pinch-zoomable 16:9 surface that
+    /// uses the whole screen below the picker (Apple-Home style). Double-tap or
+    /// pinch to zoom in; the corner button goes truly fullscreen (hides the bars).
+    private var liveView: some View {
         ZStack {
-            // Snapshot polled every 5s sits behind the live video. During
-            // WebRTC negotiation (~500ms on hardware) the user sees the
-            // latest still instead of a black void; once frames arrive the
-            // Metal view covers it. On the iOS Simulator — which can't
-            // decode WebRTC H.264 frames — the still stays visible so the
-            // user still sees something useful instead of suspecting the
-            // app is broken.
+            Color.black
+            // Snapshot polled every 5s sits behind the live video. During WebRTC
+            // negotiation (~500ms on hardware) the user sees the latest still
+            // instead of a black void; once frames arrive the Metal view covers
+            // it. On the Simulator — which can't decode WebRTC H.264 — the still
+            // stays so the user still sees something useful.
             RefThumbnail(
                 camera: viewModel.camera.name,
                 service: thumbnails,
@@ -118,15 +121,14 @@ struct CameraDetailScreen: View {
                 contentMode: .fit
             )
             .aspectRatio(16.0/9.0, contentMode: .fit)
-            // Render the live surface inline only when NOT fullscreen — the
-            // player's UIView is a single instance that can't be hosted in both
-            // the inline box and the fullscreen cover at once.
+            // Pinch-zoomable live surface. Removed while the fullscreen cover is
+            // up — the player's UIView is a single instance that can't be hosted
+            // in both at once.
             if !isLiveFullScreen {
-                VideoSurface(viewProvider: { viewModel.playerView })
-                    .aspectRatio(16.0/9.0, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            } else {
-                Color.clear.aspectRatio(16.0/9.0, contentMode: .fit)
+                ZoomableContainer {
+                    VideoSurface(viewProvider: { viewModel.playerView })
+                        .aspectRatio(16.0/9.0, contentMode: .fit)
+                }
             }
             if case .connecting = viewModel.streamState {
                 ProgressView().tint(.white)
@@ -149,6 +151,9 @@ struct CameraDetailScreen: View {
                 .refGlassOverlay(cornerRadius: 8, tint: .black.opacity(0.58))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black)
+        .clipped()
         .overlay(alignment: .bottomTrailing) {
             if !isFailed {
                 Button {
