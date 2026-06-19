@@ -7,7 +7,10 @@ struct RootView: View {
 
     @State private var profileStore = ServerProfileStore()
     @State private var router = NotificationRouter.shared
-    @State private var selectedTab: Tab = .timeline
+    // Open on Cameras — the owner usually wants the live view first; Timeline is
+    // a deliberate nav for reviewing events. (Notification deep-links still
+    // override this per-tap below.)
+    @State private var selectedTab: Tab = .cameras
     @State private var deepLinkEventID: String?
     @State private var deepLinkCameraName: String?
     @State private var credentialRevision = 0

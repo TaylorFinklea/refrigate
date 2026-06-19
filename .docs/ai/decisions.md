@@ -582,3 +582,9 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 - `ThumbnailUpdateBadge` gained `interactive: Bool` — the grid uses the **non-interactive** compact chip (no nested Button inside the tappable tile); the detail surface keeps the tap-to-toggle-exact-time variant.
 
 **Verify**: build green; **134 tests**. Adversarially verified via a 3-lens workflow (strict-concurrency / observation / regression+bugfix) → 0 correctness bugs (12 dismissed, incl. nested-button-tap + event-snapshot-regression confirmed safe), 1 medium (full-res polling → fixed with `?h=`), 1 nit (fetch-time vs capture-time timestamp — accepted). Real snapshots need the server → **device-verified**. Known minor (accepted): a non-live but online camera shows a one-shot chip that counts up (the frame genuinely is that old).
+
+## [2026-06-18] Default tab → Cameras (was Timeline)
+
+**Context**: Owner: "I want the opening tab to be Cameras — most of the time I want to see live, and I can nav to Timeline to see events." Reverses the earlier "Timeline = default tab" choice from the Signal redesign.
+
+**Decision**: `RootView.selectedTab` initial value `.timeline` → `.cameras`. Notification deep-links still override per-tap (`pendingEventID` → Timeline, `pendingCamera` → Cameras), so alert taps are unaffected. One-line change.
