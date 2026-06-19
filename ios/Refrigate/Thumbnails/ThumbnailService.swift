@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import UIKit
 
@@ -57,6 +58,54 @@ actor ThumbnailService {
             throw FrigateError.decoding("not an image")
         }
         return image
+    }
+
+    /// Per-camera record of the last frame we actually saw change — drives the
+    /// live tile's "updated Ns ago" chip so it reflects a CONFIDENT refresh (the
+    /// bytes genuinely changed), not a mere fetch attempt. Held here (not in the
+    /// view) so the timestamp survives tile recycling when the user taps in and
+    /// back out.
+    private struct Liveness {
+        var digest: SHA256Digest
+        var lastChangedAt: Date
+    }
+    private var liveness: [String: Liveness] = [:]
+
+    /// Like `imageAtURL`, but always bypasses the cache and reports WHEN the
+    /// frame's content last actually changed for this camera+size. If the fetched
+    /// bytes match the previous frame, the prior `lastChangedAt` is returned
+    /// unchanged — so a static or stuck snapshot makes the chip count up (honest)
+    /// instead of resetting to "0s" on every poll.
+    func liveSnapshot(_ url: URL) async throws -> (image: UIImage, lastChangedAt: Date) {
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        request.setValue("no-cache", forHTTPHeaderField: "Pragma")
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw FrigateError.http(status: (response as? HTTPURLResponse)?.statusCode ?? -1, body: nil)
+        }
+        guard let image = UIImage(data: data) else {
+            throw FrigateError.decoding("not an image")
+        }
+        let key = livenessKey(for: url)
+        // SHA-256 of the frame bytes is a collision-free change signal (unlike a
+        // seeded Hashable hash), so a genuinely new frame is never mistaken for
+        // an unchanged one.
+        let digest = SHA256.hash(data: data)
+        if let existing = liveness[key], existing.digest == digest {
+            return (image, existing.lastChangedAt)
+        }
+        let now = Date()
+        liveness[key] = Liveness(digest: digest, lastChangedAt: now)
+        return (image, now)
+    }
+
+    /// Stable per-camera+size key (path + the `h` size param), ignoring the
+    /// `_t` cache-buster so successive polls of the same tile compare correctly.
+    private func livenessKey(for url: URL) -> String {
+        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        let height = components?.queryItems?.first { $0.name == "h" }?.value ?? ""
+        return "\(url.path)|h=\(height)"
     }
 
     private func fetch(_ key: ThumbnailKey, force: Bool = false) async throws -> ThumbnailSnapshot {

@@ -61,13 +61,27 @@ struct SignalSnapshot: View {
         if let maxHeight { items.append(URLQueryItem(name: "h", value: "\(maxHeight)")) }
         if bust != 0 { items.append(URLQueryItem(name: "_t", value: "\(bust)")) }
         let target = items.isEmpty ? url : url.appending(queryItems: items)
-        let loaded = try? await thumbnails.imageAtURL(target)
-        // A url change cancels this task; don't let a stale run clobber.
-        guard !Task.isCancelled else { return }
-        // Initial load commits even nil (clears a stale image on url change);
-        // a refresh keeps the prior frame if the fetch blipped.
-        if isInitial || loaded != nil { image = loaded }
-        if loaded != nil { lastUpdatedAt?.wrappedValue = Date() }
+
+        guard (refreshInterval ?? 0) > 0 else {
+            // Static event snapshot: one-shot, immutable; no freshness chip.
+            let loaded = try? await thumbnails.imageAtURL(target)
+            guard !Task.isCancelled else { return }
+            if isInitial || loaded != nil { image = loaded }
+            return
+        }
+
+        // Live tile: the chip's time is the CONFIDENT last refresh (when the
+        // bytes actually changed), tracked by the service so it survives tile
+        // recycling — not "now" on every poll.
+        if let result = try? await thumbnails.liveSnapshot(target) {
+            guard !Task.isCancelled else { return }
+            image = result.image
+            lastUpdatedAt?.wrappedValue = result.lastChangedAt
+        } else if isInitial {
+            // First load failed — clear any stale image from a prior url.
+            guard !Task.isCancelled else { return }
+            image = nil
+        }
     }
 }
 

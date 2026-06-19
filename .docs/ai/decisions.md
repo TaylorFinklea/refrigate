@@ -588,3 +588,9 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 **Context**: Owner: "I want the opening tab to be Cameras — most of the time I want to see live, and I can nav to Timeline to see events." Reverses the earlier "Timeline = default tab" choice from the Signal redesign.
 
 **Decision**: `RootView.selectedTab` initial value `.timeline` → `.cameras`. Notification deep-links still override per-tap (`pendingEventID` → Timeline, `pendingCamera` → Cameras), so alert taps are unaffected. One-line change.
+
+## [2026-06-18] Thumbnail "updated" chip = CONFIDENT refresh (content change), not fetch attempt
+
+**Context**: Owner on build 7/8: the cameras-page "updated Ns ago" chip reset to ~0s on every poll and on tap-in/out, lying about freshness — it showed when a refresh was *attempted*, not when the frame *actually* changed (and a stuck/cached `latest.jpg` looked perpetually fresh). Wanted Apple-Home behavior: the time the image was *confidently* last refreshed.
+
+**Decision**: `ThumbnailService.liveSnapshot(_:)` now SHA-256s the fetched frame bytes and keeps a per-camera+size `liveness` map (key = `url.path` + the `h` size param, ignoring the `_t` buster). Identical bytes → returns the PRIOR `lastChangedAt` (chip counts up, honest); changed bytes → `now`. Because the timestamp lives in the **actor**, not the tile's `@State`, it **survives tile recycling on revisit** (no reset on tap-in/out). `SignalSnapshot` live tiles use this; static event snapshots keep the one-shot `imageAtURL` path. SHA-256 (not `Data.hashValue`) so a real new frame is never mistaken for unchanged (no seeded-hash collision). Independently code-reviewed (concurrency + key-disambiguation confirmed; collision concern → SHA-256). Build green, 134 tests. **Device-verified** — and the honest chip will also reveal if a frame is genuinely stuck server-side.
