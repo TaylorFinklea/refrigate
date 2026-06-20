@@ -583,6 +583,16 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 
 **Verify**: build green; **134 tests**. Adversarially verified via a 3-lens workflow (strict-concurrency / observation / regression+bugfix) → 0 correctness bugs (12 dismissed, incl. nested-button-tap + event-snapshot-regression confirmed safe), 1 medium (full-res polling → fixed with `?h=`), 1 nit (fetch-time vs capture-time timestamp — accepted). Real snapshots need the server → **device-verified**. Known minor (accepted): a non-live but online camera shows a one-shot chip that counts up (the frame genuinely is that old).
 
+## [2026-06-19] Bug-bash remediation P1 — ConnectedSession composition root
+
+**Context**: #1 architecture finding from the bug bash: `RootView.connectedView` built `FrigateHTTPClient`/`FrigateClient`/`ReloginInterceptor`/`ThumbnailService` inline in the view body on every render. Each container pins its *first* dep instance in `@State`, so tabs that first-init at different times captured *different* instances → no shared thumbnail cache, divergent interceptor state, per-render allocation churn, and a footgun every new surface inherits.
+
+**Decision**: New `@MainActor final class ConnectedSession` (`App/ConnectedSession.swift`) holds the per-profile graph, built once in its init (absorbs the old `makeHTTPClient`/`makeInterceptor`). New private `ConnectedRoot` view owns it via `@State` and the `TabView`; `RootView` renders `ConnectedRoot(...).id("\(profile.id)-\(credentialRevision)")`. All three tabs now read `connected.client`/`.interceptor`/`.thumbnails` — the SAME instances. The top-level `.id` replaces the old per-container `.id(credentialRevision)`: a profile switch OR credential update recreates the whole graph (fresh auth) cleanly.
+
+**Tradeoff (accepted)**: a credential update now also resets the Settings tab to its root (previously only Timeline/Cameras reset). The keychain save completes before the revision bump, so no data loss — just a fresh post-update UI, arguably more correct. Build + 124 tests green. View-identity/cache-sharing behavior is device-verifiable.
+
+**P2 (done, commit 7a21761)**: deleted the orphaned ~1000-LOC camera-detail timeline-preview slice (offloaded to pi/gpt-5.5, reviewed). Follow-up: the SwiftData event-cache (`EventSyncService`/`CachedEvent`) lost its only `@Query` reader — decide whether to keep the write path.
+
 ## [2026-06-18] Default tab → Cameras (was Timeline)
 
 **Context**: Owner: "I want the opening tab to be Cameras — most of the time I want to see live, and I can nav to Timeline to see events." Reverses the earlier "Timeline = default tab" choice from the Signal redesign.

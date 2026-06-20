@@ -1,6 +1,10 @@
 import SwiftUI
 import SwiftData
 
+private enum AppTab: Hashable {
+    case timeline, cameras, settings
+}
+
 @MainActor
 struct RootView: View {
     let modelContainer: ModelContainer
@@ -10,17 +14,13 @@ struct RootView: View {
     // Open on Cameras — the owner usually wants the live view first; Timeline is
     // a deliberate nav for reviewing events. (Notification deep-links still
     // override this per-tap below.)
-    @State private var selectedTab: Tab = .cameras
+    @State private var selectedTab: AppTab = .cameras
     @State private var deepLinkEventID: String?
     @State private var deepLinkCameraName: String?
     @State private var credentialRevision = 0
     private let keychain = KeychainStore()
     private let session: HTTPSession = URLSession.shared
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-
-    private enum Tab: Hashable {
-        case timeline, cameras, settings
-    }
 
     var body: some View {
         Group {
@@ -48,67 +48,21 @@ struct RootView: View {
 
     @ViewBuilder
     private func connectedView(for profile: ServerProfile) -> some View {
-        let http = makeHTTPClient(for: profile)
-        let client = FrigateClient(http: http)
-        let interceptor = makeInterceptor(http: http, profile: profile)
-        let thumbnails = ThumbnailService(session: session, baseURL: profile.serverURL)
-
-        // `.sidebarAdaptable` surfaces the TabView as an iPad sidebar on
-        // regular-width devices and as the standard tab bar on iPhone /
-        // compact iPad. Cameras owns its list/grid mode switching inside one
-        // navigation stack so the user doesn't bounce between duplicate tabs
-        // to choose the same camera.
-        TabView(selection: $selectedTab) {
-            // The Unified Timeline redesign — the default destination. Driven by
-            // a live TimelineViewModel; capabilities default to degraded until
-            // the Phase 6 recordings backend ships.
-            SignalTimelineContainer(
-                interceptor: interceptor,
-                client: client,
-                thumbnails: thumbnails,
-                modelContainer: modelContainer,
-                deepLinkEventID: $deepLinkEventID
-            )
-            .id(credentialRevision)
-            .tabItem { Label("Timeline", systemImage: "rectangle.stack") }
-            .tag(Tab.timeline)
-
-            Group {
-                if horizontalSizeClass == .regular {
-                    iPadCamerasSplitView(
-                        interceptor: interceptor,
-                        client: client,
-                        thumbnails: thumbnails,
-                        deepLinkCameraName: $deepLinkCameraName
-                    )
-                } else {
-                    SignalCamerasContainer(
-                        interceptor: interceptor,
-                        client: client,
-                        thumbnails: thumbnails,
-                        deepLinkCameraName: $deepLinkCameraName
-                    )
-                }
-            }
-            .id(credentialRevision)
-            .tabItem { Label("Cameras", systemImage: "square.grid.2x2") }
-            .tag(Tab.cameras)
-
-            NavigationStack {
-                SignalSettingsScreen(
-                    profile: profile,
-                    onSignOut: signOut,
-                    session: session,
-                    keychain: keychain,
-                    onCredentialsUpdated: refreshCredentialConsumers,
-                    notifierSettings: NotifierSettings.shared,
-                    pushManager: PushManager.shared
-                )
-            }
-            .tabItem { Label("Settings", systemImage: "gear") }
-            .tag(Tab.settings)
-        }
-        .tabViewStyle(.sidebarAdaptable)
+        ConnectedRoot(
+            profile: profile,
+            session: session,
+            keychain: keychain,
+            modelContainer: modelContainer,
+            selectedTab: $selectedTab,
+            deepLinkEventID: $deepLinkEventID,
+            deepLinkCameraName: $deepLinkCameraName,
+            onSignOut: signOut,
+            onCredentialsUpdated: refreshCredentialConsumers
+        )
+        // Identity = active profile + credential revision: switching profiles OR
+        // updating credentials recreates the whole connected graph (with fresh
+        // auth) cleanly, replacing the old per-container `.id(credentialRevision)`.
+        .id("\(profile.id)-\(credentialRevision)")
     }
 
     /// Routes a tapped notification: an event id opens the Timeline tab (which
@@ -133,24 +87,6 @@ struct RootView: View {
             selectedTab = .cameras
         }
         router.clearPending()
-    }
-
-    private func makeHTTPClient(for profile: ServerProfile) -> FrigateHTTPClient {
-        var http = FrigateHTTPClient(baseURL: profile.serverURL, session: session)
-        if let credential = try? keychain.load(for: profile.id) {
-            switch credential {
-            case .bearer(let token): http.authorization = .bearer(token)
-            case .basic(let user, let pass): http.authorization = .basic(username: user, password: pass)
-            case .frigateLogin: break
-            }
-        }
-        return http
-    }
-
-    private func makeInterceptor(http: FrigateHTTPClient, profile: ServerProfile) -> ReloginInterceptor {
-        let keychain = self.keychain
-        let id = profile.id
-        return ReloginInterceptor(http: http, credential: { try? keychain.load(for: id) })
     }
 
     private func signOut() {
@@ -190,5 +126,92 @@ struct RootView: View {
 
     private func refreshCredentialConsumers() {
         credentialRevision += 1
+    }
+}
+
+/// Hosts the connected app (the 3-tab UI) for one active profile. Owns the
+/// `ConnectedSession` so the whole per-profile dependency graph is built exactly
+/// once and shared by every tab. The parent keys this view on
+/// `profile.id + credentialRevision`, so a profile switch or a credential update
+/// recreates it (and the session) cleanly.
+private struct ConnectedRoot: View {
+    @State private var connected: ConnectedSession
+    let profile: ServerProfile
+    let session: HTTPSession
+    let keychain: KeychainStore
+    let modelContainer: ModelContainer
+    @Binding var selectedTab: AppTab
+    @Binding var deepLinkEventID: String?
+    @Binding var deepLinkCameraName: String?
+    let onSignOut: () -> Void
+    let onCredentialsUpdated: () -> Void
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    init(profile: ServerProfile, session: HTTPSession, keychain: KeychainStore,
+         modelContainer: ModelContainer, selectedTab: Binding<AppTab>,
+         deepLinkEventID: Binding<String?>, deepLinkCameraName: Binding<String?>,
+         onSignOut: @escaping () -> Void, onCredentialsUpdated: @escaping () -> Void) {
+        self.profile = profile
+        self.session = session
+        self.keychain = keychain
+        self.modelContainer = modelContainer
+        _selectedTab = selectedTab
+        _deepLinkEventID = deepLinkEventID
+        _deepLinkCameraName = deepLinkCameraName
+        self.onSignOut = onSignOut
+        self.onCredentialsUpdated = onCredentialsUpdated
+        _connected = State(initialValue: ConnectedSession(profile: profile, session: session, keychain: keychain))
+    }
+
+    var body: some View {
+        // `.sidebarAdaptable` surfaces the TabView as an iPad sidebar on
+        // regular-width devices and the standard tab bar on iPhone / compact iPad.
+        TabView(selection: $selectedTab) {
+            // The Unified Timeline — driven by a live TimelineViewModel.
+            SignalTimelineContainer(
+                interceptor: connected.interceptor,
+                client: connected.client,
+                thumbnails: connected.thumbnails,
+                modelContainer: modelContainer,
+                deepLinkEventID: $deepLinkEventID
+            )
+            .tabItem { Label("Timeline", systemImage: "rectangle.stack") }
+            .tag(AppTab.timeline)
+
+            Group {
+                if horizontalSizeClass == .regular {
+                    iPadCamerasSplitView(
+                        interceptor: connected.interceptor,
+                        client: connected.client,
+                        thumbnails: connected.thumbnails,
+                        deepLinkCameraName: $deepLinkCameraName
+                    )
+                } else {
+                    SignalCamerasContainer(
+                        interceptor: connected.interceptor,
+                        client: connected.client,
+                        thumbnails: connected.thumbnails,
+                        deepLinkCameraName: $deepLinkCameraName
+                    )
+                }
+            }
+            .tabItem { Label("Cameras", systemImage: "square.grid.2x2") }
+            .tag(AppTab.cameras)
+
+            NavigationStack {
+                SignalSettingsScreen(
+                    profile: profile,
+                    onSignOut: onSignOut,
+                    session: session,
+                    keychain: keychain,
+                    onCredentialsUpdated: onCredentialsUpdated,
+                    notifierSettings: NotifierSettings.shared,
+                    pushManager: PushManager.shared
+                )
+            }
+            .tabItem { Label("Settings", systemImage: "gear") }
+            .tag(AppTab.settings)
+        }
+        .tabViewStyle(.sidebarAdaptable)
     }
 }
