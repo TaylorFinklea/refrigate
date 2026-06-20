@@ -51,8 +51,9 @@ final class CameraDetailViewModel {
 
     private func observeCoordinator() {
         stateObservationTask?.cancel()
-        stateObservationTask = Task { [coordinator] in
+        stateObservationTask = Task { [weak self, coordinator] in
             for await state in coordinator.states {
+                guard let self else { return }
                 self.streamState = state
             }
         }
