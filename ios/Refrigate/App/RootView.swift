@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 
 private enum AppTab: Hashable {
     case timeline, cameras, settings
@@ -7,8 +6,6 @@ private enum AppTab: Hashable {
 
 @MainActor
 struct RootView: View {
-    let modelContainer: ModelContainer
-
     @State private var profileStore = ServerProfileStore()
     @State private var router = NotificationRouter.shared
     // Open on Cameras — the owner usually wants the live view first; Timeline is
@@ -52,7 +49,6 @@ struct RootView: View {
             profile: profile,
             session: session,
             keychain: keychain,
-            modelContainer: modelContainer,
             selectedTab: $selectedTab,
             deepLinkEventID: $deepLinkEventID,
             deepLinkCameraName: $deepLinkCameraName,
@@ -139,7 +135,6 @@ private struct ConnectedRoot: View {
     let profile: ServerProfile
     let session: HTTPSession
     let keychain: KeychainStore
-    let modelContainer: ModelContainer
     @Binding var selectedTab: AppTab
     @Binding var deepLinkEventID: String?
     @Binding var deepLinkCameraName: String?
@@ -148,13 +143,12 @@ private struct ConnectedRoot: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     init(profile: ServerProfile, session: HTTPSession, keychain: KeychainStore,
-         modelContainer: ModelContainer, selectedTab: Binding<AppTab>,
+         selectedTab: Binding<AppTab>,
          deepLinkEventID: Binding<String?>, deepLinkCameraName: Binding<String?>,
          onSignOut: @escaping () -> Void, onCredentialsUpdated: @escaping () -> Void) {
         self.profile = profile
         self.session = session
         self.keychain = keychain
-        self.modelContainer = modelContainer
         _selectedTab = selectedTab
         _deepLinkEventID = deepLinkEventID
         _deepLinkCameraName = deepLinkCameraName
@@ -172,7 +166,6 @@ private struct ConnectedRoot: View {
                 interceptor: connected.interceptor,
                 client: connected.client,
                 thumbnails: connected.thumbnails,
-                modelContainer: modelContainer,
                 deepLinkEventID: $deepLinkEventID
             )
             .tabItem { Label("Timeline", systemImage: "rectangle.stack") }

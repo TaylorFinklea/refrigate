@@ -1,11 +1,8 @@
 import SwiftUI
-import SwiftData
 
 @main
 struct RefrigateApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-
-    let modelContainer: ModelContainer = EventStore.makeContainer()
 
     init() {
         AppAudioSessionConfigurator.prepareForLiveAudioIfPossible()
@@ -26,8 +23,7 @@ struct RefrigateApp: App {
     }
 
     private var root: some View {
-        RootView(modelContainer: modelContainer)
-            .modelContainer(modelContainer)
+        RootView()
             // App-wide accent so system controls (switches, pickers, the
             // sidebar selection) match the design system instead of the
             // default system blue.

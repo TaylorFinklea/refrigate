@@ -1,7 +1,7 @@
 import Foundation
 
 /// A single Frigate-detected event, decoded from `/api/events`. Plain value
-/// type — never persisted directly; mapped into `CachedEvent` for storage.
+/// type, mapped into `TimelineEvent` for display; not persisted.
 struct FrigateEvent: Equatable, Identifiable, Sendable {
     let id: String
     let camera: String

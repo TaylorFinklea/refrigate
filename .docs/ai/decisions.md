@@ -593,6 +593,12 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 
 **P2 (done, commit 7a21761)**: deleted the orphaned ~1000-LOC camera-detail timeline-preview slice (offloaded to pi/gpt-5.5, reviewed). Follow-up: the SwiftData event-cache (`EventSyncService`/`CachedEvent`) lost its only `@Query` reader — decide whether to keep the write path.
 
+## [2026-06-20] P5 reframed → removed the dead SwiftData event cache (not per-server scoping)
+
+**Context**: P5 in the bug bash was "scope the event cache per server (cross-deployment privacy leak)." On inspection the premise no longer held: the cache's ONLY reader was the camera-detail timeline's `@Query`, **deleted in P2**. Post-P2, `EventSyncService` wrote `CachedEvent` on every poll and **nothing read it** — write-only dead code. No reader → the "leak" never surfaced (the app always displays live-fetched events).
+
+**Decision** (owner picked "remove the dead layer"): deleted the entire SwiftData stack — `CachedEvent`, `EventStore`, `EventSyncService`, `EventSyncServiceTests`, and all `ModelContainer` wiring (RefrigateApp, RootView/ConnectedRoot, SignalTimelineContainer, TimelineViewModel). Eliminates the dead code, the per-poll SQLite writes, and the data-at-rest concern entirely. **No user-visible change** — events were already fetched live. A future camera-detail timeline that wants event caching should rebuild it with per-server scoping baked in. Build + **120 tests** green (was 124; −4 EventSyncServiceTests). Resolves the P2 "decide whether to keep the write path" follow-up.
+
 **P3 (done)**: unified auth ingress for Camera Detail. `CameraScrubberViewModel` now routes its `recordings()` fetch through `interceptor.execute { … }` (was a bare `client.recordings`), so an expired JWT cookie triggers a re-login + retry like the rest of the app — and the refreshed cookie also fixes the subsequent recorded-HLS playback that `RecordedPlayer` cookie-injects. Threaded `ReloginInterceptor` into `CameraDetailScreen` from all 3 call sites (exposed `CamerasDataSource.interceptor`; `SignalTimelineContainer` already held one). Kept by me (not offloaded) — auth-sensitive + sits on the P1 composition. Build + 124 tests green. **Offload note:** P2 → pi/gpt-5.5 (5/5, scorecard logged); P1/P3 kept on Opus (Lead keystone + security). glm-5.2 reserved for the bounded LOW-severity fixes next.
 
 ## [2026-06-18] Default tab → Cameras (was Timeline)

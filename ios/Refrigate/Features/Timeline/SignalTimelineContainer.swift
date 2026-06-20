@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Live container for the Unified Timeline: owns the view model, loads from the
@@ -28,12 +27,11 @@ struct SignalTimelineContainer: View {
     private let client: FrigateClient
 
     init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService,
-         modelContainer: ModelContainer, deepLinkEventID: Binding<String?>) {
+         deepLinkEventID: Binding<String?>) {
         self.interceptor = interceptor
         self.client = client
         _viewModel = State(initialValue: TimelineViewModel(
-            interceptor: interceptor, client: client, thumbnails: thumbnails,
-            modelContainer: modelContainer))
+            interceptor: interceptor, client: client, thumbnails: thumbnails))
         _deepLinkEventID = deepLinkEventID
     }
 
