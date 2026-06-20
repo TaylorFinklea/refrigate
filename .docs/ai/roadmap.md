@@ -76,9 +76,18 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   - [x] **P1 — ConnectedSession composition root** (commit ddbc376) — graph built once per profile+credentialRevision, shared by all tabs.
   - [x] **P2 — delete dead camera-detail-timeline slice** (~1000 LOC, commit 7a21761; offloaded pi/gpt-5.5).
   - [x] **P3 — unify auth ingress** — CameraScrubberViewModel recordings via `interceptor.execute`; interceptor threaded into CameraDetailScreen.
-  - [ ] Remaining: P4 notifier MQTT decouple, P5 per-server event cache (privacy leak) + notifier dedup-after-send, P6 reverse-proxy
-    base path, P7 dropped recorded seek + audio category (regressions from this session), P8–P13 (lifecycle/concurrency, event-feed
-    scoping, polling, tests, hygiene, notifier security). **Offload the bounded T2/T3 items to pi (glm-5.2 / gpt-5.5).**
+  - [x] **P4 — notifier MQTT decouple** + dedup-after-send + snapshot-fail-text-only + XFF rate-limit (commit 3f3a7ca; offloaded pi/gpt-5.5, 5/5). **Needs a separate notifier redeploy — NOT in the iOS build.**
+  - [x] **Correctness batch** (f989b03): P7 dropped recorded seek (RecordedPlayer `initialSeek`); scrubber tap-after-pinch latch; `delete()` clears `footageEvents` tick; foreground poll gated on scenePhase (no background polling); event-detail real day label (was hardcoded "Today").
+  - [x] **CameraDetailViewModel retain cycle** (3192139) — weak-self in the stream-observation Task.
+  - [ ] **Remaining — needs focused/tested work (do NOT rush; mostly infra/device-verified):**
+    - **P6 reverse-proxy subpath** — cross-cutting: EVERY URL builder (FrigateHTTPClient.performRaw, FrigateAuth.detect, FrigateClient vod/snapshot/webrtc/clip URLs) must preserve the base path. Needs a shared helper + tests + a subpath deployment to verify. Own change.
+    - **FrigateAuth classification** (2 med) — distinguishing a Frigate-JWT 401 from an auth-proxy/base-path 401 needs real-server knowledge; wrong = breaks real setups. Server-tested.
+    - **Audio category + recorded mute** (P7 remainder, med/low) — intertwined with the WebRTC-owned `RTCAudioSession`; **device-only**, high risk to LIVE audio (core feature). Switch to `.playback` for recorded + reliably restore `.playAndRecord` on return to live.
+    - **P5 per-server event cache** (privacy leak) — add `serverID` to `CachedEvent` (SwiftData) + scope `@Query`s; schema migration, testable but careful.
+    - **Streaming lifecycle** (low) — WebRTC audio-session leak, unbounded ICE-candidate Task, HLS cookie-refresh; device-only, touches the live path.
+  - [ ] **Remaining — safe, just deferred for time (good pi/glm-5.2 offload candidates):**
+    - PushManager concurrency guard + empty-secret short-circuit; NSE SSRF guard + deliver() race; EventClipPlayer export-cancel on stop(); CamerasDataSource refresh-error surfacing; detailViewModel per-nav re-alloc (cache the VM); playhead-at-fraction-0 (needs a model `showsPlayhead` flag); the 25 nits.
+  - [ ] **Arch follow-ups:** decide EventSyncService/CachedEvent write path (lost its only @Query in P2); delete dead HLSPlayer + StreamCoordinator fallback; unify Ref*/Signal* design vocab; event-feed pagination + per-camera scoping; global thumbnail-polling concurrency cap; tests for TimelineViewModel.
 - [ ] **PushManager unit tests [senior, M] — blueprint ready** (Phase 3 tail). PushManager is
   system-coupled (UNUserNotificationCenter.current(), UIApplication.shared, fire-and-forget `Task`).
   Approach (verified against the code): add narrow `@MainActor` protocol seams —
