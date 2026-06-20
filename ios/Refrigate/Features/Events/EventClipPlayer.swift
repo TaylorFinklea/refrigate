@@ -36,6 +36,9 @@ final class ClipPlayer {
     private var workTask: Task<Void, Never>?
     private var statusObservation: NSKeyValueObservation?
     private var tempFiles: [URL] = []
+    /// The in-flight passthrough export, tracked so `stop()` can cancel it and
+    /// prevent a remux from writing its output after teardown.
+    private var exportSession: AVAssetExportSession?
 
     private static let sharedClipsDir = FileManager.default
         .urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -72,6 +75,8 @@ final class ClipPlayer {
         statusObservation?.invalidate()
         statusObservation = nil
         player?.pause()
+        exportSession?.cancelExport()
+        exportSession = nil
         for url in tempFiles {
             try? FileManager.default.removeItem(at: url)
         }
@@ -125,6 +130,7 @@ final class ClipPlayer {
         guard let export = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) else {
             throw ClipError.message("couldn't create export session")
         }
+        exportSession = export
         // Output into the durable shared-clips dir (NOT tempFiles) so the file
         // survives stop()/onDisappear and the share sheet can still read it.
         let output = Self.sharedClipsDir

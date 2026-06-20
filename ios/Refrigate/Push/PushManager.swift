@@ -145,6 +145,10 @@ final class PushManager {
 
     private func register(token: String) async {
         guard settings.notificationsEnabled else { return }
+        // No secret configured yet — the notifier would reject the request, so
+        // don't POST and don't flip `status` to a misleading value. Settings
+        // retry will re-drive registration once a secret is entered.
+        guard !settings.registrationSecret.isEmpty else { return }
         guard let url = settings.notifierURL else {
             status = .failed("Set the notifier URL in Settings.")
             return

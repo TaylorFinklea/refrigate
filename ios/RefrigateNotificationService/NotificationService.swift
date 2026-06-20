@@ -55,13 +55,21 @@ final class NotificationService: UNNotificationServiceExtension {
         handler(content)
     }
 
-    /// Pulls `refrigate.imageURL` out of the APNs payload.
+    /// Pulls `refrigate.imageURL` out of the APNs payload and validates it.
+    /// The URL is server-controlled, so only http/https with a non-empty host is
+    /// accepted — `file://`, `data://` and other schemes (the SSRF-style vectors)
+    /// are dropped and the caller falls back to a text-only notification. http
+    /// stays allowed because the app supports LAN notifiers over http (ATS
+    /// `NSAllowsLocalNetworking`); ATS still blocks non-local cleartext loads.
     private static func imageURL(from userInfo: [AnyHashable: Any]) -> URL? {
         guard let refrigate = userInfo["refrigate"] as? [String: Any],
-              let string = refrigate["imageURL"] as? String else {
+              let string = refrigate["imageURL"] as? String,
+              let url = URL(string: string),
+              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              let host = url.host, !host.isEmpty else {
             return nil
         }
-        return URL(string: string)
+        return url
     }
 
     /// Moves the downloaded file to a uniquely-named `.jpg` so
