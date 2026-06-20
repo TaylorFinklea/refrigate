@@ -211,6 +211,9 @@ final class TimelineViewModel {
             if case .event(let e) = entry { return e.id == event.id }
             return false
         }
+        // Also drop the scrubber tick so a deleted event doesn't linger on the
+        // footage scrubber after the list row is gone.
+        footageEvents.removeAll { $0.id == event.id }
         return true
     }
 

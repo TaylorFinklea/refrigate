@@ -22,6 +22,7 @@ struct SignalTimelineContainer: View {
         let time: Date
     }
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
 
     private let interceptor: ReloginInterceptor
     private let client: FrigateClient
@@ -79,7 +80,10 @@ struct SignalTimelineContainer: View {
             )
         }
         // Initial load, then a gentle foreground poll so new detections surface.
-        .task {
+        // Keyed on active-ness so the loop stops when the app is backgrounded
+        // (no off-screen network) and resumes on return to the foreground.
+        .task(id: scenePhase == .active) {
+            guard scenePhase == .active else { return }
             await viewModel.load()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(20))

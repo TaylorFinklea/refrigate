@@ -191,6 +191,9 @@ struct ZoomableScrubber: View {
                 setWindow(start: anchor.center.addingTimeInterval(-newSpan / 2),
                           end: anchor.center.addingTimeInterval(newSpan / 2))
             }
-            .onEnded { _ in zoomAnchor = nil }
+            // Clear the zoom latch on end too — a pure pinch (no drag) otherwise
+            // leaves `gestureDidZoom` set and eats the next tap-to-seek. The pan's
+            // own <8px-translation check backstops the simultaneous-end case.
+            .onEnded { _ in zoomAnchor = nil; gestureDidZoom = false }
     }
 }

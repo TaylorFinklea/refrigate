@@ -18,13 +18,22 @@ struct SignalEventDetailScreen: View {
     @State private var deleteFailed = false
     @State private var snapshotImage: UIImage?
 
+    /// The event's day, relative where natural — replaces a hardcoded "Today"
+    /// that mislabeled older events opened from the feed or a deep link.
+    private var dayLabel: String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(event.start) { return "Today" }
+        if calendar.isDateInYesterday(event.start) { return "Yesterday" }
+        return event.start.formatted(date: .abbreviated, time: .omitted)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             navBar
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     media
-                    Text("\(event.camera) · \(event.zone) · Today \(event.timeText)")
+                    Text("\(event.camera) · \(event.zone) · \(dayLabel) \(event.timeText)")
                         .font(.signalMono(10, .medium))
                         .foregroundStyle(Color.signalMuted)
                         .padding(.top, 10)

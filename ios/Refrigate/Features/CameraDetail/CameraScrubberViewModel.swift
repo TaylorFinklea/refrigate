@@ -80,10 +80,14 @@ final class CameraScrubberViewModel {
         if player == nil {
             let vodURL = client.recordingVODURL(
                 camera: camera.name, start: window.lowerBound, end: window.upperBound)
+            // Build the player already knowing the target time so it lands there
+            // on first play, instead of starting at midnight and dropping the seek.
             player = RecordedPlayer(
-                vodURL: vodURL, windowStart: window.lowerBound, windowEnd: window.upperBound)
+                vodURL: vodURL, windowStart: window.lowerBound, windowEnd: window.upperBound,
+                initialSeek: date)
+        } else {
+            player?.seek(to: date)
         }
-        player?.seek(to: date)
     }
 
     /// The current playback position as a wall-clock time, for the scrubber's

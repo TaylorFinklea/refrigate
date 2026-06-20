@@ -24,6 +24,10 @@ final class RecordedPlayer {
 
     private let windowStart: Date
     private let windowDuration: TimeInterval
+    /// Wall-clock time to land on at first play — set when the player is built
+    /// already knowing the scrubbed time (a seek issued before `.readyToPlay`
+    /// is dropped, so the player would otherwise start at the window's start).
+    private let initialSeekTarget: Date?
     private var statusObservation: NSKeyValueObservation?
     /// Auto-start only on the FIRST ready transition — HLS re-enters
     /// `.readyToPlay` after seeks/stalls, which would otherwise resurrect a
@@ -37,9 +41,10 @@ final class RecordedPlayer {
     private(set) var currentFraction: Double = 0
     private var timeObserver: Any?
 
-    init(vodURL: URL, windowStart: Date, windowEnd: Date) {
+    init(vodURL: URL, windowStart: Date, windowEnd: Date, initialSeek: Date? = nil) {
         self.windowStart = windowStart
         self.windowDuration = max(1, windowEnd.timeIntervalSince(windowStart))
+        self.initialSeekTarget = initialSeek
         load(vodURL)
     }
 
@@ -63,6 +68,11 @@ final class RecordedPlayer {
                 case .readyToPlay:
                     guard !self.hasStartedPlayback else { return }
                     self.hasStartedPlayback = true
+                    // Land on the requested start time before the first play() —
+                    // a seek issued before the item was ready would have been lost.
+                    if let target = self.initialSeekTarget {
+                        self.seek(to: target)
+                    }
                     self.state = .playing
                     self.player.play()
                 case .failed:
