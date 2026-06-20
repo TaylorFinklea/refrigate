@@ -60,15 +60,18 @@ func New(frigate SnapshotFetcher, pusher Pusher, devices DeviceStore,
 	}
 }
 
-// Handle processes one decoded review message.
-func (d *Dispatcher) Handle(ctx context.Context, msg review.Message, now time.Time) {
+// Handle processes one decoded review message. It returns true when no retry is
+// needed for this message (non-alert, duplicate, or successfully dispatched).
+func (d *Dispatcher) Handle(ctx context.Context, msg review.Message, now time.Time) bool {
 	if !msg.IsAlertOnset() {
-		return
+		return true
 	}
 	item := msg.After
-	if !d.deduper.ShouldNotify(item.ID, now) {
-		return
+	if !d.deduper.Begin(item.ID, now) {
+		return true
 	}
+	success := false
+	defer func() { d.deduper.Complete(item.ID, now, success) }()
 
 	imageURL := d.cacheSnapshot(ctx, item, now)
 
@@ -85,7 +88,7 @@ func (d *Dispatcher) Handle(ctx context.Context, msg review.Message, now time.Ti
 	devices, err := d.devices.All()
 	if err != nil {
 		slog.Error("notify: list devices", "err", err)
-		return
+		return false
 	}
 
 	// Collapse a re-sent alert for the same review onto the prior one, and let
@@ -96,38 +99,47 @@ func (d *Dispatcher) Handle(ctx context.Context, msg review.Message, now time.Ti
 	// Fan out concurrently so one slow gateway doesn't serialize delivery to
 	// the other devices (latency-to-banner is the whole point of an alert).
 	var wg sync.WaitGroup
+	results := make(chan bool, len(devices))
 	for _, dev := range devices {
 		wg.Add(1)
 		go func(dev store.Device) {
 			defer wg.Done()
-			d.send(ctx, dev, payload, opts, item.ID)
+			results <- d.send(ctx, dev, payload, opts, item.ID)
 		}(dev)
 	}
 	wg.Wait()
+	close(results)
+	success = true
+	for ok := range results {
+		if !ok {
+			success = false
+		}
+	}
+	return success
 }
 
 // send pushes a payload to one device, retrying once against the opposite
 // environment if Apple reports BadDeviceToken (which means the token was
 // issued by the other gateway than what we recorded).
-func (d *Dispatcher) send(ctx context.Context, dev store.Device, payload []byte, opts apns.SendOptions, reviewID string) {
+func (d *Dispatcher) send(ctx context.Context, dev store.Device, payload []byte, opts apns.SendOptions, reviewID string) bool {
 	res, err := d.pusher.Send(ctx, dev.Token, dev.Environment, payload, opts)
 	if err != nil {
 		slog.Error("notify: push transport failed",
 			"token", short(dev.Token), "env", dev.Environment, "review", reviewID, "err", err)
-		return
+		return false
 	}
 	switch res.StatusCode {
 	case 200:
 		slog.Info("notify: pushed",
 			"token", short(dev.Token), "env", dev.Environment, "review", reviewID, "apns_id", res.ApnsID)
-		return
+		return true
 	case 410: // Unregistered — Apple says drop this token.
 		slog.Info("notify: token unregistered, deleting",
 			"token", short(dev.Token), "env", dev.Environment, "apns_id", res.ApnsID, "reason", res.Reason)
 		if err := d.devices.Delete(dev.Token); err != nil {
 			slog.Error("notify: prune token", "err", err)
 		}
-		return
+		return true
 	case 400:
 		// BadDeviceToken usually means the token was issued for the other
 		// environment than what we stored. Retry against the opposite
@@ -136,7 +148,7 @@ func (d *Dispatcher) send(ctx context.Context, dev store.Device, payload []byte,
 			slog.Warn("notify: push rejected",
 				"token", short(dev.Token), "env", dev.Environment, "review", reviewID,
 				"status", res.StatusCode, "apns_id", res.ApnsID, "reason", res.Reason)
-			return
+			return false
 		}
 		other := otherEnv(dev.Environment)
 		retry, err := d.pusher.Send(ctx, dev.Token, other, payload, opts)
@@ -147,17 +159,19 @@ func (d *Dispatcher) send(ctx context.Context, dev store.Device, payload []byte,
 			if err := d.devices.Delete(dev.Token); err != nil {
 				slog.Error("notify: prune token", "err", err)
 			}
-			return
+			return err == nil
 		}
 		slog.Info("notify: corrected device environment",
 			"token", short(dev.Token), "was", dev.Environment, "now", other, "apns_id", retry.ApnsID)
 		if err := d.devices.UpdateEnvironment(dev.Token, other); err != nil {
 			slog.Warn("notify: persist env correction", "token", short(dev.Token), "err", err)
 		}
+		return true
 	default:
 		slog.Warn("notify: push rejected",
 			"token", short(dev.Token), "env", dev.Environment, "review", reviewID,
 			"status", res.StatusCode, "apns_id", res.ApnsID, "reason", res.Reason)
+		return false
 	}
 }
 
@@ -181,7 +195,10 @@ func (d *Dispatcher) cacheSnapshot(ctx context.Context, item *review.Item, now t
 		slog.Warn("notify: snapshot fetch failed", "review", item.ID, "err", err)
 		return ""
 	}
-	nonce := d.snapshots.Store(item.ID, data, now)
+	nonce, ok := d.snapshots.Store(item.ID, data, now)
+	if !ok {
+		return ""
+	}
 	return fmt.Sprintf("%s/snapshot/%s?t=%s", d.publicURL, item.ID, nonce)
 }
 

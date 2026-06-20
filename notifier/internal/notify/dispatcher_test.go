@@ -23,6 +23,16 @@ func (f fakeFrigate) Snapshot(_ context.Context, _ string) ([]byte, error) {
 	return f.data, f.err
 }
 
+type failingSnapshotRepo struct{}
+
+func (failingSnapshotRepo) PutSnapshot(string, []byte, string, time.Time) error {
+	return errors.New("db down")
+}
+
+func (failingSnapshotRepo) GetSnapshot(string) ([]byte, string, time.Time, bool, error) {
+	return nil, "", time.Time{}, false, nil
+}
+
 type sentPush struct {
 	token, environment string
 	payload            []byte
@@ -131,7 +141,7 @@ func TestHandleIgnoresNonAlerts(t *testing.T) {
 	}
 }
 
-func TestHandleDedupes(t *testing.T) {
+func TestHandleDedupesAfterSuccessfulDispatch(t *testing.T) {
 	pusher := &fakePusher{}
 	d, s := newDispatcher(t, fakeFrigate{data: []byte("JPEG")}, pusher)
 	now := time.Unix(1_000_000, 0)
@@ -141,7 +151,22 @@ func TestHandleDedupes(t *testing.T) {
 	d.Handle(context.Background(), newAlert("r1"), now.Add(time.Minute)) // same review id
 
 	if len(pusher.sent) != 1 {
-		t.Errorf("the same review id should push once, got %d", len(pusher.sent))
+		t.Errorf("the same review id should push once after a successful dispatch, got %d", len(pusher.sent))
+	}
+}
+
+func TestHandleRetriesSameReviewAfterFailedPush(t *testing.T) {
+	pusher := &fakePusher{errs: map[string]error{"tokA": errors.New("apns down")}}
+	d, s := newDispatcher(t, fakeFrigate{data: []byte("JPEG")}, pusher)
+	now := time.Unix(1_000_000, 0)
+	_ = s.Upsert("tokA", "sandbox", now)
+
+	d.Handle(context.Background(), newAlert("r1"), now)
+	pusher.errs = nil
+	d.Handle(context.Background(), newAlert("r1"), now.Add(time.Minute))
+
+	if len(pusher.sent) != 2 {
+		t.Fatalf("failed dispatch must not commit dedup; got %d send attempts", len(pusher.sent))
 	}
 }
 
@@ -156,11 +181,38 @@ func TestHandleStillPushesWhenSnapshotFails(t *testing.T) {
 	if len(pusher.sent) != 1 {
 		t.Fatalf("a snapshot failure must not block the push, got %d", len(pusher.sent))
 	}
+	assertNoImageURL(t, pusher.sent[0].payload)
+}
+
+func TestHandleOmitsImageURLWhenSnapshotPersistFails(t *testing.T) {
+	pusher := &fakePusher{}
+	s, err := store.Open(t.TempDir() + "/d.db")
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	t.Cleanup(func() { s.Close() })
+	cache := snapshot.NewCache(failingSnapshotRepo{}, time.Minute)
+	d := New(fakeFrigate{data: []byte("JPEG")}, pusher, s, cache, "https://n", review.NewDeduper(time.Hour))
+	now := time.Unix(1_000_000, 0)
+	_ = s.Upsert("tokA", "sandbox", now)
+
+	d.Handle(context.Background(), newAlert("r1"), now)
+
+	if len(pusher.sent) != 1 {
+		t.Fatalf("snapshot persist failure must not block text-only push, got %d", len(pusher.sent))
+	}
+	assertNoImageURL(t, pusher.sent[0].payload)
+}
+
+func assertNoImageURL(t *testing.T, payloadBytes []byte) {
+	t.Helper()
 	var payload map[string]any
-	_ = json.Unmarshal(pusher.sent[0].payload, &payload)
+	if err := json.Unmarshal(payloadBytes, &payload); err != nil {
+		t.Fatalf("payload json: %v", err)
+	}
 	ref := payload["refrigate"].(map[string]any)
 	if _, hasImage := ref["imageURL"]; hasImage {
-		t.Error("imageURL must be omitted when the snapshot failed")
+		t.Error("imageURL must be omitted when the snapshot could not be served")
 	}
 }
 

@@ -29,9 +29,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Single root context cancelled on SIGINT/SIGTERM, so every long-lived
-	// subsystem (MQTT, HTTP, in-flight pushes) can drain instead of being
-	// killed mid-flight.
+	// Root lifecycle context cancelled on SIGINT/SIGTERM; shutdown below stops
+	// ingestion and gives HTTP plus alert workers bounded drain windows.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -56,6 +55,7 @@ func main() {
 		frigateClient, apnsClient, deviceStore, snapshots,
 		cfg.PublicURL, review.NewDeduper(time.Hour),
 	)
+	workers := notify.NewWorkerPool(dispatcher, 4, 64)
 
 	sub, err := mqtt.Connect(cfg.MQTTBroker, cfg.MQTTUsername, cfg.MQTTPassword, cfg.MQTTClientID, cfg.MQTTTopic,
 		func(payload []byte) {
@@ -64,13 +64,14 @@ func main() {
 				slog.Warn("decode review message", "err", err)
 				return
 			}
-			dispatcher.Handle(ctx, msg, time.Now())
+			if !workers.Enqueue(msg, time.Now()) {
+				slog.Warn("notify: review queue full; dropping message")
+			}
 		})
 	if err != nil {
 		slog.Error("mqtt connect", "err", err)
 		os.Exit(1)
 	}
-	defer sub.Close()
 
 	mux := httpapi.NewServer(deviceStore, snapshots, cfg.RegistrationSecret, sub)
 	srv := &http.Server{
@@ -101,10 +102,18 @@ func main() {
 		os.Exit(1)
 	}
 
+	sub.Close()
+
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		slog.Error("http shutdown", "err", err)
+	}
+
+	workerShutdownCtx, cancelWorkers := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancelWorkers()
+	if err := workers.Shutdown(workerShutdownCtx); err != nil {
+		slog.Error("notify worker shutdown", "err", err)
 	}
 	slog.Info("refrigate-notifier exited cleanly")
 }

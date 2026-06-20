@@ -13,10 +13,14 @@ type fakeRepo struct {
 	nonce    string
 	storedAt time.Time
 	stored   bool
+	putErr   error
 	getErr   error
 }
 
 func (r *fakeRepo) PutSnapshot(_ string, data []byte, nonce string, storedAt time.Time) error {
+	if r.putErr != nil {
+		return r.putErr
+	}
 	r.data, r.nonce, r.storedAt, r.stored = data, nonce, storedAt, true
 	return nil
 }
@@ -34,9 +38,9 @@ func (r *fakeRepo) GetSnapshot(_ string) ([]byte, string, time.Time, bool, error
 func TestStoreAndGet(t *testing.T) {
 	c := NewCache(&fakeRepo{}, 10*time.Minute)
 	now := time.Unix(1_000_000, 0)
-	nonce := c.Store("review-1", []byte("jpeg-bytes"), now)
-	if nonce == "" {
-		t.Fatal("Store should return a non-empty nonce")
+	nonce, ok := c.Store("review-1", []byte("jpeg-bytes"), now)
+	if !ok || nonce == "" {
+		t.Fatal("Store should return a non-empty nonce and ok=true")
 	}
 	data, ok := c.Get("review-1", nonce, now)
 	if !ok {
@@ -50,7 +54,7 @@ func TestStoreAndGet(t *testing.T) {
 func TestGetRejectsWrongNonce(t *testing.T) {
 	c := NewCache(&fakeRepo{}, 10*time.Minute)
 	now := time.Unix(1_000_000, 0)
-	c.Store("review-1", []byte("x"), now)
+	_, _ = c.Store("review-1", []byte("x"), now)
 	if _, ok := c.Get("review-1", "wrong-nonce", now); ok {
 		t.Error("Get with a wrong nonce must fail")
 	}
@@ -59,7 +63,10 @@ func TestGetRejectsWrongNonce(t *testing.T) {
 func TestGetRejectsExpired(t *testing.T) {
 	c := NewCache(&fakeRepo{}, 10*time.Minute)
 	now := time.Unix(1_000_000, 0)
-	nonce := c.Store("review-1", []byte("x"), now)
+	nonce, ok := c.Store("review-1", []byte("x"), now)
+	if !ok {
+		t.Fatal("Store should succeed")
+	}
 	if _, ok := c.Get("review-1", nonce, now.Add(11*time.Minute)); ok {
 		t.Error("Get after the TTL must fail")
 	}
@@ -69,6 +76,13 @@ func TestGetMissingIsNotFound(t *testing.T) {
 	c := NewCache(&fakeRepo{}, time.Minute)
 	if _, ok := c.Get("absent", "n", time.Unix(1_000_000, 0)); ok {
 		t.Error("Get for an unstored review must fail")
+	}
+}
+
+func TestStoreReportsRepoError(t *testing.T) {
+	c := NewCache(&fakeRepo{putErr: errors.New("db down")}, time.Minute)
+	if nonce, ok := c.Store("review-1", []byte("x"), time.Unix(1_000_000, 0)); ok || nonce != "" {
+		t.Errorf("Store on repo error = (%q, %v), want empty nonce and ok=false", nonce, ok)
 	}
 }
 
@@ -82,8 +96,14 @@ func TestGetSwallowsRepoError(t *testing.T) {
 func TestNoncesAreUnique(t *testing.T) {
 	c := NewCache(&fakeRepo{}, time.Minute)
 	now := time.Unix(1_000_000, 0)
-	a := c.Store("r1", []byte("x"), now)
-	b := c.Store("r2", []byte("y"), now)
+	a, ok := c.Store("r1", []byte("x"), now)
+	if !ok {
+		t.Fatal("first Store should succeed")
+	}
+	b, ok := c.Store("r2", []byte("y"), now)
+	if !ok {
+		t.Fatal("second Store should succeed")
+	}
 	if a == b {
 		t.Error("each Store call should mint a distinct nonce")
 	}

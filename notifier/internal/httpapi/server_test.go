@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -73,7 +74,10 @@ func TestDeregisterDevice(t *testing.T) {
 
 func TestSnapshotServedWithNonce(t *testing.T) {
 	h, _, cache := testServer(t)
-	nonce := cache.Store("r1", []byte("JPEGDATA"), time.Now())
+	nonce, ok := cache.Store("r1", []byte("JPEGDATA"), time.Now())
+	if !ok {
+		t.Fatal("cache Store should succeed")
+	}
 
 	req := httptest.NewRequest(http.MethodGet, "/snapshot/r1?t="+nonce, nil)
 	rec := httptest.NewRecorder()
@@ -91,7 +95,7 @@ func TestSnapshotServedWithNonce(t *testing.T) {
 
 func TestSnapshotRejectsWrongNonce(t *testing.T) {
 	h, _, cache := testServer(t)
-	cache.Store("r1", []byte("JPEGDATA"), time.Now())
+	_, _ = cache.Store("r1", []byte("JPEGDATA"), time.Now())
 	req := httptest.NewRequest(http.MethodGet, "/snapshot/r1?t=wrong", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -199,5 +203,24 @@ func TestRegisterDeviceRateLimitsPerIP(t *testing.T) {
 	}
 	if limited == 0 {
 		t.Errorf("expected the limiter to engage after the burst, got %d limited / %d allowed", limited, allowed)
+	}
+}
+
+func TestRegisterDeviceRateLimitUsesForwardedClientIP(t *testing.T) {
+	h, _, _ := testServer(t)
+	for i := 0; i < 10; i++ {
+		req := httptest.NewRequest(http.MethodPost, "/devices",
+			strings.NewReader(`{"token":"x","environment":"sandbox"}`))
+		req.RemoteAddr = "192.0.2.10:5555" // trusted reverse proxy hop
+		req.Header.Set("X-Forwarded-For", fmt.Sprintf("198.51.100.%d", i+1))
+		req.Header.Set("X-Registration-Secret", "s3cret")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code == http.StatusTooManyRequests {
+			t.Fatalf("request %d was rate-limited by proxy IP; forwarded clients must get separate buckets", i+1)
+		}
+		if rec.Code != http.StatusOK {
+			t.Fatalf("request %d status = %d, want 200", i+1, rec.Code)
+		}
 	}
 }

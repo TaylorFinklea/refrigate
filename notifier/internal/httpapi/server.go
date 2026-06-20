@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -95,12 +96,45 @@ func (s *server) allow(ip string, now time.Time) bool {
 	return entry.limiter.Allow()
 }
 
+// clientIP returns the source IP used for per-client rate limiting. The
+// notifier is deployed behind the user's trusted reverse proxy, which must
+// strip/sanitize incoming X-Forwarded-For and X-Real-IP headers before adding
+// its own. Under that trust boundary, X-Forwarded-For's left-most address is
+// the original client per the de-facto standard; X-Real-IP is a single-hop
+// fallback. If no trusted header is present, fall back to RemoteAddr.
 func clientIP(r *http.Request) string {
+	if ip := firstForwardedFor(r.Header.Get("X-Forwarded-For")); ip != "" {
+		return ip
+	}
+	if ip := parseIPHeader(r.Header.Get("X-Real-IP")); ip != "" {
+		return ip
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+func firstForwardedFor(header string) string {
+	for _, part := range strings.Split(header, ",") {
+		if ip := parseIPHeader(part); ip != "" {
+			return ip
+		}
+	}
+	return ""
+}
+
+func parseIPHeader(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ""
+	}
+	ip := net.ParseIP(value)
+	if ip == nil {
+		return ""
+	}
+	return ip.String()
 }
 
 func (s *server) authorized(r *http.Request) bool {

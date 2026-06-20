@@ -33,12 +33,15 @@ func NewCache(repo Repo, ttl time.Duration) *Cache {
 }
 
 // Store persists data for reviewID and returns a fresh nonce that Get requires.
-func (c *Cache) Store(reviewID string, data []byte, now time.Time) string {
-	nonce := newNonce()
+// ok is false when the blob could not be persisted, in which case callers must
+// not advertise a tokenized URL that the snapshot endpoint cannot serve.
+func (c *Cache) Store(reviewID string, data []byte, now time.Time) (nonce string, ok bool) {
+	nonce = newNonce()
 	if err := c.repo.PutSnapshot(reviewID, data, nonce, now); err != nil {
 		slog.Warn("snapshot: persist failed", "review", reviewID, "err", err)
+		return "", false
 	}
-	return nonce
+	return nonce, true
 }
 
 // Get returns the cached JPEG when the nonce matches and the entry is

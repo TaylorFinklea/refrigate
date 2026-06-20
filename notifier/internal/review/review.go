@@ -58,30 +58,59 @@ func (m Message) IsAlertOnset() bool {
 
 // Deduper suppresses repeat notifications for the same review id within a TTL.
 type Deduper struct {
-	mu   sync.Mutex
-	seen map[string]time.Time
-	ttl  time.Duration
+	mu      sync.Mutex
+	seen    map[string]time.Time
+	pending map[string]struct{}
+	ttl     time.Duration
 }
 
 // NewDeduper returns a Deduper that suppresses a review id for ttl.
 func NewDeduper(ttl time.Duration) *Deduper {
-	return &Deduper{seen: map[string]time.Time{}, ttl: ttl}
+	return &Deduper{seen: map[string]time.Time{}, pending: map[string]struct{}{}, ttl: ttl}
 }
 
-// ShouldNotify records the id and reports whether it should notify now —
-// true unless the same id was seen within the TTL. Expired entries are
-// pruned opportunistically.
-func (d *Deduper) ShouldNotify(reviewID string, now time.Time) bool {
+// Begin reports whether reviewID may start dispatching now. It suppresses ids
+// already successfully dispatched within the TTL and ids currently in flight,
+// but it does not commit the dedup marker; Complete does that only after a
+// successful dispatch.
+func (d *Deduper) Begin(reviewID string, now time.Time) bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	d.pruneLocked(now)
+	if last, ok := d.seen[reviewID]; ok && now.Sub(last) <= d.ttl {
+		return false
+	}
+	if _, ok := d.pending[reviewID]; ok {
+		return false
+	}
+	d.pending[reviewID] = struct{}{}
+	return true
+}
+
+// Complete clears an in-flight id and, on success, records the dedup marker.
+func (d *Deduper) Complete(reviewID string, now time.Time, success bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	delete(d.pending, reviewID)
+	if success {
+		d.seen[reviewID] = now
+	}
+}
+
+// ShouldNotify preserves the simple check-and-mark API for callers/tests that
+// do not need two-phase commit semantics.
+func (d *Deduper) ShouldNotify(reviewID string, now time.Time) bool {
+	if !d.Begin(reviewID, now) {
+		return false
+	}
+	d.Complete(reviewID, now, true)
+	return true
+}
+
+func (d *Deduper) pruneLocked(now time.Time) {
 	for id, t := range d.seen {
 		if now.Sub(t) > d.ttl {
 			delete(d.seen, id)
 		}
 	}
-	if last, ok := d.seen[reviewID]; ok && now.Sub(last) <= d.ttl {
-		return false
-	}
-	d.seen[reviewID] = now
-	return true
 }
