@@ -70,6 +70,12 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   reorder + grid density** (990c910): ⌗ cycles 1/2/3 columns, ⇅ reorder sheet, both persisted to
   @AppStorage. decisions.md [2026-06-16 Timeline UX round 2]. <!-- follow-up: apply saved camera
   order to the iPad split-view sidebar too (currently iPhone grid only). -->
+- [ ] **Bug bash + arch review remediation [2026-06-19]** — 149-agent audit (`.docs/ai/phases/bug-bash-2026-06-19-report.md`,
+  hdeck `refrigate/20260619-bug-bash`): 62 confirmed bugs (0 crit/high, 10 med, 27 low, 25 nit) + 50 arch findings (14 high).
+  Prioritized roadmap P1–P13. **Foundations first:** P1 ConnectedSession DI (RootView rebuilds clients per render) →
+  P2 delete dead camera-detail-timeline slice (~1000 LOC) → P3 unify auth ingress (CameraDetail bypasses interceptor).
+  Then P4 notifier MQTT decouple, P5 per-server event cache (privacy leak), P6 reverse-proxy base path, P7 dropped
+  recorded seek + audio category. Several findings are regressions from this session's camera work.
 - [ ] **PushManager unit tests [senior, M] — blueprint ready** (Phase 3 tail). PushManager is
   system-coupled (UNUserNotificationCenter.current(), UIApplication.shared, fire-and-forget `Task`).
   Approach (verified against the code): add narrow `@MainActor` protocol seams —
