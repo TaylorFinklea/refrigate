@@ -94,35 +94,6 @@ struct FrigateClient: Sendable {
         URL(string: "/api/events/\(id)/clip.mp4", relativeTo: http.baseURL)!
     }
 
-    /// URL of Frigate's stitched preview for a camera/time range.
-    func cameraPreviewURL(
-        camera: String,
-        start: Date,
-        end: Date,
-        format: TimelinePreviewFormat
-    ) -> URL {
-        URL(string: cameraPreviewPath(camera: camera, start: start, end: end, format: format), relativeTo: http.baseURL)!
-    }
-
-    /// Downloads the stitched preview media through the authenticated HTTP client.
-    func cameraPreviewData(
-        camera: String,
-        start: Date,
-        end: Date,
-        format: TimelinePreviewFormat
-    ) async throws -> Data {
-        try await http.getData(
-            cameraPreviewPath(camera: camera, start: start, end: end, format: format),
-            accept: format.acceptHeader,
-            timeout: 30
-        )
-    }
-
-    /// Fetches Frigate's low-framerate preview clips that overlap a camera/time range.
-    func previewClips(camera: String, start: Date, end: Date) async throws -> [TimelinePreviewClip] {
-        try await http.get(previewClipsPath(camera: camera, start: start, end: end))
-    }
-
     // MARK: - Continuous recordings (Phase 6)
 
     /// Continuous-recording segments overlapping a camera/time range
@@ -155,35 +126,6 @@ struct FrigateClient: Sendable {
         return URL(string: path, relativeTo: http.baseURL)!
     }
 
-    private func cameraPreviewPath(
-        camera: String,
-        start: Date,
-        end: Date,
-        format: TimelinePreviewFormat
-    ) -> String {
-        apiPath([
-            "api",
-            camera,
-            "start",
-            apiTimestamp(start),
-            "end",
-            apiTimestamp(end),
-            "preview.\(format.pathExtension)"
-        ])
-    }
-
-    private func previewClipsPath(camera: String, start: Date, end: Date) -> String {
-        apiPath([
-            "api",
-            "preview",
-            camera,
-            "start",
-            apiTimestamp(start),
-            "end",
-            apiTimestamp(end)
-        ])
-    }
-
     private func apiPath(_ components: [String]) -> String {
         "/" + components.map(escapePathComponent).joined(separator: "/")
     }
@@ -192,13 +134,5 @@ struct FrigateClient: Sendable {
         var allowed = CharacterSet.urlPathAllowed
         allowed.remove(charactersIn: "/?#")
         return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
-    }
-
-    private func apiTimestamp(_ date: Date) -> String {
-        let value = date.timeIntervalSince1970
-        let formatted = String(format: "%.6f", locale: Locale(identifier: "en_US_POSIX"), value)
-        return formatted
-            .replacingOccurrences(of: #"0+$"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: #"\.$"#, with: "", options: .regularExpression)
     }
 }
