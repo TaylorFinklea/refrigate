@@ -9,6 +9,7 @@ struct CameraDetailScreen: View {
     @State private var scrubberVM: CameraScrubberViewModel
     let thumbnails: ThumbnailService
     let client: FrigateClient
+    let interceptor: ReloginInterceptor
 
     @AppStorage("timelineDefaultWindowSeconds") private var defaultWindow: Double = 7200
     @Environment(\.scenePhase) private var scenePhase
@@ -19,11 +20,14 @@ struct CameraDetailScreen: View {
 
     private enum Surface { case live, recorded }
 
-    init(viewModel: CameraDetailViewModel, thumbnails: ThumbnailService, client: FrigateClient) {
+    init(viewModel: CameraDetailViewModel, thumbnails: ThumbnailService, client: FrigateClient,
+         interceptor: ReloginInterceptor) {
         _viewModel = State(initialValue: viewModel)
-        _scrubberVM = State(initialValue: CameraScrubberViewModel(camera: viewModel.camera, client: client))
+        _scrubberVM = State(initialValue: CameraScrubberViewModel(
+            camera: viewModel.camera, client: client, interceptor: interceptor))
         self.thumbnails = thumbnails
         self.client = client
+        self.interceptor = interceptor
     }
 
     var body: some View {

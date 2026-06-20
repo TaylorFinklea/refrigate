@@ -593,6 +593,8 @@ Implemented the footage scrubber against Frigate's recordings API (researched fr
 
 **P2 (done, commit 7a21761)**: deleted the orphaned ~1000-LOC camera-detail timeline-preview slice (offloaded to pi/gpt-5.5, reviewed). Follow-up: the SwiftData event-cache (`EventSyncService`/`CachedEvent`) lost its only `@Query` reader — decide whether to keep the write path.
 
+**P3 (done)**: unified auth ingress for Camera Detail. `CameraScrubberViewModel` now routes its `recordings()` fetch through `interceptor.execute { … }` (was a bare `client.recordings`), so an expired JWT cookie triggers a re-login + retry like the rest of the app — and the refreshed cookie also fixes the subsequent recorded-HLS playback that `RecordedPlayer` cookie-injects. Threaded `ReloginInterceptor` into `CameraDetailScreen` from all 3 call sites (exposed `CamerasDataSource.interceptor`; `SignalTimelineContainer` already held one). Kept by me (not offloaded) — auth-sensitive + sits on the P1 composition. Build + 124 tests green. **Offload note:** P2 → pi/gpt-5.5 (5/5, scorecard logged); P1/P3 kept on Opus (Lead keystone + security). glm-5.2 reserved for the bounded LOW-severity fixes next.
+
 ## [2026-06-18] Default tab → Cameras (was Timeline)
 
 **Context**: Owner: "I want the opening tab to be Cameras — most of the time I want to see live, and I can nav to Timeline to see events." Reverses the earlier "Timeline = default tab" choice from the Signal redesign.

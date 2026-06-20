@@ -18,6 +18,7 @@ final class CameraScrubberViewModel {
 
     let camera: Camera
     private let client: FrigateClient
+    private let interceptor: ReloginInterceptor
 
     private(set) var phase: Phase = .loading
     /// Pre-merged footage spans + the day window feeding the bottom scrubber.
@@ -29,9 +30,11 @@ final class CameraScrubberViewModel {
     private let dayStart: Date
     private var loadTask: Task<Void, Never>?
 
-    init(camera: Camera, client: FrigateClient, now: Date = .now, calendar: Calendar = .current) {
+    init(camera: Camera, client: FrigateClient, interceptor: ReloginInterceptor,
+         now: Date = .now, calendar: Calendar = .current) {
         self.camera = camera
         self.client = client
+        self.interceptor = interceptor
         self.dayStart = calendar.startOfDay(for: now)
     }
 
@@ -47,7 +50,13 @@ final class CameraScrubberViewModel {
             guard let self else { return }
             let now = Date()
             do {
-                let recordings = try await client.recordings(camera: cameraName, after: start, before: now)
+                // Route through the interceptor so an expired JWT cookie triggers
+                // a re-login + retry (the rest of the app already does this);
+                // a successful re-login also refreshes the cookie the recorded
+                // HLS player injects, so VOD playback recovers too.
+                let recordings = try await interceptor.execute {
+                    try await $0.recordings(camera: cameraName, after: start, before: now)
+                }
                 try Task.checkCancellation()
                 guard !recordings.isEmpty else {
                     self.phase = .empty

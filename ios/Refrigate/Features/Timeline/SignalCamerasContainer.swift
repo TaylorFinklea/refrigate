@@ -37,7 +37,8 @@ struct SignalCamerasContainer: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Camera.self) { camera in
                 CameraDetailScreen(viewModel: dataSource.detailViewModel(for: camera),
-                                   thumbnails: dataSource.thumbnails, client: client)
+                                   thumbnails: dataSource.thumbnails, client: client,
+                                   interceptor: dataSource.interceptor)
                     .id(camera.id)
             }
         }

@@ -15,7 +15,7 @@ final class CamerasDataSource {
     var frigateCameras: [Camera] = []
     var state: LoadState = .loading
 
-    private let interceptor: ReloginInterceptor
+    let interceptor: ReloginInterceptor
     private let client: FrigateClient
     let thumbnails: ThumbnailService
 

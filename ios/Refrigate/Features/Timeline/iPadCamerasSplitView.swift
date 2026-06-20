@@ -49,7 +49,8 @@ struct iPadCamerasSplitView: View {
                 CameraDetailScreen(
                     viewModel: dataSource.detailViewModel(for: camera),
                     thumbnails: dataSource.thumbnails,
-                    client: client
+                    client: client,
+                    interceptor: dataSource.interceptor
                 )
                 .id(camera.id)
             } else {

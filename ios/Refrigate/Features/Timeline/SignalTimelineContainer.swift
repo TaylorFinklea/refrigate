@@ -62,7 +62,8 @@ struct SignalTimelineContainer: View {
             // view — the same proven CameraDetailScreen the Cameras tab pushes.
             .navigationDestination(item: $liveCamera) { camera in
                 CameraDetailScreen(viewModel: liveDetailViewModel(for: camera),
-                                   thumbnails: viewModel.thumbnails, client: client)
+                                   thumbnails: viewModel.thumbnails, client: client,
+                                   interceptor: interceptor)
                     .id(camera.id)
             }
         }
