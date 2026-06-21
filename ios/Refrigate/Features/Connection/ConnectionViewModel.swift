@@ -43,6 +43,7 @@ final class ConnectionViewModel {
             errorMessage = "Enter a server URL like https://frigate.local:5000"
             return
         }
+        guard !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
 
@@ -66,6 +67,7 @@ final class ConnectionViewModel {
               let url = normalizedURL(from: serverURLText) else {
             return
         }
+        guard !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
 

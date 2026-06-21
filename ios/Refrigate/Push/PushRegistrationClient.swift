@@ -69,7 +69,7 @@ struct PushRegistrationClient: Sendable {
                 attempt += 1
                 if attempt >= 3 { throw PushRegistrationError.transport }
                 let backoff = UInt64(attempt) * 500_000_000
-                try? await Task.sleep(nanoseconds: backoff)
+                try await Task.sleep(nanoseconds: backoff)
             }
         }
     }

@@ -107,6 +107,8 @@ final class PushManager {
             status = .disabled
         } catch PushRegistrationError.unauthorized {
             status = .failed("The notifier rejected the registration secret.")
+        } catch PushRegistrationError.server(let status) {
+            self.status = .failed("Notifier returned HTTP \(status).")
         } catch {
             status = .failed("Couldn't tell the notifier to stop. Try again.")
         }
@@ -163,6 +165,8 @@ final class PushManager {
             status = .registered
         } catch PushRegistrationError.unauthorized {
             status = .failed("The notifier rejected the registration secret.")
+        } catch PushRegistrationError.server(let status) {
+            self.status = .failed("Notifier returned HTTP \(status).")
         } catch {
             status = .failed("Couldn't reach the notifier.")
         }

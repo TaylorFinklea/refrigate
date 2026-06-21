@@ -22,7 +22,15 @@ struct ZoomableContainer<Content: View>: View {
                     .updating($gestureScale) { value, state, _ in state = value }
                     .onEnded { value in
                         scale = min(max(scale * value, 1), maxScale)
-                        if scale <= 1 { offset = .zero }
+                        if scale <= 1 {
+                            offset = .zero
+                        } else {
+                            // Re-clamp the existing pan offset to the new (smaller
+                            // after a zoom-out) limit so it can't stay beyond it.
+                            let limit = 250 * (scale - 1)
+                            offset.width = min(max(offset.width, -limit), limit)
+                            offset.height = min(max(offset.height, -limit), limit)
+                        }
                     }
             )
             .simultaneousGesture(

@@ -173,7 +173,7 @@ struct ZoomableScrubber: View {
             .onEnded { value in
                 defer { panAnchor = nil; gestureDidZoom = false }
                 // A near-stationary release that wasn't a pinch is a tap → seek.
-                guard !gestureDidZoom, abs(value.translation.width) < 8, width > 0 else { return }
+                guard !gestureDidZoom, hypot(value.translation.width, value.translation.height) < 8, width > 0 else { return }
                 let frac = min(max(Double(value.location.x) / Double(width), 0), 1)
                 onSeek(viewStart.addingTimeInterval(frac * span))
             }

@@ -146,6 +146,7 @@ struct SignalRecordedScrubberContainer: View {
     @State private var player: RecordedPlayer?
     @State private var scrubber: TimeScrubberModel = MockTimelineData.degradedScrubber
     @State private var phase: Phase = .loading
+    @State private var windowEnd: Date?
 
     enum Phase: Equatable { case loading, ready, empty, failed(String) }
 
@@ -177,7 +178,8 @@ struct SignalRecordedScrubberContainer: View {
     private var dayStart: Date { Calendar.current.startOfDay(for: Date()) }
 
     private var startFraction: Double {
-        let total = max(1, Date().timeIntervalSince(dayStart))
+        let upper = windowEnd ?? Date()
+        let total = max(1, upper.timeIntervalSince(dayStart))
         return min(max(focusTime.timeIntervalSince(dayStart) / total, 0), 1)
     }
 
@@ -195,6 +197,7 @@ struct SignalRecordedScrubberContainer: View {
                 recordings: recordings, events: [], windowStart: dayStart, windowEnd: now, now: now)
             let vodURL = client.recordingVODURL(camera: cameraID, start: dayStart, end: now)
             player = RecordedPlayer(vodURL: vodURL, windowStart: dayStart, windowEnd: now)
+            windowEnd = now
             phase = .ready
         } catch is CancellationError {
             // View went away mid-load — nothing to present, nothing to clean up.

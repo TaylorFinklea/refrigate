@@ -19,6 +19,9 @@ actor ThumbnailService {
     private let session: HTTPSession
     private let baseURL: URL
     private let freshness: TimeInterval
+    /// Soft cap on the per-camera `cache` and `liveness` dictionaries so they
+    /// can't grow without bound; the oldest entry is evicted past this size.
+    private let maxEntries = 64
 
     init(session: HTTPSession, baseURL: URL, freshness: TimeInterval = 2) {
         self.session = session
@@ -97,11 +100,18 @@ actor ThumbnailService {
         }
         let now = Date()
         liveness[key] = Liveness(digest: digest, lastChangedAt: now)
+        if liveness.count > maxEntries,
+           let oldest = liveness.min(by: { $0.value.lastChangedAt < $1.value.lastChangedAt })?.key {
+            liveness.removeValue(forKey: oldest)
+        }
         return (image, now)
     }
 
     /// Stable per-camera+size key (path + the `h` size param), ignoring the
     /// `_t` cache-buster so successive polls of the same tile compare correctly.
+    /// Host/scheme are intentionally omitted: ThumbnailService is built per-server
+    /// (one instance per ConnectedSession), so it is single-origin by construction
+    /// and the path is unambiguous within that origin.
     private func livenessKey(for url: URL) -> String {
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         let height = components?.queryItems?.first { $0.name == "h" }?.value ?? ""
@@ -127,11 +137,20 @@ actor ThumbnailService {
             }
             return ThumbnailSnapshot(image: image, updatedAt: Date())
         }
-        inFlight[key] = task
-        defer { inFlight[key] = nil }
+        // Only non-forced fetches participate in the in-flight dedup map: a forced
+        // fetch is cache-busted and meant to be fresh, so it must not overwrite or
+        // prematurely clear a concurrent non-forced fetch's shared entry.
+        if !force {
+            inFlight[key] = task
+        }
+        defer { if !force { inFlight[key] = nil } }
 
         let snapshot = try await task.value
         cache[key] = Entry(image: snapshot.image, fetchedAt: snapshot.updatedAt)
+        if cache.count > maxEntries,
+           let oldest = cache.min(by: { $0.value.fetchedAt < $1.value.fetchedAt })?.key {
+            cache.removeValue(forKey: oldest)
+        }
         return snapshot
     }
 

@@ -216,4 +216,8 @@ final class StreamCoordinator {
         bridgeStates(of: next, alternate: nil, generation: gen)
         armDeadline(alternate: nil, generation: gen)
     }
+
+    deinit {
+        stateContinuation.finish()
+    }
 }

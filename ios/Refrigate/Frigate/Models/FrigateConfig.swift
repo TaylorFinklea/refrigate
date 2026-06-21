@@ -29,9 +29,9 @@ extension FrigateConfig: Decodable {
         let dtos = try container.decode([String: CameraDTO].self, forKey: .cameras)
         self.cameras = dtos
             .sorted { $0.key < $1.key }
-            .map { _, dto in
+            .map { key, dto in
                 Camera(
-                    name: dto.name,
+                    name: key.isEmpty ? dto.name : key,
                     enabled: dto.enabled,
                     trackedObjects: dto.objects?.track ?? [],
                     hasAudio: dto.audio?.enabled ?? false

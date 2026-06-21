@@ -74,10 +74,10 @@ enum FootageScrubberBuilder {
             cells.append(.init(id: id, weight: viewEnd.timeIntervalSince(cursor), isGap: true)); id += 1
         }
 
-        let ticks: [TimeScrubberModel.Tick] = events.enumerated().compactMap { index, event in
+        let ticks: [TimeScrubberModel.Tick] = events.compactMap { event in
             let fraction = event.start.timeIntervalSince(viewStart) / total
             guard fraction >= 0, fraction <= 1 else { return nil }
-            return .init(id: index, fraction: fraction, detectionClass: event.detectionClass)
+            return .init(id: event.id.hashValue, fraction: fraction, detectionClass: event.detectionClass)
         }
 
         // The playhead/NOW only shows when `now` falls inside the window.

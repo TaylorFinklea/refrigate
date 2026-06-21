@@ -17,6 +17,10 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
     private var remoteVideoTrack: RTCVideoTrack?
 
     private let urlSession: URLSession
+    /// Reused across every signaling message instead of allocating a fresh
+    /// coder per receive/send.
+    private let jsonDecoder = JSONDecoder()
+    private let jsonEncoder = JSONEncoder()
     private var socket: URLSessionWebSocketTask?
     private var connectTask: Task<Void, Never>?
     private var receiveLoopTask: Task<Void, Never>?
@@ -252,7 +256,7 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         }
         let decoded: SignalMessage
         do {
-            decoded = try JSONDecoder().decode(SignalMessage.self, from: data)
+            decoded = try jsonDecoder.decode(SignalMessage.self, from: data)
         } catch {
             log.warning("WebRTC received non-JSON message; ignoring (\(data.count) bytes)")
             return
@@ -379,7 +383,7 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
 
     private func send(message: SignalMessage) async throws {
         guard let socket else { throw WebRTCError.webSocketNotOpen }
-        let data = try JSONEncoder().encode(message)
+        let data = try jsonEncoder.encode(message)
         guard let json = String(data: data, encoding: .utf8) else {
             throw WebRTCError.signalEncodingFailed
         }

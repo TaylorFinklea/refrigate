@@ -53,8 +53,8 @@ struct FrigateHTTPClient: Sendable {
     var authorization: Authorization = .none
     var defaultTimeout: TimeInterval = 10
 
-    func get<T: Decodable>(_ path: String) async throws -> T {
-        let data = try await performRaw(method: "GET", path: path)
+    func get<T: Decodable>(_ path: String, timeout: TimeInterval? = nil) async throws -> T {
+        let data = try await performRaw(method: "GET", path: path, timeout: timeout)
         return try decode(data)
     }
 
