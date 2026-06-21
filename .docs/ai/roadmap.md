@@ -83,11 +83,12 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   - [x] **P6 reverse-proxy subpath [2026-06-20, 2e188e3]** — shared `resolveFrigateURL` preserves the base path across performRaw + all FrigateClient URL builders + FrigateAuth.detect; +7 SubpathURLTests; FrigateAuth 200-undecodable→throw. (webrtcURL ws:// + 401-without-Basic→jwt = documented follow-ups.)
   - [x] **Streaming safe subset [2026-06-20, a1f4af1]** — deleted dead HLSPlayer; bounded WebRTC ICE-candidate Task; deinit audio-leak safety net.
   - [x] **CamerasDataSource detail-VM cache [2026-06-20, 15636e4]** — no more live-stream rebuild under the user on nav re-eval.
-  - [ ] **Remaining — needs focused/device-tested work (do NOT rush):**
-    - **Audio category + recorded mute** (P7 remainder) — recorded/clip → `.playback`, RELIABLY restore `.playAndRecord` on return to live (WebRTC `RTCAudioSession`, device-only, high risk to live audio). The workflow agent only scaffolded part — redo carefully.
-    - **StreamCoordinator state-channel reset** — recreate the single-consumer `states` per start(); fix the existing tests that read `states` before start(); device-verify live-state delivery.
+  - [x] **Audio category [2026-06-21, 18c0b75]** — recorded HLS + event clips now use `.playback`/`.moviePlayback`; live `.playAndRecord` restored on return-to-live AND disappear-while-recorded (clip player restores on stop). +3 configurator tests. **DEVICE-VERIFY** recorded-audio fidelity + that live audio still works. (recorded-mute affordance still deferred.)
+  - [x] **StreamCoordinator state-channel reset [2026-06-21, d890f25]** — recreates the single-consumer `states` per start(); fixed the 3 tests that read `states` before start(). Device-verify live restart.
+  - [ ] **Remaining — needs real-server/device work:**
     - **FrigateAuth 401/403-without-Basic** — needs real-server knowledge to distinguish Frigate-JWT from an auth-proxy 401.
-  - [ ] **Polish (safe, low value):** CamerasDataSource transient-refresh-error UI affordance; scrubber playhead-at-0 (`showsPlayhead` flag on TimeScrubberModel); the 25 nits.
+    - **webrtcURL subpath** — the go2rtc ws:// endpoint still drops a reverse-proxy base path (deferred from P6).
+  - [ ] **Polish (safe, low value):** recorded-mute affordance; CamerasDataSource transient-refresh-error UI; scrubber playhead-at-0 (`showsPlayhead` flag); the 25 nits.
   - [ ] **Remaining — safe, just deferred for time (good pi/glm-5.2 offload candidates):**
     - PushManager concurrency guard + empty-secret short-circuit; NSE SSRF guard + deliver() race; EventClipPlayer export-cancel on stop(); CamerasDataSource refresh-error surfacing; detailViewModel per-nav re-alloc (cache the VM); playhead-at-fraction-0 (needs a model `showsPlayhead` flag); the 25 nits.
   - [ ] **Arch follow-ups:** decide EventSyncService/CachedEvent write path (lost its only @Query in P2); delete dead HLSPlayer + StreamCoordinator fallback; unify Ref*/Signal* design vocab; event-feed pagination + per-camera scoping; global thumbnail-polling concurrency cap; tests for TimelineViewModel.
