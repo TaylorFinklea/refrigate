@@ -39,6 +39,11 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
     private let audioQueue = DispatchQueue(label: "dev.finklea.refrigate.webrtc.audio")
     private var audioActivated = false
 
+    /// Serial chain for outbound ICE candidates so each `sendLocalCandidate`
+    /// doesn't spawn an unbounded, untracked Task that can outlive teardown.
+    /// Tracked + cancelled in `teardown()`.
+    private var candidateSendTask: Task<Void, Never>?
+
     private var stateContinuation: AsyncStream<StreamState>.Continuation
     private(set) var states: AsyncStream<StreamState>
 
@@ -296,9 +301,16 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
     }
 
     fileprivate func sendLocalCandidate(_ candidate: RTCIceCandidate) {
-        Task { [weak self] in
+        guard !isTearingDown else { return }
+        // Chain onto the single in-flight send task instead of spawning a fresh
+        // untracked Task per candidate, so concurrency is bounded to one serial
+        // chain teardown() can cancel — no candidate send outlives its connection.
+        let previous = candidateSendTask
+        candidateSendTask = Task { [weak self] in
+            await previous?.value
+            guard let self, !Task.isCancelled, !self.isTearingDown else { return }
             do {
-                try await self?.send(message: SignalMessage(type: "webrtc/candidate", value: candidate.sdp))
+                try await self.send(message: SignalMessage(type: "webrtc/candidate", value: candidate.sdp))
             } catch {
                 log.warning("WebRTC failed to send candidate: \(describe(error), privacy: .public)")
             }
@@ -391,6 +403,8 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         connectTask = nil
         disconnectGraceTask?.cancel()
         disconnectGraceTask = nil
+        candidateSendTask?.cancel()
+        candidateSendTask = nil
         firstFrameSeen = false
         // Balance the one first-unmute activation with exactly one deactivation.
         if audioActivated {
@@ -407,6 +421,18 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         peerConnection = nil
         pcDelegate?.player = nil
         pcDelegate = nil
+    }
+
+    /// Safety net for a player discarded without `stop()`/`teardown()` ever
+    /// running (e.g. a credential save mid-stream drops the only reference). The
+    /// first-unmute live-audio activation must still be balanced by exactly one
+    /// deactivation or the audio session leaks active across the app.
+    /// `teardown()` clears `audioActivated` after dispatching its own deactivate,
+    /// so this fires only when teardown never ran — never doubling it.
+    deinit {
+        if audioActivated {
+            audioQueue.async { AppAudioSessionConfigurator.setLiveAudioActive(false) }
+        }
     }
 }
 
