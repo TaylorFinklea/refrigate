@@ -145,9 +145,10 @@ import UIKit
             webrtc: webrtc, fallbackAfter: .seconds(60), maxReconnectAttempts: 0
         )
         var seen: [StreamState] = []
-        let observe = Task { for await s in coordinator.states { seen.append(s) } }
-
         coordinator.start(preferring: .webrtc)
+        // Read `states` AFTER start() — start() recreates the single-consumer
+        // channel, matching production's observeCoordinator order.
+        let observe = Task { for await s in coordinator.states { seen.append(s) } }
         webrtc.continuation.yield(.failed(reason: "dead"))
         try await Task.sleep(for: .milliseconds(50))
         observe.cancel()
@@ -164,9 +165,10 @@ import UIKit
         webrtc.emitsIdleOnStop = true
         let coordinator = StreamCoordinator(webrtc: webrtc, fallbackAfter: .seconds(60), maxReconnectAttempts: 0)
         var seen: [StreamState] = []
-        let observe = Task { for await s in coordinator.states { seen.append(s) } }
-
         coordinator.start(preferring: .webrtc)
+        // Read `states` AFTER start() — start() recreates the single-consumer
+        // channel, matching production's observeCoordinator order.
+        let observe = Task { for await s in coordinator.states { seen.append(s) } }
         webrtc.continuation.yield(.failed(reason: "dead"))
         try await Task.sleep(for: .milliseconds(60))
         observe.cancel()
@@ -203,11 +205,10 @@ import UIKit
             maxReconnectAttempts: 2, reconnectDelay: Self.fastBackoff
         )
         var sawFailed = false
+        coordinator.start(preferring: .webrtc)
         let observe = Task {
             for await s in coordinator.states { if case .failed = s { sawFailed = true } }
         }
-
-        coordinator.start(preferring: .webrtc)
         // Never yields .playing; deadline keeps firing until reconnects exhaust.
         try await Task.sleep(for: .milliseconds(300))
         observe.cancel()

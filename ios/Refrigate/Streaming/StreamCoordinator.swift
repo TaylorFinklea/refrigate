@@ -29,11 +29,18 @@ final class StreamCoordinator {
     private var muted = true
 
     /// Combined state stream — yields the active player's state plus transition
-    /// events when the coordinator swaps players or reconnects. Consumers
-    /// observe this single stream and never need to know which underlying
-    /// player is active or that a reconnect is in flight.
-    let states: AsyncStream<StreamState>
-    private let stateContinuation: AsyncStream<StreamState>.Continuation
+    /// events when the coordinator swaps players or reconnects. Consumers observe
+    /// this stream and never need to know which underlying player is active.
+    ///
+    /// `AsyncStream` is single-consumer: a stream created once and re-iterated
+    /// after a `stop()`/`start()` cycle (the view model's `restart()`) can wedge
+    /// — the new consumer may never receive values. `start()` recreates the
+    /// channel (`resetStateChannel()`) so each observation begins fresh, which is
+    /// why this is no longer a `let`. Consumers must re-read `states` after each
+    /// `start()` — production's `observeCoordinator()` does (it reads it after
+    /// calling `start()`).
+    private(set) var states: AsyncStream<StreamState>
+    private var stateContinuation: AsyncStream<StreamState>.Continuation
 
     init(
         webrtc: any StreamPlayer,
@@ -58,6 +65,13 @@ final class StreamCoordinator {
     }
 
     func start(preferring preference: Preference) {
+        // Recreate the state channel before a fresh observation begins, so a new
+        // consumer after a stop()/start() cycle iterates a fresh single-consumer
+        // stream instead of the wedged prior one. Stale tasks from a prior cycle
+        // (if start() was called without a stop()) are neutralised by the
+        // generation guard in beginConnect; finishing the old continuation makes
+        // their yields no-ops.
+        resetStateChannel()
         reconnectAttempt = 0
         beginConnect(preferring: preference)
     }
@@ -76,6 +90,16 @@ final class StreamCoordinator {
     func setMuted(_ muted: Bool) {
         self.muted = muted
         active?.setMuted(muted)
+    }
+
+    /// Replace the combined state channel so an observation begun after a
+    /// stop()/start() cycle iterates a fresh single-consumer stream rather than
+    /// the prior (possibly wedged) one. Called at the top of every `start()`.
+    private func resetStateChannel() {
+        stateContinuation.finish()
+        var continuation: AsyncStream<StreamState>.Continuation!
+        states = AsyncStream { continuation = $0 }
+        stateContinuation = continuation
     }
 
     // MARK: - Connect / bridge / deadline
