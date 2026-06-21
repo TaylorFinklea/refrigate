@@ -44,10 +44,20 @@ final class CamerasDataSource {
             ?? Camera(name: status.id, enabled: true, trackedObjects: [], hasAudio: false)
     }
 
+    /// Cached per camera so a navigationDestination re-evaluation reuses the
+    /// existing view model instead of building a fresh WebRTCPlayer +
+    /// StreamCoordinator under the user (which would tear down and re-create the
+    /// live stream mid-view). Bounded by the camera count; non-displayed VMs hold
+    /// a stopped stream (start/stop are driven by the detail view's lifecycle).
+    @ObservationIgnored private var detailViewModels: [String: CameraDetailViewModel] = [:]
+
     func detailViewModel(for camera: Camera) -> CameraDetailViewModel {
+        if let existing = detailViewModels[camera.name] { return existing }
         let webrtc = WebRTCPlayer(signalingURL: client.webrtcURL(camera: camera.name))
         let coordinator = StreamCoordinator(webrtc: webrtc, fallbackAfter: .seconds(6))
-        return CameraDetailViewModel(camera: camera, coordinator: coordinator)
+        let viewModel = CameraDetailViewModel(camera: camera, coordinator: coordinator)
+        detailViewModels[camera.name] = viewModel
+        return viewModel
     }
 
     func snapshotURL(for camera: CameraStatus) -> URL {
