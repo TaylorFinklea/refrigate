@@ -79,12 +79,15 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   - [x] **P4 — notifier MQTT decouple** + dedup-after-send + snapshot-fail-text-only + XFF rate-limit (commit 3f3a7ca; offloaded pi/gpt-5.5, 5/5). **Needs a separate notifier redeploy — NOT in the iOS build.**
   - [x] **Correctness batch** (f989b03): P7 dropped recorded seek (RecordedPlayer `initialSeek`); scrubber tap-after-pinch latch; `delete()` clears `footageEvents` tick; foreground poll gated on scenePhase (no background polling); event-detail real day label (was hardcoded "Today").
   - [x] **CameraDetailViewModel retain cycle** (3192139) — weak-self in the stream-observation Task.
-  - [ ] **Remaining — needs focused/tested work (do NOT rush; mostly infra/device-verified):**
-    - **P6 reverse-proxy subpath** — cross-cutting: EVERY URL builder (FrigateHTTPClient.performRaw, FrigateAuth.detect, FrigateClient vod/snapshot/webrtc/clip URLs) must preserve the base path. Needs a shared helper + tests + a subpath deployment to verify. Own change.
-    - **FrigateAuth classification** (2 med) — distinguishing a Frigate-JWT 401 from an auth-proxy/base-path 401 needs real-server knowledge; wrong = breaks real setups. Server-tested.
-    - **Audio category + recorded mute** (P7 remainder, med/low) — intertwined with the WebRTC-owned `RTCAudioSession`; **device-only**, high risk to LIVE audio (core feature). Switch to `.playback` for recorded + reliably restore `.playAndRecord` on return to live.
-    - [x] **P5 — RESOLVED by removal [2026-06-20]** — the cache's only reader was deleted in P2, so it was write-only dead code (no leak surfaced). Deleted the whole SwiftData stack (CachedEvent/EventStore/EventSyncService + ModelContainer wiring). decisions.md [2026-06-20]. No per-server scoping needed.
-    - **Streaming lifecycle** (low) — WebRTC audio-session leak, unbounded ICE-candidate Task, HLS cookie-refresh; device-only, touches the live path.
+  - [x] **P5 — RESOLVED by removal [2026-06-20]** — the cache's only reader was deleted in P2; deleted the whole write-only SwiftData stack. decisions.md [2026-06-20].
+  - [x] **P6 reverse-proxy subpath [2026-06-20, 2e188e3]** — shared `resolveFrigateURL` preserves the base path across performRaw + all FrigateClient URL builders + FrigateAuth.detect; +7 SubpathURLTests; FrigateAuth 200-undecodable→throw. (webrtcURL ws:// + 401-without-Basic→jwt = documented follow-ups.)
+  - [x] **Streaming safe subset [2026-06-20, a1f4af1]** — deleted dead HLSPlayer; bounded WebRTC ICE-candidate Task; deinit audio-leak safety net.
+  - [x] **CamerasDataSource detail-VM cache [2026-06-20, 15636e4]** — no more live-stream rebuild under the user on nav re-eval.
+  - [ ] **Remaining — needs focused/device-tested work (do NOT rush):**
+    - **Audio category + recorded mute** (P7 remainder) — recorded/clip → `.playback`, RELIABLY restore `.playAndRecord` on return to live (WebRTC `RTCAudioSession`, device-only, high risk to live audio). The workflow agent only scaffolded part — redo carefully.
+    - **StreamCoordinator state-channel reset** — recreate the single-consumer `states` per start(); fix the existing tests that read `states` before start(); device-verify live-state delivery.
+    - **FrigateAuth 401/403-without-Basic** — needs real-server knowledge to distinguish Frigate-JWT from an auth-proxy 401.
+  - [ ] **Polish (safe, low value):** CamerasDataSource transient-refresh-error UI affordance; scrubber playhead-at-0 (`showsPlayhead` flag on TimeScrubberModel); the 25 nits.
   - [ ] **Remaining — safe, just deferred for time (good pi/glm-5.2 offload candidates):**
     - PushManager concurrency guard + empty-secret short-circuit; NSE SSRF guard + deliver() race; EventClipPlayer export-cancel on stop(); CamerasDataSource refresh-error surfacing; detailViewModel per-nav re-alloc (cache the VM); playhead-at-fraction-0 (needs a model `showsPlayhead` flag); the 25 nits.
   - [ ] **Arch follow-ups:** decide EventSyncService/CachedEvent write path (lost its only @Query in P2); delete dead HLSPlayer + StreamCoordinator fallback; unify Ref*/Signal* design vocab; event-feed pagination + per-camera scoping; global thumbnail-polling concurrency cap; tests for TimelineViewModel.
