@@ -23,7 +23,7 @@ struct FrigateClient: Sendable {
     /// URL of the latest snapshot JPEG for a camera. Refreshes whenever Frigate
     /// processes a new frame.
     func snapshotURL(camera: String) -> URL {
-        URL(string: "/api/\(camera)/latest.jpg", relativeTo: http.baseURL)!
+        resolveFrigateURL("/api/\(camera)/latest.jpg", against: http.baseURL)!
     }
 
     /// WebSocket URL for go2rtc's WebRTC signaling for a camera. Frigate proxies
@@ -86,12 +86,12 @@ struct FrigateClient: Sendable {
 
     /// URL of an event's snapshot still.
     func eventSnapshotURL(id: String) -> URL {
-        URL(string: "/api/events/\(id)/snapshot.jpg", relativeTo: http.baseURL)!
+        resolveFrigateURL("/api/events/\(id)/snapshot.jpg", against: http.baseURL)!
     }
 
     /// URL of an event's recorded clip.
     func eventClipURL(id: String) -> URL {
-        URL(string: "/api/events/\(id)/clip.mp4", relativeTo: http.baseURL)!
+        resolveFrigateURL("/api/events/\(id)/clip.mp4", against: http.baseURL)!
     }
 
     // MARK: - Continuous recordings (Phase 6)
@@ -113,7 +113,7 @@ struct FrigateClient: Sendable {
             "vod", camera, "start", "\(Int(start.timeIntervalSince1970))",
             "end", "\(Int(end.timeIntervalSince1970))", "index.m3u8",
         ])
-        return URL(string: path, relativeTo: http.baseURL)!
+        return resolveFrigateURL(path, against: http.baseURL)!
     }
 
     /// MP4 export of an arbitrary recorded range
@@ -123,7 +123,7 @@ struct FrigateClient: Sendable {
             "api", camera, "start", "\(Int(start.timeIntervalSince1970))",
             "end", "\(Int(end.timeIntervalSince1970))", "clip.mp4",
         ])
-        return URL(string: path, relativeTo: http.baseURL)!
+        return resolveFrigateURL(path, against: http.baseURL)!
     }
 
     private func apiPath(_ components: [String]) -> String {

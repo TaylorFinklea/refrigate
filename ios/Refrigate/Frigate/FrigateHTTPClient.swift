@@ -1,5 +1,33 @@
 import Foundation
 
+/// Resolves a leading-slash app path against `base`, **preserving any base path**
+/// so a Frigate reverse-proxied on a subpath (`https://host/frigate`) keeps its
+/// prefix instead of resolving to the server root (which made subpath
+/// deployments fail to connect entirely). Callers already percent-encode their
+/// paths, so `percentEncodedPath`/`Query` are set without re-encoding; `path`
+/// may carry a `?query`. For a non-subpath base the output is byte-identical to
+/// the old `URL(string:relativeTo:)`.
+func resolveFrigateURL(_ path: String, against base: URL) -> URL? {
+    guard var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
+        return nil
+    }
+    let rawPath: String
+    let rawQuery: String?
+    if let q = path.firstIndex(of: "?") {
+        rawPath = String(path[..<q])
+        rawQuery = String(path[path.index(after: q)...])
+    } else {
+        rawPath = path
+        rawQuery = nil
+    }
+    var basePath = components.percentEncodedPath
+    if basePath.hasSuffix("/") { basePath.removeLast() }
+    let leaf = rawPath.hasPrefix("/") ? rawPath : "/" + rawPath
+    components.percentEncodedPath = basePath + leaf
+    components.percentEncodedQuery = rawQuery
+    return components.url
+}
+
 struct FrigateHTTPClient: Sendable {
     enum Authorization: Sendable, Equatable {
         case none
@@ -62,7 +90,7 @@ struct FrigateHTTPClient: Sendable {
         accept: String? = "application/json",
         timeout: TimeInterval? = nil
     ) async throws -> Data {
-        guard let url = URL(string: path, relativeTo: baseURL) else {
+        guard let url = resolveFrigateURL(path, against: baseURL) else {
             throw FrigateError.invalidURL
         }
 
