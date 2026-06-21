@@ -57,6 +57,8 @@ struct CameraDetailScreen: View {
             if surfaceMode == .live { viewModel.start() }
         }
         .onDisappear {
+            // Don't leave the audio session on .playback for the next screen.
+            if surfaceMode == .recorded { configureAudio(forRecorded: false) }
             viewModel.stop()
             scrubberVM.stop()
         }
@@ -314,14 +316,31 @@ struct CameraDetailScreen: View {
     /// WebRTC decoder/peer connection is freed while recorded HLS plays.
     private func enterRecorded(_ date: Date) {
         viewModel.stop()
+        configureAudio(forRecorded: true)
         scrubberVM.seek(to: date)
         surfaceMode = .recorded
     }
 
     private func returnToLive() {
         scrubberVM.stopPlayback()
+        configureAudio(forRecorded: false)
         surfaceMode = .live
         viewModel.start()
+    }
+
+    /// Switch the shared (WebRTC-owned) audio session between recorded-media and
+    /// live-call routing, off the main thread (the RTCAudioSession config lock
+    /// blocks). Recorded playback uses `.playback`; restoring `.playAndRecord` on
+    /// every exit from recorded mode (return-to-live AND disappear) keeps live
+    /// audio from being left on the wrong category.
+    private func configureAudio(forRecorded recorded: Bool) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            if recorded {
+                AppAudioSessionConfigurator.prepareForRecordedPlaybackIfPossible()
+            } else {
+                AppAudioSessionConfigurator.prepareForLiveAudioIfPossible()
+            }
+        }
     }
 
     private var isFailed: Bool {

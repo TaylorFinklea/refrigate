@@ -59,4 +59,34 @@ import Testing
 
         #expect(session.activeCalls.first?.active == false)
     }
+
+    @Test func preparesRecordedPlaybackRouting() throws {
+        let session = RecordingAudioSession()
+
+        try AppAudioSessionConfigurator.prepareForRecordedPlayback(session: session)
+
+        #expect(session.category == .playback)
+        #expect(session.mode == .moviePlayback)
+        #expect(session.options == [])
+    }
+
+    @Test func doesNotActivateSessionForRecordedPlayback() throws {
+        let session = RecordingAudioSession()
+
+        try AppAudioSessionConfigurator.prepareForRecordedPlayback(session: session)
+
+        #expect(session.activeCalls.isEmpty)
+    }
+
+    @Test func restoresLiveCategoryAfterRecordedPlayback() throws {
+        let session = RecordingAudioSession()
+
+        try AppAudioSessionConfigurator.prepareForRecordedPlayback(session: session)
+        #expect(session.category == .playback)
+
+        AppAudioSessionConfigurator.prepareForLiveAudioIfPossible(session: session)
+
+        #expect(session.category == .playAndRecord)
+        #expect(session.mode == .videoChat)
+    }
 }

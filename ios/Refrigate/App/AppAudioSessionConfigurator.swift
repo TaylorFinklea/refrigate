@@ -61,6 +61,28 @@ enum AppAudioSessionConfigurator {
         }
     }
 
+    /// Switch the (WebRTC-owned) session to media playback for recorded video —
+    /// the camera-detail recorded scrubber and event clips, played via `AVPlayer`.
+    /// The launch default is the live `.playAndRecord`/`.videoChat` voice-call
+    /// category, which routes recorded audio through voice processing: quiet,
+    /// mono, mis-routed. `.playback`/`.moviePlayback` gives full-fidelity media
+    /// audio (AVPlayer activates the session implicitly, so no `setActive` here).
+    /// Routed through the same `RTCAudioSession` adapter (not raw
+    /// `AVAudioSession`) so WebRTC's internal config stays in sync. The caller
+    /// MUST restore the live category via `prepareForLiveAudioIfPossible()` when
+    /// recorded playback ends, or LIVE audio stays broken.
+    static func prepareForRecordedPlayback(session: AudioSessionConfiguring = RTCAudioSessionAdapter()) throws {
+        try session.setCategory(.playback, mode: .moviePlayback, options: [])
+    }
+
+    static func prepareForRecordedPlaybackIfPossible(session: AudioSessionConfiguring = RTCAudioSessionAdapter()) {
+        do {
+            try prepareForRecordedPlayback(session: session)
+        } catch {
+            log.error("Failed to configure recorded-playback audio session: \(String(describing: error), privacy: .public)")
+        }
+    }
+
     /// Activate/deactivate the live-audio session. Called off the main thread on
     /// first unmute (active) and on teardown (inactive); the configuration lock
     /// blocks, so this must not run on the main actor. `RTCAudioSession.setActive`

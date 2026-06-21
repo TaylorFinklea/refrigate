@@ -39,6 +39,13 @@ final class ClipPlayer {
     /// The in-flight passthrough export, tracked so `stop()` can cancel it and
     /// prevent a remux from writing its output after teardown.
     private var exportSession: AVAssetExportSession?
+    /// Audio-session reconfiguration acquires `RTCAudioSession`'s configuration
+    /// lock, which blocks; keep it off the main actor (mirrors WebRTCPlayer).
+    private let audioQueue = DispatchQueue(label: "dev.finklea.refrigate.clip.audio")
+    /// Whether this player switched the session to recorded playback, so `stop()`
+    /// restores the live category exactly once (and not for a player that failed
+    /// before it ever started playing).
+    private var didConfigureRecordedAudio = false
 
     private static let sharedClipsDir = FileManager.default
         .urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -79,6 +86,14 @@ final class ClipPlayer {
         exportSession = nil
         for url in tempFiles {
             try? FileManager.default.removeItem(at: url)
+        }
+        // Restore the live (.playAndRecord/.videoChat) category so returning to a
+        // live stream isn't left on .playback. Balanced against the one switch in
+        // startPlayback so a clip that failed before playback never restores a
+        // category it didn't change.
+        if didConfigureRecordedAudio {
+            didConfigureRecordedAudio = false
+            audioQueue.async { AppAudioSessionConfigurator.prepareForLiveAudioIfPossible() }
         }
     }
 
@@ -144,6 +159,12 @@ final class ClipPlayer {
     }
 
     private func startPlayback(of url: URL) {
+        // Switch off the live voice-chat category before the AVPlayer produces
+        // audio, so the clip plays as full-fidelity media (not voice-processed).
+        // Balanced by the live-category restore in stop().
+        didConfigureRecordedAudio = true
+        audioQueue.async { AppAudioSessionConfigurator.prepareForRecordedPlaybackIfPossible() }
+
         let item = AVPlayerItem(url: url)
         let player = AVPlayer(playerItem: item)
         self.player = player
