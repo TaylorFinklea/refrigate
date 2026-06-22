@@ -14,6 +14,10 @@ final class CamerasDataSource {
     var statuses: [CameraStatus] = []
     var frigateCameras: [Camera] = []
     var state: LoadState = .loading
+    /// True when a refresh failed while cached statuses are still on screen — the
+    /// grid is showing last-known (possibly stale) data. Drives a banner + lets the
+    /// screen offer pull-to-refresh recovery instead of silently trusting the cache.
+    private(set) var refreshFailed = false
 
     let interceptor: ReloginInterceptor
     private let client: FrigateClient
@@ -36,7 +40,7 @@ final class CamerasDataSource {
         // persisted camera list, then refresh below. OFF → unchanged: statuses
         // start empty, so the container shows its spinner until the fetch returns.
         if FeatureFlags.coldStartCache, statuses.isEmpty,
-           let cached = listCache.load(key: cacheKey) {
+           let cached = await listCache.load(key: cacheKey) {
             statuses = cached
             state = .loaded
         }
@@ -48,9 +52,14 @@ final class CamerasDataSource {
             frigateCameras = cameras
             statuses = TimelineViewModel.cameraStatuses(cameras: cameras, events: mapped)
             state = .loaded
-            if FeatureFlags.coldStartCache { listCache.store(statuses, key: cacheKey) }
+            refreshFailed = false
+            if FeatureFlags.coldStartCache { await listCache.store(statuses, key: cacheKey) }
         } catch {
+            // No cached grid showing → surface the error as before. Cached grid
+            // showing → keep it but flag the failed refresh so the UI can warn +
+            // offer retry, instead of presenting stale data as confidently live.
             if statuses.isEmpty { state = .failed(friendlyMessage(for: error)) }
+            else { refreshFailed = true }
         }
     }
 

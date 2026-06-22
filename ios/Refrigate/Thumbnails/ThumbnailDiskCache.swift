@@ -37,6 +37,9 @@ actor ThumbnailDiskCache {
     /// the cap. No-op if JPEG encoding fails.
     func store(_ image: UIImage, forKey key: String) {
         guard let data = image.jpegData(compressionQuality: 0.8) else { return }
+        // Re-create at write time so an iOS Caches purge mid-session doesn't make
+        // every subsequent store silently fail.
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: fileURL(forKey: key))
         evictIfNeeded()
     }

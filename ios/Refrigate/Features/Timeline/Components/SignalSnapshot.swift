@@ -20,13 +20,18 @@ struct SignalSnapshot: View {
     /// updates + far less bandwidth. nil → full resolution (event snapshots).
     var maxHeight: Int? = nil
     @State private var image: UIImage?
+    /// The `lastChangedAt` of the frame last written to the disk cache, so we only
+    /// re-write when the content actually changed (not on every poll).
+    @State private var lastStoredChange: Date?
 
-    /// Cold-start disk-cache key (live tiles only, flag-gated). Includes the host
-    /// so two servers' same-named cameras don't collide, and the size so the
-    /// cached frame matches the displayed downscale.
+    /// Cold-start disk-cache key (live tiles only, flag-gated). Uses the FULL
+    /// origin (scheme+host+port) — not just host — so two deployments on the same
+    /// host can't return each other's frames, plus the size so the cached frame
+    /// matches the displayed downscale.
     private var diskKey: String? {
         guard FeatureFlags.coldStartCache, (refreshInterval ?? 0) > 0, let url else { return nil }
-        return "\(url.host ?? "")\(url.path)|h=\(maxHeight ?? 0)"
+        let port = url.port.map { ":\($0)" } ?? ""
+        return "\(url.scheme ?? "")://\(url.host ?? "")\(port)\(url.path)|h=\(maxHeight ?? 0)"
     }
 
     var body: some View {
@@ -45,6 +50,7 @@ struct SignalSnapshot: View {
     private func run() async {
         image = nil
         lastUpdatedAt?.wrappedValue = nil
+        lastStoredChange = nil
         // Cold-start cache (flag-gated, live tiles): show the last-known frame
         // from disk immediately so launch renders the grid instead of blank
         // tiles; the reload below refreshes it (and keeps it if the fetch fails).
@@ -91,7 +97,13 @@ struct SignalSnapshot: View {
             guard !Task.isCancelled else { return }
             image = result.image
             lastUpdatedAt?.wrappedValue = result.lastChangedAt
-            if let diskKey { await ThumbnailDiskCache.shared.store(result.image, forKey: diskKey) }
+            // Persist only when the frame actually changed (liveSnapshot reports
+            // the confident last-change time), so a static camera isn't re-encoded
+            // and re-written to disk on every 5s poll.
+            if let diskKey, result.lastChangedAt != lastStoredChange {
+                lastStoredChange = result.lastChangedAt
+                await ThumbnailDiskCache.shared.store(result.image, forKey: diskKey)
+            }
         }
         // On an initial-load failure we keep whatever is showing: nil (the prior
         // url's image was cleared at run() start) or, with the cold-start cache

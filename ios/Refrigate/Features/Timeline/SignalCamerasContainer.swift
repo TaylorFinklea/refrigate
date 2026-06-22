@@ -25,15 +25,7 @@ struct SignalCamerasContainer: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ZStack {
-                SignalCamerasScreen(
-                    cameras: dataSource.statuses,
-                    onSelect: select,
-                    thumbnails: dataSource.thumbnails,
-                    snapshotURL: { dataSource.snapshotURL(for: $0) }
-                )
-                overlay
-            }
+            grid
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Camera.self) { camera in
                 CameraDetailScreen(viewModel: dataSource.detailViewModel(for: camera),
@@ -48,6 +40,31 @@ struct SignalCamerasContainer: View {
             guard let name = deepLinkCameraName else { return }
             path = [Camera(name: name, enabled: true, trackedObjects: [], hasAudio: false)]
             deepLinkCameraName = nil
+        }
+    }
+
+    /// The grid + loading/failed overlay. Pull-to-refresh recovery + the stale
+    /// banner are added ONLY when the cold-start cache flag is on (that's the only
+    /// mode that can show stale cached data); flag-off is byte-for-byte unchanged.
+    @ViewBuilder
+    private var grid: some View {
+        let base = ZStack {
+            SignalCamerasScreen(
+                cameras: dataSource.statuses,
+                onSelect: select,
+                thumbnails: dataSource.thumbnails,
+                snapshotURL: { dataSource.snapshotURL(for: $0) }
+            )
+            overlay
+        }
+        if FeatureFlags.coldStartCache {
+            base
+                .refreshable { await dataSource.load() }
+                .overlay(alignment: .top) {
+                    if dataSource.refreshFailed { staleBanner }
+                }
+        } else {
+            base
         }
     }
 
@@ -66,6 +83,19 @@ struct SignalCamerasContainer: View {
         default:
             EmptyView()
         }
+    }
+
+    /// Shown when a refresh failed while cached cameras are on screen (cold-start
+    /// cache): tells the user the grid is last-known and that a pull refreshes it.
+    private var staleBanner: some View {
+        Text("Showing last-known cameras — pull to refresh")
+            .font(.signal(11, .semibold))
+            .foregroundStyle(Color.signalBg)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Color.signalAccent, in: Capsule())
+            .padding(.top, 10)
+            .shadow(radius: 4, y: 2)
     }
 
     private func select(_ status: CameraStatus) {

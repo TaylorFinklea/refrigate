@@ -43,7 +43,7 @@ import UIKit
 
     // MARK: - CameraListCache + CameraStatus Codable
 
-    @Test func cameraListStoreThenLoadRoundTrips() {
+    @Test func cameraListStoreThenLoadRoundTrips() async {
         let cache = CameraListCache(directoryName: "test-cameralist-rt")
         let key = "https://frigate.local/"
         let statuses = [
@@ -53,13 +53,13 @@ import UIKit
             CameraStatus(id: "yard", displayName: "Yard", isLive: false, isRecording: false,
                          isOnline: false, lastSeen: nil, detectionText: "No recent events", detectionClass: nil),
         ]
-        cache.store(statuses, key: key)
-        #expect(cache.load(key: key) == statuses)
+        await cache.store(statuses, key: key)
+        #expect(await cache.load(key: key) == statuses)
     }
 
-    @Test func cameraListMissingKeyIsNil() {
+    @Test func cameraListMissingKeyIsNil() async {
         let cache = CameraListCache(directoryName: "test-cameralist-missing")
-        #expect(cache.load(key: "never-stored-\(UUID().uuidString)") == nil)
+        #expect(await cache.load(key: "never-stored-\(UUID().uuidString)") == nil)
     }
 
     @Test func cameraStatusCodableRoundTrips() throws {
