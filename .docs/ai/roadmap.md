@@ -91,7 +91,8 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   - [ ] **Polish (safe, low value):** recorded-mute affordance; CamerasDataSource transient-refresh-error UI; scrubber playhead-at-0 (`showsPlayhead` flag); the 25 nits.
   - [ ] **Remaining — safe, just deferred for time (good pi/glm-5.2 offload candidates):**
     - PushManager concurrency guard + empty-secret short-circuit; NSE SSRF guard + deliver() race; EventClipPlayer export-cancel on stop(); CamerasDataSource refresh-error surfacing; detailViewModel per-nav re-alloc (cache the VM); playhead-at-fraction-0 (needs a model `showsPlayhead` flag); the 25 nits.
-  - [ ] **Arch follow-ups:** decide EventSyncService/CachedEvent write path (lost its only @Query in P2); delete dead HLSPlayer + StreamCoordinator fallback; unify Ref*/Signal* design vocab; event-feed pagination + per-camera scoping; global thumbnail-polling concurrency cap; tests for TimelineViewModel.
+  - [x] **Arch follow-ups (mostly done):** EventSyncService/CachedEvent write path → removed (P5); dead HLSPlayer + StreamCoordinator fallback → removed (a1f4af1); **TimelineViewModel tests → DONE [2026-06-21, 9e12d41] (15 tests)**; ThumbnailService cache/liveness cap → done (nit sweep).
+    - [ ] Still open: unify Ref*/Signal* design vocab; event-feed pagination + per-camera scoping (50-cap, no paging); a GLOBAL thumbnail-polling concurrency cap (per-dict size cap done, but N visible tiles still each poll independently).
 - [ ] **PushManager unit tests [senior, M] — blueprint ready** (Phase 3 tail). PushManager is
   system-coupled (UNUserNotificationCenter.current(), UIApplication.shared, fire-and-forget `Task`).
   Approach (verified against the code): add narrow `@MainActor` protocol seams —
