@@ -278,7 +278,7 @@ struct CameraDetailScreen: View {
             if let window = scrubberVM.footageWindow {
                 ZoomableScrubber(
                     spans: scrubberVM.footageSpans,
-                    events: [],
+                    events: scrubberVM.footageEvents,
                     dayRange: window,
                     defaultSpan: defaultWindow,
                     onSeek: enterRecorded,

@@ -23,6 +23,9 @@ final class CameraScrubberViewModel {
     private(set) var phase: Phase = .loading
     /// Pre-merged footage spans + the day window feeding the bottom scrubber.
     private(set) var footageSpans: [FootageSegment] = []
+    /// The day's events for THIS camera, mapped to display models — these feed the
+    /// orange ticks on the bottom scrubber (parity with the main Timeline strip).
+    private(set) var footageEvents: [TimelineEvent] = []
     private(set) var footageWindow: ClosedRange<Date>?
     /// Built lazily on the first seek; `nil` while the surface shows live.
     private(set) var player: RecordedPlayer?
@@ -65,6 +68,22 @@ final class CameraScrubberViewModel {
                 self.footageSpans = FootageScrubberBuilder.mergeSpans(recordings)
                 self.footageWindow = start...now
                 self.phase = .ready
+                // Fetch this camera's day events for the scrubber's orange ticks.
+                // NON-FATAL: a failed events fetch must not block the recordings
+                // scrubber, so it's wrapped separately and only updates state on
+                // success — `phase` is already `.ready` above regardless.
+                do {
+                    let events = try await interceptor.execute {
+                        try await $0.events(cameras: [cameraName], labels: [],
+                                            before: now, after: start, limit: 200)
+                    }
+                    try Task.checkCancellation()
+                    self.footageEvents = events.map(TimelineViewModel.timelineEvent(from:))
+                } catch is CancellationError {
+                    return
+                } catch {
+                    // Leave footageEvents empty; the scrubber still shows footage + playhead.
+                }
             } catch is CancellationError {
                 return
             } catch {
