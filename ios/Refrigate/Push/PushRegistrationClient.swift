@@ -94,3 +94,5 @@ struct PushRegistrationClient: Sendable {
         }
     }
 }
+
+extension PushRegistrationClient: DeviceRegistering {}

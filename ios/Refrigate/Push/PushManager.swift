@@ -24,12 +24,26 @@ final class PushManager {
     private(set) var status: Status = .disabled
     private(set) var deviceToken: String?
 
-    @ObservationIgnored private let settings: NotifierSettings
-    @ObservationIgnored private let client: PushRegistrationClient
+    /// The most recent fire-and-forget registration `Task`, exposed so tests can
+    /// `await registrationTask?.value` instead of racing the detached work.
+    /// Production code never reads it.
+    @ObservationIgnored private(set) var registrationTask: Task<Void, Never>?
 
-    init(settings: NotifierSettings = .shared, client: PushRegistrationClient = PushRegistrationClient()) {
+    @ObservationIgnored private let settings: PushSettingsStore
+    @ObservationIgnored private let client: DeviceRegistering
+    @ObservationIgnored private let authority: NotificationAuthorityProviding
+    @ObservationIgnored private let registrar: RemoteNotificationRegistrar
+
+    init(
+        settings: PushSettingsStore = NotifierSettings.shared,
+        client: DeviceRegistering = PushRegistrationClient(),
+        authority: NotificationAuthorityProviding = SystemNotificationAuthority(),
+        registrar: RemoteNotificationRegistrar = SystemRemoteNotificationRegistrar()
+    ) {
         self.settings = settings
         self.client = client
+        self.authority = authority
+        self.registrar = registrar
     }
 
     /// The user turned the Notifications toggle on. Requests authorization
@@ -46,7 +60,7 @@ final class PushManager {
         settings.notificationsEnabled = true
         settings.persist()
         status = .requesting
-        UIApplication.shared.registerForRemoteNotifications()
+        registrar.registerForRemoteNotifications()
     }
 
     /// Called on launch. Re-registers when the user has notifications on —
@@ -58,10 +72,9 @@ final class PushManager {
             status = .disabled
             return
         }
-        let center = UNUserNotificationCenter.current()
-        let current = await center.notificationSettings()
+        let authorizationStatus = await authority.currentAuthorizationStatus()
         let authorized: Bool
-        switch current.authorizationStatus {
+        switch authorizationStatus {
         case .authorized, .provisional, .ephemeral:
             authorized = true
         default:
@@ -74,7 +87,7 @@ final class PushManager {
             return
         }
         status = .requesting
-        UIApplication.shared.registerForRemoteNotifications()
+        registrar.registerForRemoteNotifications()
     }
 
     /// APNs handed us a device token (via `AppDelegate`). Hex-encode it and
@@ -82,7 +95,7 @@ final class PushManager {
     func handleDeviceToken(_ tokenData: Data) {
         let token = tokenData.map { String(format: "%02x", $0) }.joined()
         deviceToken = token
-        Task { await register(token: token) }
+        registrationTask = Task { await register(token: token) }
     }
 
     /// APNs registration failed at the OS level (e.g. no network, or the
@@ -125,7 +138,7 @@ final class PushManager {
             return
         }
         if case .registered = status { return }
-        Task { await register(token: token) }
+        registrationTask = Task { await register(token: token) }
     }
 
     /// Opens the system Settings app on this app's notification preferences,
@@ -136,9 +149,8 @@ final class PushManager {
     }
 
     private func requestAuthorization() async -> Bool {
-        let center = UNUserNotificationCenter.current()
         do {
-            return try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            return try await authority.requestAuthorization(options: [.alert, .sound, .badge])
         } catch {
             status = .failed(error.localizedDescription)
             return false
@@ -170,5 +182,62 @@ final class PushManager {
         } catch {
             status = .failed("Couldn't reach the notifier.")
         }
+    }
+}
+
+// MARK: - Injectable seams
+
+/// The slice of `NotifierSettings` that `PushManager` reads and writes. A
+/// protocol seam so tests can drive registration logic without the App Group /
+/// Keychain storage that `NotifierSettings` hard-wires in its initializer.
+@MainActor
+protocol PushSettingsStore: AnyObject {
+    var notificationsEnabled: Bool { get set }
+    var registrationSecret: String { get }
+    var notifierURL: URL? { get }
+    func persist()
+}
+
+extension NotifierSettings: PushSettingsStore {}
+
+/// The device-registration calls `PushManager` makes against the notifier.
+/// `PushRegistrationClient` conforms; tests substitute a stub.
+protocol DeviceRegistering: Sendable {
+    func register(token: String, environment: String, notifierURL: URL, secret: String) async throws
+    func deregister(token: String, notifierURL: URL, secret: String) async throws
+}
+
+/// Requests notification authorization and reports the current authorization
+/// status. Wraps `UNUserNotificationCenter.current()` in production.
+@MainActor
+protocol NotificationAuthorityProviding {
+    func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool
+    func currentAuthorizationStatus() async -> UNAuthorizationStatus
+}
+
+/// Asks the OS to begin APNs registration. Wraps `UIApplication.shared` in
+/// production.
+@MainActor
+protocol RemoteNotificationRegistrar {
+    func registerForRemoteNotifications()
+}
+
+/// Production `NotificationAuthorityProviding` over `UNUserNotificationCenter`.
+@MainActor
+struct SystemNotificationAuthority: NotificationAuthorityProviding {
+    func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
+        try await UNUserNotificationCenter.current().requestAuthorization(options: options)
+    }
+
+    func currentAuthorizationStatus() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+}
+
+/// Production `RemoteNotificationRegistrar` over `UIApplication.shared`.
+@MainActor
+struct SystemRemoteNotificationRegistrar: RemoteNotificationRegistrar {
+    func registerForRemoteNotifications() {
+        UIApplication.shared.registerForRemoteNotifications()
     }
 }
