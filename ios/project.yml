@@ -35,7 +35,7 @@ settings:
     # / CFBundleVersion in info.properties reference these so the Info.plist
     # can't drift (it previously hardcoded 1.0/1, which silently won).
     MARKETING_VERSION: "0.3.0"
-    CURRENT_PROJECT_VERSION: "13"
+    CURRENT_PROJECT_VERSION: "14"
 packages:
   KeychainAccess:
     url: https://github.com/kishikawakatsumi/KeychainAccess
