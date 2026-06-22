@@ -8,7 +8,7 @@ import SwiftUI
 // MARK: - Detection class
 
 /// Semantic grouping of a Frigate label into the redesign's three color lanes.
-enum DetectionClass: String, Sendable, Hashable, CaseIterable {
+enum DetectionClass: String, Sendable, Hashable, CaseIterable, Codable {
     case person, vehicle, animal, other
 
     /// Classifies a raw Frigate label string. Frigate emits COCO labels
@@ -111,7 +111,7 @@ enum TimelineEntry: Identifiable, Sendable, Hashable {
 // MARK: - Camera status
 
 /// A camera's live/recording/online status for the gallery + sidebar.
-struct CameraStatus: Identifiable, Sendable, Hashable {
+struct CameraStatus: Identifiable, Sendable, Hashable, Codable {
     let id: String
     let displayName: String
     let isLive: Bool

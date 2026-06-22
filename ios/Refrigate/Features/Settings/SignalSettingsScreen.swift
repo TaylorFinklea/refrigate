@@ -18,6 +18,7 @@ struct SignalSettingsScreen: View {
     @State private var activeSheet: SettingsSheet?
     /// Default span (seconds) the bottom timeline opens at; read by the scrubber.
     @AppStorage("timelineDefaultWindowSeconds") private var timelineWindow: Double = 7200
+    @AppStorage(FeatureFlags.coldStartCacheKey) private var coldStartCache = false
 
     private enum SettingsSheet: String, Identifiable {
         case credentials
@@ -38,6 +39,7 @@ struct SignalSettingsScreen: View {
             List {
                 serverSection
                 timelineSection
+                experimentalSection
                 notificationsSection
                 Section {
                     Button("Sign Out", role: .destructive, action: onSignOut)
@@ -107,6 +109,22 @@ struct SignalSettingsScreen: View {
             sectionHeader("Timeline")
         } footer: {
             Text("The bottom timeline opens at this window. Pinch, drag, or the chips change it on the fly.")
+                .font(.signal(12))
+                .foregroundStyle(Color.signalMutedDim)
+        }
+        .listRowBackground(Color.signalElevated)
+    }
+
+    // MARK: - Experimental
+
+    private var experimentalSection: some View {
+        Section {
+            Toggle("Cache thumbnails on launch", isOn: $coldStartCache)
+                .foregroundStyle(Color.signalFg)
+        } header: {
+            sectionHeader("Experimental")
+        } footer: {
+            Text("Show the last-seen cameras and thumbnails instantly on a cold start (from an on-disk cache), then refresh them in place. Off restores today's live-loading behavior.")
                 .font(.signal(12))
                 .foregroundStyle(Color.signalMutedDim)
         }

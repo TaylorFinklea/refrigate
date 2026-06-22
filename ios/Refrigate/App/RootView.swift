@@ -177,14 +177,16 @@ private struct ConnectedRoot: View {
                         interceptor: connected.interceptor,
                         client: connected.client,
                         thumbnails: connected.thumbnails,
-                        deepLinkCameraName: $deepLinkCameraName
+                        deepLinkCameraName: $deepLinkCameraName,
+                        cacheKey: "\(connected.profile.id)"
                     )
                 } else {
                     SignalCamerasContainer(
                         interceptor: connected.interceptor,
                         client: connected.client,
                         thumbnails: connected.thumbnails,
-                        deepLinkCameraName: $deepLinkCameraName
+                        deepLinkCameraName: $deepLinkCameraName,
+                        cacheKey: "\(connected.profile.id)"
                     )
                 }
             }

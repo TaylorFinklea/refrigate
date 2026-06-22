@@ -21,6 +21,14 @@ struct SignalSnapshot: View {
     var maxHeight: Int? = nil
     @State private var image: UIImage?
 
+    /// Cold-start disk-cache key (live tiles only, flag-gated). Includes the host
+    /// so two servers' same-named cameras don't collide, and the size so the
+    /// cached frame matches the displayed downscale.
+    private var diskKey: String? {
+        guard FeatureFlags.coldStartCache, (refreshInterval ?? 0) > 0, let url else { return nil }
+        return "\(url.host ?? "")\(url.path)|h=\(maxHeight ?? 0)"
+    }
+
     var body: some View {
         ZStack {
             fallback
@@ -37,6 +45,12 @@ struct SignalSnapshot: View {
     private func run() async {
         image = nil
         lastUpdatedAt?.wrappedValue = nil
+        // Cold-start cache (flag-gated, live tiles): show the last-known frame
+        // from disk immediately so launch renders the grid instead of blank
+        // tiles; the reload below refreshes it (and keeps it if the fetch fails).
+        if let diskKey, let cached = await ThumbnailDiskCache.shared.image(forKey: diskKey) {
+            image = cached
+        }
         let isLive = (refreshInterval ?? 0) > 0
         // Live tiles bust even the first load so a stale URLCache copy of
         // latest.jpg can't linger until the first timed refresh; static event
@@ -77,11 +91,13 @@ struct SignalSnapshot: View {
             guard !Task.isCancelled else { return }
             image = result.image
             lastUpdatedAt?.wrappedValue = result.lastChangedAt
-        } else if isInitial {
-            // First load failed — clear any stale image from a prior url.
-            guard !Task.isCancelled else { return }
-            image = nil
+            if let diskKey { await ThumbnailDiskCache.shared.store(result.image, forKey: diskKey) }
         }
+        // On an initial-load failure we keep whatever is showing: nil (the prior
+        // url's image was cleared at run() start) or, with the cold-start cache
+        // on, the disk frame — so a launch with no network still shows the
+        // last-known thumbnail instead of going blank. (Flag off: image is
+        // already nil here, so this is behaviourally identical to before.)
     }
 }
 

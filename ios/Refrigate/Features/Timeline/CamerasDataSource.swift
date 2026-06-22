@@ -18,14 +18,28 @@ final class CamerasDataSource {
     let interceptor: ReloginInterceptor
     private let client: FrigateClient
     let thumbnails: ThumbnailService
+    /// Per-server key for the cold-start camera-list cache, so switching profiles
+    /// never renders another deployment's cameras.
+    private let cacheKey: String
+    private let listCache = CameraListCache()
 
-    init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService) {
+    init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService,
+         cacheKey: String = "") {
         self.interceptor = interceptor
         self.client = client
         self.thumbnails = thumbnails
+        self.cacheKey = cacheKey
     }
 
     func load() async {
+        // Cold-start cache (flag-gated): render the grid immediately from the last
+        // persisted camera list, then refresh below. OFF → unchanged: statuses
+        // start empty, so the container shows its spinner until the fetch returns.
+        if FeatureFlags.coldStartCache, statuses.isEmpty,
+           let cached = listCache.load(key: cacheKey) {
+            statuses = cached
+            state = .loaded
+        }
         do {
             let cameras = try await interceptor.execute { try await $0.cameras() }
             let events = try await interceptor.execute { try await $0.events(
@@ -34,6 +48,7 @@ final class CamerasDataSource {
             frigateCameras = cameras
             statuses = TimelineViewModel.cameraStatuses(cameras: cameras, events: mapped)
             state = .loaded
+            if FeatureFlags.coldStartCache { listCache.store(statuses, key: cacheKey) }
         } catch {
             if statuses.isEmpty { state = .failed(friendlyMessage(for: error)) }
         }

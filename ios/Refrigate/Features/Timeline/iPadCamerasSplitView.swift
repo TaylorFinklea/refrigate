@@ -14,10 +14,10 @@ struct iPadCamerasSplitView: View {
     @State private var selectedCamera: Camera?
 
     init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService,
-         deepLinkCameraName: Binding<String?>) {
+         deepLinkCameraName: Binding<String?>, cacheKey: String = "") {
         self.client = client
         _dataSource = State(initialValue: CamerasDataSource(
-            interceptor: interceptor, client: client, thumbnails: thumbnails))
+            interceptor: interceptor, client: client, thumbnails: thumbnails, cacheKey: cacheKey))
         _deepLinkCameraName = deepLinkCameraName
     }
 
