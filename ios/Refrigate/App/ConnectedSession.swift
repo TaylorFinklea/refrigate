@@ -31,6 +31,15 @@ final class ConnectedSession {
 
         let id = profile.id
         self.interceptor = ReloginInterceptor(http: http, credential: { try? keychain.load(for: id) })
-        self.thumbnails = ThumbnailService(session: session, baseURL: profile.serverURL)
+        // Thumbnails get their OWN URLSession with the URL cache DISABLED: live
+        // snapshots are always-unique-busted, so the shared client cache would only
+        // bloat with never-reread entries and must never serve a stored stale frame.
+        // The default config still shares HTTPCookieStorage.shared, so the Frigate
+        // login cookie carries over.
+        let thumbConfig = URLSessionConfiguration.default
+        thumbConfig.urlCache = nil
+        thumbConfig.requestCachePolicy = .reloadIgnoringLocalCacheData
+        self.thumbnails = ThumbnailService(session: URLSession(configuration: thumbConfig),
+                                           baseURL: profile.serverURL)
     }
 }

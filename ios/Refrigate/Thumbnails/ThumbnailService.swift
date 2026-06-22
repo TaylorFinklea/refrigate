@@ -15,7 +15,6 @@ actor ThumbnailService {
 
     private var cache: [ThumbnailKey: Entry] = [:]
     private var inFlight: [ThumbnailKey: Task<ThumbnailSnapshot, Error>] = [:]
-    private var cacheBuster = 0
     private let session: HTTPSession
     private let baseURL: URL
     private let freshness: TimeInterval
@@ -123,7 +122,7 @@ actor ThumbnailService {
             return try await existing.value
         }
 
-        let url = thumbnailURL(for: key, cacheBusting: force)
+        let url = thumbnailURL(for: key)
         let task = Task<ThumbnailSnapshot, Error> { [session, url] in
             var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
             request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
@@ -138,8 +137,8 @@ actor ThumbnailService {
             return ThumbnailSnapshot(image: image, updatedAt: Date())
         }
         // Only non-forced fetches participate in the in-flight dedup map: a forced
-        // fetch is cache-busted and meant to be fresh, so it must not overwrite or
-        // prematurely clear a concurrent non-forced fetch's shared entry.
+        // refresh is meant to bypass coalescing and fetch independently, so it must
+        // not overwrite or prematurely clear a concurrent non-forced fetch's entry.
         if !force {
             inFlight[key] = task
         }
@@ -154,15 +153,17 @@ actor ThumbnailService {
         return snapshot
     }
 
-    private func thumbnailURL(for key: ThumbnailKey, cacheBusting: Bool) -> URL {
+    private func thumbnailURL(for key: ThumbnailKey) -> URL {
         var components = URLComponents()
         components.path = "/api/\(key.camera)/latest.jpg"
-        if cacheBusting {
-            cacheBuster += 1
-            components.queryItems = [
-                URLQueryItem(name: "_refrigate_thumb", value: "\(cacheBuster)")
-            ]
-        }
+        // ALWAYS attach a globally-unique token — including the first, non-forced
+        // load. latest.jpg is mutable, and an upstream reverse proxy / Frigate keyed
+        // on the full URL would otherwise replay a previously-cached frame (which
+        // made the snapshot rewind ~5 min and crawl forward to live). A UUID is
+        // unique across views, sessions, AND app launches — a resetting counter is
+        // not — so every request is a guaranteed cache miss. The in-memory `cache`
+        // (2s freshness) still dedups rapid re-reads without hitting the network.
+        components.queryItems = [URLQueryItem(name: "_refrigate_thumb", value: UUID().uuidString)]
         return URL(string: components.string ?? "/api/\(key.camera)/latest.jpg", relativeTo: baseURL)!
     }
 }

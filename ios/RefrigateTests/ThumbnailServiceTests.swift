@@ -70,16 +70,34 @@ import UIKit
         #expect(request.value(forHTTPHeaderField: "Pragma") == "no-cache")
     }
 
-    @Test func refreshUsesCacheBustingURL() async throws {
+    @Test func liveFetchesUseUniqueCacheBustingTokens() async throws {
         let session = MockHTTPSession.ok(jpegData: jpegData(), url: URL(string: "https://frigate.local/api/cam/latest.jpg")!)
         let service = ThumbnailService(session: session, baseURL: URL(string: "https://frigate.local")!)
 
         _ = try await service.refresh(ThumbnailKey(camera: "cam"))
         _ = try await service.refresh(ThumbnailKey(camera: "cam"))
 
-        let urls = session.requests.compactMap(\.url)
-        #expect(urls.map(\.path) == ["/api/cam/latest.jpg", "/api/cam/latest.jpg"])
-        #expect(urls.map(\.query) == ["_refrigate_thumb=1", "_refrigate_thumb=2"])
+        let queries = session.requests.compactMap(\.url?.query)
+        #expect(session.requests.compactMap(\.url?.path) == ["/api/cam/latest.jpg", "/api/cam/latest.jpg"])
+        // Every live fetch carries a token, and the tokens are UNIQUE per request
+        // (UUIDs, not a resetting counter) — so an upstream proxy / Frigate can
+        // never replay a previously-cached frame across requests or app launches.
+        #expect(queries.count == 2)
+        #expect(queries.allSatisfy { $0.hasPrefix("_refrigate_thumb=") })
+        #expect(Set(queries).count == 2)
+    }
+
+    @Test func firstNonForcedFetchIsAlsoCacheBusted() async throws {
+        let session = MockHTTPSession.ok(jpegData: jpegData(), url: URL(string: "https://frigate.local/api/cam/latest.jpg")!)
+        let service = ThumbnailService(session: session, baseURL: URL(string: "https://frigate.local")!)
+
+        _ = try await service.image(for: ThumbnailKey(camera: "cam"))
+
+        // The initial (non-forced) load must carry a token too: the bare,
+        // query-less latest.jpg is the most proxy-cacheable URL and was the source
+        // of the stale ~5-min-old first frame the user saw on opening a camera.
+        let query = try #require(session.requests.first?.url?.query)
+        #expect(query.hasPrefix("_refrigate_thumb="))
     }
 
     @Test func surfacesHTTPFailures() async throws {

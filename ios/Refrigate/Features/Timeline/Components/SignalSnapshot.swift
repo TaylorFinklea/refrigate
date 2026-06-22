@@ -58,28 +58,26 @@ struct SignalSnapshot: View {
             image = cached
         }
         let isLive = (refreshInterval ?? 0) > 0
-        // Live tiles bust even the first load so a stale URLCache copy of
-        // latest.jpg can't linger until the first timed refresh; static event
-        // snapshots use the bare (cacheable) URL since they're immutable.
-        await reload(bust: isLive ? 1 : 0, isInitial: true)
+        await reload(isInitial: true)
         guard isLive, let refreshInterval else { return }
-        var tick = 1
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(refreshInterval))
             guard !Task.isCancelled else { break }
-            tick += 1
-            await reload(bust: tick, isInitial: false)
+            await reload(isInitial: false)
         }
     }
 
-    private func reload(bust: Int, isInitial: Bool) async {
+    private func reload(isInitial: Bool) async {
         guard let url, let thumbnails else { return }
-        // Downscale to the tile size and cache-bust refreshes so Frigate's
-        // latest.jpg returns a small, fresh frame (bust 0 + no maxHeight = the
-        // bare, cacheable URL for static event snapshots).
+        let isLive = (refreshInterval ?? 0) > 0
         var items: [URLQueryItem] = []
         if let maxHeight { items.append(URLQueryItem(name: "h", value: "\(maxHeight)")) }
-        if bust != 0 { items.append(URLQueryItem(name: "_t", value: "\(bust)")) }
+        // Live tiles attach a globally-unique token per request so an upstream
+        // proxy / Frigate can't replay a previously-cached latest.jpg (which made
+        // the tile rewind minutes and crawl forward to live). UUID is unique across
+        // views/sessions/launches — a resetting counter is not. Static event
+        // snapshots stay on the bare, cacheable URL since they're immutable.
+        if isLive { items.append(URLQueryItem(name: "_t", value: UUID().uuidString)) }
         let target = items.isEmpty ? url : url.appending(queryItems: items)
 
         guard (refreshInterval ?? 0) > 0 else {
