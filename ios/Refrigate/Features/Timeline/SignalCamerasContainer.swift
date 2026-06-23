@@ -43,9 +43,12 @@ struct SignalCamerasContainer: View {
         }
     }
 
-    /// The grid + loading/failed overlay. Pull-to-refresh recovery + the stale
-    /// banner are added ONLY when the cold-start cache flag is on (that's the only
-    /// mode that can show stale cached data); flag-off is byte-for-byte unchanged.
+    /// The grid + loading/failed overlay. The tap-to-refresh stale banner is added
+    /// ONLY when the cold-start cache flag is on (the only mode that can show stale
+    /// cached data); flag-off is byte-for-byte unchanged. We deliberately do NOT
+    /// attach `.refreshable` here: a pull-to-refresh control on this free-scrolling
+    /// grid fights a fast fling and makes the scroll stick/jitter, so recovery is a
+    /// tappable banner instead of a pull gesture.
     @ViewBuilder
     private var grid: some View {
         let base = ZStack {
@@ -58,11 +61,9 @@ struct SignalCamerasContainer: View {
             overlay
         }
         if FeatureFlags.coldStartCache {
-            base
-                .refreshable { await dataSource.load() }
-                .overlay(alignment: .top) {
-                    if dataSource.refreshFailed { staleBanner }
-                }
+            base.overlay(alignment: .top) {
+                if dataSource.refreshFailed { staleBanner }
+            }
         } else {
             base
         }
@@ -86,14 +87,18 @@ struct SignalCamerasContainer: View {
     }
 
     /// Shown when a refresh failed while cached cameras are on screen (cold-start
-    /// cache): tells the user the grid is last-known and that a pull refreshes it.
+    /// cache): tells the user the grid is last-known and TAPS to refresh (not a
+    /// pull gesture — that would conflict with the grid's fling scrolling).
     private var staleBanner: some View {
-        Text("Showing last-known cameras — pull to refresh")
-            .font(.signal(11, .semibold))
-            .foregroundStyle(Color.signalBg)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color.signalAccent, in: Capsule())
+        Button { Task { await dataSource.load() } } label: {
+            Label("Showing last-known cameras — tap to refresh", systemImage: "arrow.clockwise")
+                .font(.signal(11, .semibold))
+                .foregroundStyle(Color.signalBg)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.signalAccent, in: Capsule())
+        }
+        .buttonStyle(.plain)
             .padding(.top, 10)
             .shadow(radius: 4, y: 2)
     }

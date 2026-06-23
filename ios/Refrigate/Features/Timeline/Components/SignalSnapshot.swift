@@ -55,6 +55,9 @@ struct SignalSnapshot: View {
         // from disk immediately so launch renders the grid instead of blank
         // tiles; the reload below refreshes it (and keeps it if the fetch fails).
         if let diskKey, let cached = await ThumbnailDiskCache.shared.image(forKey: diskKey) {
+            // The tile may have been recycled to a different camera while the disk
+            // read was in flight — don't paint a stale frame onto it.
+            guard !Task.isCancelled else { return }
             image = cached
         }
         let isLive = (refreshInterval ?? 0) > 0
