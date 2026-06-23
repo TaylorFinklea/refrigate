@@ -15,6 +15,13 @@ Frigate ──MQTT──▶ Refrigate Notifier ──APNs──▶ your iPhone
 
 - **Frigate** running and publishing to MQTT (it already does if you use the
   Frigate Home Assistant add-on with the MQTT integration).
+- Frigate configured to raise **review alerts** (severity `alert`) for the
+  cameras/zones you want notified — the notifier acts only on alert onsets, not
+  on plain detections, so a detection-only event pushes nothing.
+- **Snapshots enabled** in Frigate for those objects, if you want the detection
+  image on the lock screen. The notifier fetches it by event id from Frigate's
+  `/api/events/<id>/snapshot.jpg`; with snapshots off the push still arrives,
+  just text-only.
 - The **MQTT integration** configured in Home Assistant (the Mosquitto
   add-on), or a broker you can point at manually.
 - An **Apple Developer account** with:
@@ -104,7 +111,9 @@ chat):
 - **`/readyz` returns 503** — the MQTT broker is down or unreachable. The
   notifier auto-reconnects but won't deliver pushes until it does.
 - **Snapshot missing from the push** — confirm `public_url` is reachable from
-  the internet and resolves to port 8080.
+  the internet (test over cellular, not just LAN) and resolves to port 8080, and
+  that Frigate has **snapshots enabled** for the detected object. The image is
+  fetched by event id from Frigate, so no stored snapshot means a text-only push.
 - **`POST /devices` rejected** — the registration secret in the app must match
   the add-on's exactly; find the add-on's value in its startup log.
 - **`POST /devices` returns 429** — the per-IP rate limit is 10 req/min. A

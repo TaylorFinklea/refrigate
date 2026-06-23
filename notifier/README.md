@@ -49,7 +49,7 @@ Assistant, build the image and override the entrypoint:
 docker run --entrypoint /usr/local/bin/refrigate-notifier \
   -e MQTT_BROKER=tcp://mosquitto:1883 -e FRIGATE_URL=http://frigate:5000 \
   -e APNS_KEY_PATH=/keys/AuthKey.p8 -e APNS_KEY_ID=... -e APNS_TEAM_ID=... \
-  -e APNS_TOPIC=dev.finklea.refrigate -e APNS_ENVIRONMENT=production \
+  -e APNS_TOPIC=dev.finklea.refrigate \
   -e REGISTRATION_SECRET=... -e PUBLIC_URL=https://frig.example.com/notifier \
   -v ./keys:/keys:ro -v ./data:/data -p 8080:8080 refrigate-notifier
 ```
