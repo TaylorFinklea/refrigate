@@ -56,10 +56,13 @@ actor ThumbnailService {
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw FrigateError.http(status: (response as? HTTPURLResponse)?.statusCode ?? -1, body: nil)
         }
-        guard let image = UIImage(data: data) else {
+        guard let raw = UIImage(data: data) else {
             throw FrigateError.decoding("not an image")
         }
-        return image
+        // Force-decode off the main thread (we're on the actor). Otherwise the
+        // SwiftUI image view decodes the JPEG on the main thread on first display,
+        // which is what hitches the cameras-grid scroll.
+        return raw.preparingForDisplay() ?? raw
     }
 
     /// Per-camera record of the last frame we actually saw change — drives the
@@ -86,9 +89,12 @@ actor ThumbnailService {
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw FrigateError.http(status: (response as? HTTPURLResponse)?.statusCode ?? -1, body: nil)
         }
-        guard let image = UIImage(data: data) else {
+        guard let raw = UIImage(data: data) else {
             throw FrigateError.decoding("not an image")
         }
+        // Decode off-main (on the actor) so display doesn't decode the JPEG on the
+        // main thread mid-scroll.
+        let image = raw.preparingForDisplay() ?? raw
         let key = livenessKey(for: url)
         // SHA-256 of the frame bytes is a collision-free change signal (unlike a
         // seeded Hashable hash), so a genuinely new frame is never mistaken for
@@ -131,10 +137,11 @@ actor ThumbnailService {
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 throw FrigateError.http(status: (response as? HTTPURLResponse)?.statusCode ?? -1, body: nil)
             }
-            guard let image = UIImage(data: data) else {
+            guard let raw = UIImage(data: data) else {
                 throw FrigateError.decoding("not a jpeg")
             }
-            return ThumbnailSnapshot(image: image, updatedAt: Date())
+            // Decode off the main thread so the grid view doesn't decode on display.
+            return ThumbnailSnapshot(image: raw.preparingForDisplay() ?? raw, updatedAt: Date())
         }
         // Only non-forced fetches participate in the in-flight dedup map: a forced
         // refresh is meant to bypass coalescing and fetch independently, so it must

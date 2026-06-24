@@ -28,9 +28,11 @@ actor ThumbnailDiskCache {
     /// date so it survives LRU eviction longer (recently-read = recently-used).
     func image(forKey key: String) -> UIImage? {
         let url = fileURL(forKey: key)
-        guard let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { return nil }
+        guard let data = try? Data(contentsOf: url), let raw = UIImage(data: data) else { return nil }
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
-        return image
+        // Decode off-main (on the actor) so the cold-start frame paints without a
+        // main-thread decode hitch during scroll.
+        return raw.preparingForDisplay() ?? raw
     }
 
     /// Persist `image` as JPEG under `key`, then evict the oldest files beyond
