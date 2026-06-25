@@ -281,7 +281,8 @@ struct CameraDetailScreen: View {
                     events: scrubberVM.footageEvents,
                     dayRange: window,
                     defaultSpan: defaultWindow,
-                    onSeek: enterRecorded,
+                    onScrub: { date, isFinal in if isFinal { enterRecorded(date) } },
+                    onLive: returnToLive,
                     playheadDate: surfaceMode == .recorded ? scrubberVM.playheadDate : nil
                 )
                 .padding(.horizontal, Spacing.refM)
@@ -322,6 +323,8 @@ struct CameraDetailScreen: View {
     }
 
     private func returnToLive() {
+        // Idempotent: the now-anchored chips call this even when already live.
+        guard surfaceMode == .recorded else { return }
         scrubberVM.stopPlayback()
         configureAudio(forRecorded: false)
         surfaceMode = .live

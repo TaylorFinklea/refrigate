@@ -74,11 +74,12 @@ enum FootageScrubberBuilder {
             cells.append(.init(id: id, weight: viewEnd.timeIntervalSince(cursor), isGap: true)); id += 1
         }
 
-        let ticks: [TimeScrubberModel.Tick] = events.compactMap { event in
+        let rawTicks: [TimeScrubberModel.Tick] = events.compactMap { event in
             let fraction = event.start.timeIntervalSince(viewStart) / total
             guard fraction >= 0, fraction <= 1 else { return nil }
             return .init(id: event.id.hashValue, fraction: fraction, detectionClass: event.detectionClass)
         }
+        let ticks = clusterTicks(rawTicks)
 
         // The playhead/NOW only shows when `now` falls inside the window.
         let nowInWindow = now >= viewStart && now <= viewEnd
@@ -91,6 +92,19 @@ enum FootageScrubberBuilder {
             hourLabels: hourLabels(windowStart: viewStart, windowEnd: viewEnd),
             nowLabel: nowInWindow ? "NOW" : nil
         )
+    }
+
+    /// Collapses detection ticks sitting closer than `minGap` (fraction of the
+    /// window) to the previously-kept tick, so a burst of nearby events renders as
+    /// separated marks instead of an overlapping smear. Keeps the earliest of each
+    /// cluster (input is pre-sorted by fraction).
+    static func clusterTicks(_ ticks: [TimeScrubberModel.Tick], minGap: Double = 0.02) -> [TimeScrubberModel.Tick] {
+        let sorted = ticks.sorted { $0.fraction < $1.fraction }
+        var kept: [TimeScrubberModel.Tick] = []
+        for tick in sorted where kept.last.map({ tick.fraction - $0.fraction >= minGap }) ?? true {
+            kept.append(tick)
+        }
+        return kept
     }
 
     /// `count` hour labels across the window (e.g. "6 AM", "12 PM"). Positions are

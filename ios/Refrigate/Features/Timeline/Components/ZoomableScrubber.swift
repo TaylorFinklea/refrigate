@@ -1,65 +1,59 @@
 import SwiftUI
 
-/// The bottom footage scrubber with a zoomable/pannable VIEW WINDOW. Instead of
-/// crushing the whole day into the strip (so events are invisible), it shows a
-/// configurable window (default from Settings, e.g. 2h) you can:
-///   • pinch to zoom in/out (around the window centre),
-///   • drag to pan across the day,
-///   • tap to seek (opens the recorded player at that wall-clock time),
-///   • jump via preset chips (1h / 2h / 6h / Day) and a "Now" button.
+/// Apple-Home-style footage scrubber: a FIXED center playhead with the footage
+/// strip, event ticks, and time ruler sliding UNDER it. Drag the strip to scrub
+/// — the time under the center playhead is the playback position you're
+/// selecting; it commits (plays from there) on release. Pinch zooms the visible
+/// span around the playhead; the preset chips + Now snap to the live edge at a
+/// preset zoom (so changing the period always jumps you to the recent footage).
 /// Renders from PRE-MERGED `FootageSegment`s, so re-rendering each frame is cheap.
 struct ZoomableScrubber: View {
     let spans: [FootageSegment]
     let events: [TimelineEvent]
-    /// The full day window the footage covers; the scrubber pans within it.
+    /// The full range the scrubber can cover (dayStart…now).
     let dayRange: ClosedRange<Date>
-    /// Default window span (seconds) from Settings.
+    /// Default visible span (seconds) from Settings.
     let defaultSpan: TimeInterval
-    /// Tap-to-seek → open the recorded player at this wall-clock time.
-    var onSeek: (Date) -> Void = { _ in }
-    /// When set (recorded playback), the playhead tracks this wall-clock time
-    /// instead of "now". `nil` keeps the live NOW behavior.
+    /// Fired as the user drags the strip — the wall-clock time now under the
+    /// center playhead — and once more on release (`isFinal == true`). Callers
+    /// commit playback on the final value; the intermediate values are for live
+    /// feedback (a preview/seek) if the caller wants it.
+    var onScrub: (Date, Bool) -> Void = { _, _ in }
+    /// Now/preset chips → jump to the live edge (return to live).
+    var onLive: () -> Void = {}
+    /// Current playback position (recorded). `nil` → live; the playhead centers
+    /// on `now`. While the user drags, this is ignored (the drag wins).
     var playheadDate: Date? = nil
 
-    @State private var viewStart: Date
-    @State private var viewEnd: Date
-    @State private var panAnchor: (start: Date, end: Date)?
-    @State private var zoomAnchor: (span: TimeInterval, center: Date)?
-    @State private var gestureDidZoom = false
+    /// Seconds under the playhead = the selected/playing time. The window is
+    /// symmetric around it, so the playhead is always dead-center.
+    @State private var center: Date = .distantPast
+    @State private var span: TimeInterval = 0
+    @State private var dragAnchorCenter: Date?
+    @State private var zoomAnchorSpan: TimeInterval?
+    @State private var isDragging = false
+    @State private var didInit = false
 
     private let minSpan: TimeInterval = 5 * 60
 
-    init(spans: [FootageSegment], events: [TimelineEvent], dayRange: ClosedRange<Date>,
-         defaultSpan: TimeInterval, onSeek: @escaping (Date) -> Void = { _ in },
-         playheadDate: Date? = nil) {
-        self.spans = spans
-        self.events = events
-        self.dayRange = dayRange
-        self.defaultSpan = defaultSpan
-        self.onSeek = onSeek
-        self.playheadDate = playheadDate
-        let end = dayRange.upperBound
-        let start = max(dayRange.lowerBound, end.addingTimeInterval(-defaultSpan))
-        _viewStart = State(initialValue: start)
-        _viewEnd = State(initialValue: end)
+    private var maxSpan: TimeInterval {
+        max(minSpan, dayRange.upperBound.timeIntervalSince(dayRange.lowerBound))
     }
+    private var viewStart: Date { center.addingTimeInterval(-span / 2) }
+    private var viewEnd: Date { center.addingTimeInterval(span / 2) }
+    private var atLiveEdge: Bool { abs(center.timeIntervalSince(dayRange.upperBound)) < 2 }
 
-    private var maxSpan: TimeInterval { dayRange.upperBound.timeIntervalSince(dayRange.lowerBound) }
-    private var span: TimeInterval { viewEnd.timeIntervalSince(viewStart) }
+    private func clampCenter(_ date: Date) -> Date {
+        min(max(date, dayRange.lowerBound), dayRange.upperBound)
+    }
 
     private var model: TimeScrubberModel {
         var m = FootageScrubberBuilder.windowed(spans: spans, events: events,
                                                 viewStart: viewStart, viewEnd: viewEnd,
                                                 now: dayRange.upperBound)
-        // In recorded mode the playhead follows playback, not "now". Show it only
-        // when it falls inside the current view window; otherwise hide it (the
-        // user scrolled the window off the playback position).
-        if let playheadDate {
-            let total = viewEnd.timeIntervalSince(viewStart)
-            let inWindow = total > 0 && playheadDate >= viewStart && playheadDate <= viewEnd
-            m.playheadFraction = inWindow ? (playheadDate.timeIntervalSince(viewStart) / total) : 0
-            m.playheadIsLive = false
-        }
+        // The playhead is the scrub position, pinned dead-center by construction.
+        m.playheadFraction = 0.5
+        m.playheadIsLive = atLiveEdge
         return m
     }
 
@@ -69,15 +63,30 @@ struct ZoomableScrubber: View {
             GeometryReader { geo in
                 TimeScrubber(model: model, height: 40, knobSize: 24)
                     .contentShape(Rectangle())
-                    .gesture(panGesture(width: geo.size.width).simultaneously(with: zoomGesture))
+                    .gesture(dragGesture(width: geo.size.width).simultaneously(with: zoomGesture))
             }
             .frame(height: 56)
         }
-        // A new day shifts the day window forward; if our view fell outside it,
-        // snap back to the default. Footage-end advancing each poll does NOT
-        // trigger this (the view stays inside), so the user's zoom is preserved.
-        .onChange(of: dayRange) { _, new in
-            if viewStart < new.lowerBound || viewEnd > new.upperBound { jumpToNow() }
+        .onAppear {
+            guard !didInit else { return }
+            span = min(max(defaultSpan, minSpan), maxSpan)
+            center = clampCenter(playheadDate ?? dayRange.upperBound)
+            didInit = true
+        }
+        // Follow playback / an external seek when the user isn't dragging. A nil
+        // playhead means we returned to live → snap the playhead to the live edge.
+        .onChange(of: playheadDate) { _, new in
+            guard !isDragging else { return }
+            center = clampCenter(new ?? dayRange.upperBound)
+        }
+        // As the day advances (footage end moves), keep the window valid. If we
+        // were sitting at the live edge, ride it forward.
+        .onChange(of: dayRange) { old, new in
+            span = min(span, max(minSpan, new.upperBound.timeIntervalSince(new.lowerBound)))
+            // If we were riding the live edge, follow it forward as the day
+            // advances; otherwise just keep the playhead inside the new range.
+            let wasLive = abs(center.timeIntervalSince(old.upperBound)) < 2
+            center = wasLive ? new.upperBound : clampCenter(center)
         }
     }
 
@@ -93,9 +102,9 @@ struct ZoomableScrubber: View {
                 chip(preset.label, active: abs(span - preset.span) < 60) { applySpan(preset.span) }
             }
             Spacer(minLength: 6)
-            Text(windowLabel)
+            Text(centerLabel)
                 .font(.signalMono(9))
-                .foregroundStyle(Color.signalMutedDim)
+                .foregroundStyle(atLiveEdge ? Color.signalLive : Color.signalMutedDim)
                 .lineLimit(1)
             Button(action: jumpToNow) {
                 HStack(spacing: 4) {
@@ -121,79 +130,50 @@ struct ZoomableScrubber: View {
         .buttonStyle(.plain)
     }
 
-    private var windowLabel: String {
-        let style = Date.FormatStyle.dateTime.hour().minute()
-        return "\(viewStart.formatted(style))–\(viewEnd.formatted(style))"
+    /// The time under the playhead — what you're selecting — or LIVE at the edge.
+    private var centerLabel: String {
+        atLiveEdge ? "LIVE" : center.formatted(.dateTime.hour().minute())
     }
 
     // MARK: - Window math
 
-    /// Clamps a desired window into the day range, preserving its span where it
-    /// fits; a span ≥ the whole day snaps to the full range.
-    private func setWindow(start: Date, end: Date) {
-        let desired = end.timeIntervalSince(start)
-        if desired >= maxSpan {
-            viewStart = dayRange.lowerBound
-            viewEnd = dayRange.upperBound
-            return
-        }
-        var s = start, e = end
-        if s < dayRange.lowerBound { s = dayRange.lowerBound; e = s.addingTimeInterval(desired) }
-        if e > dayRange.upperBound { e = dayRange.upperBound; s = e.addingTimeInterval(-desired) }
-        viewStart = max(dayRange.lowerBound, s)
-        viewEnd = min(dayRange.upperBound, e)
-    }
-
     private func applySpan(_ newSpan: TimeInterval) {
-        let clamped = min(max(newSpan, minSpan), maxSpan)
-        let center = viewStart.addingTimeInterval(span / 2)
-        setWindow(start: center.addingTimeInterval(-clamped / 2),
-                  end: center.addingTimeInterval(clamped / 2))
+        // Period chips are now-anchored: set the zoom AND jump to the live edge.
+        span = min(max(newSpan, minSpan), maxSpan)
+        center = dayRange.upperBound
+        onLive()
     }
 
     private func jumpToNow() {
-        let clamped = min(max(defaultSpan, minSpan), maxSpan)
-        setWindow(start: dayRange.upperBound.addingTimeInterval(-clamped),
-                  end: dayRange.upperBound)
+        center = dayRange.upperBound
+        onLive()
     }
 
     // MARK: - Gestures
 
-    private func panGesture(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
+    private func dragGesture(width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 1)
             .onChanged { value in
-                if panAnchor == nil { panAnchor = (viewStart, viewEnd) }
-                guard let anchor = panAnchor, width > 0 else { return }
-                let anchorSpan = anchor.end.timeIntervalSince(anchor.start)
-                // Drag right → reveal earlier footage → shift the window earlier.
-                let dt = -(Double(value.translation.width) / Double(width)) * anchorSpan
-                setWindow(start: anchor.start.addingTimeInterval(dt),
-                          end: anchor.end.addingTimeInterval(dt))
+                if dragAnchorCenter == nil { dragAnchorCenter = center; isDragging = true }
+                guard let anchor = dragAnchorCenter, width > 0 else { return }
+                // Drag right → reveal earlier footage → the playhead time moves earlier.
+                let dt = -(Double(value.translation.width) / Double(width)) * span
+                center = clampCenter(anchor.addingTimeInterval(dt))
+                onScrub(center, false)
             }
-            .onEnded { value in
-                defer { panAnchor = nil; gestureDidZoom = false }
-                // A near-stationary release that wasn't a pinch is a tap → seek.
-                guard !gestureDidZoom, hypot(value.translation.width, value.translation.height) < 8, width > 0 else { return }
-                let frac = min(max(Double(value.location.x) / Double(width), 0), 1)
-                onSeek(viewStart.addingTimeInterval(frac * span))
+            .onEnded { _ in
+                defer { dragAnchorCenter = nil; isDragging = false }
+                onScrub(center, true)
             }
     }
 
     private var zoomGesture: some Gesture {
         MagnifyGesture()
             .onChanged { value in
-                gestureDidZoom = true
-                if zoomAnchor == nil {
-                    zoomAnchor = (span, viewStart.addingTimeInterval(span / 2))
-                }
-                guard let anchor = zoomAnchor else { return }
-                let newSpan = min(max(anchor.span / value.magnification, minSpan), maxSpan)
-                setWindow(start: anchor.center.addingTimeInterval(-newSpan / 2),
-                          end: anchor.center.addingTimeInterval(newSpan / 2))
+                if zoomAnchorSpan == nil { zoomAnchorSpan = span }
+                guard let anchor = zoomAnchorSpan else { return }
+                span = min(max(anchor / value.magnification, minSpan), maxSpan)
             }
-            // Clear the zoom latch on end too — a pure pinch (no drag) otherwise
-            // leaves `gestureDidZoom` set and eats the next tap-to-seek. The pan's
-            // own <8px-translation check backstops the simultaneous-end case.
-            .onEnded { _ in zoomAnchor = nil; gestureDidZoom = false }
+            .onEnded { _ in zoomAnchorSpan = nil }
     }
 }
