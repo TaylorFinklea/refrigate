@@ -3,6 +3,10 @@ import Foundation
 struct FrigateClient: Sendable {
     var http: FrigateHTTPClient
 
+    /// The Authorization header the API sends, exposed so the recorded-HLS player
+    /// signs /vod requests with the same credentials (bearer/basic).
+    var authorizationHeader: String? { http.authorizationHeader }
+
     func config() async throws -> FrigateConfig {
         try await http.get("/api/config")
     }

@@ -196,7 +196,8 @@ struct SignalRecordedScrubberContainer: View {
             scrubber = FootageScrubberBuilder.scrubber(
                 recordings: recordings, events: [], windowStart: dayStart, windowEnd: now, now: now)
             let vodURL = client.recordingVODURL(camera: cameraID, start: dayStart, end: now)
-            player = RecordedPlayer(vodURL: vodURL, windowStart: dayStart, windowEnd: now)
+            player = RecordedPlayer(vodURL: vodURL, windowStart: dayStart, windowEnd: now,
+                                    authorizationHeader: client.authorizationHeader)
             windowEnd = now
             phase = .ready
         } catch is CancellationError {

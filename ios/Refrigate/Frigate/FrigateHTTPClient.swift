@@ -53,6 +53,11 @@ struct FrigateHTTPClient: Sendable {
     var authorization: Authorization = .none
     var defaultTimeout: TimeInterval = 10
 
+    /// The Authorization header value the API sends (bearer/basic), exposed so the
+    /// recorded-HLS player can sign its own /vod requests identically. nil for
+    /// `.none` (Frigate-login / cookie auth, which rides on the cookie instead).
+    var authorizationHeader: String? { authorization.headerValue }
+
     func get<T: Decodable>(_ path: String, timeout: TimeInterval? = nil) async throws -> T {
         let data = try await performRaw(method: "GET", path: path, timeout: timeout)
         return try decode(data)

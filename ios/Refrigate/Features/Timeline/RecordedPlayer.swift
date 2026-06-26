@@ -28,6 +28,9 @@ final class RecordedPlayer {
     /// already knowing the scrubbed time (a seek issued before `.readyToPlay`
     /// is dropped, so the player would otherwise start at the window's start).
     private let initialSeekTarget: Date?
+    /// The API's Authorization header (bearer/basic), forwarded to the HLS loader
+    /// so /vod auths the same way the rest of the app does.
+    private let authorizationHeader: String?
     private var statusObservation: NSKeyValueObservation?
     /// Auto-start only on the FIRST ready transition — HLS re-enters
     /// `.readyToPlay` after seeks/stalls, which would otherwise resurrect a
@@ -46,23 +49,39 @@ final class RecordedPlayer {
     /// not whatever `footageWindow` the caller happens to hold.
     var currentDate: Date { windowStart.addingTimeInterval(windowDuration * currentFraction) }
 
-    init(vodURL: URL, windowStart: Date, windowEnd: Date, initialSeek: Date? = nil) {
+    init(vodURL: URL, windowStart: Date, windowEnd: Date, initialSeek: Date? = nil,
+         authorizationHeader: String? = nil) {
         self.windowStart = windowStart
         self.windowDuration = max(1, windowEnd.timeIntervalSince(windowStart))
         self.initialSeekTarget = initialSeek
+        self.authorizationHeader = authorizationHeader
         load(vodURL)
     }
 
     private func load(_ url: URL) {
-        // AVPlayer's HLS loader doesn't send HTTPCookieStorage cookies; forward
-        // the frigate_token cookie as a header so the auth gate accepts every
-        // playlist + .ts segment fetch.
-        let cookieHeader = HTTPCookieStorage.shared.cookies(for: url)?
-            .map { "\($0.name)=\($0.value)" }
-            .joined(separator: "; ")
+        // AVPlayer's HLS loader runs outside URLSession.shared, so it sends neither
+        // our cookies nor our Authorization header automatically. Inject BOTH (the
+        // same carriers the API path uses) onto the asset — they ride along to the
+        // master playlist AND every .ts segment fetch — so /vod is authenticated in
+        // every mode: the frigate_token cookie (Frigate login) AND the Authorization
+        // header (bearer / basic / auth-proxy). Missing the latter was why recorded
+        // playback failed "resource unavailable" while the API + Frigate's own app
+        // (which both send Authorization) worked.
         var headers: [String: String] = [:]
-        if let cookieHeader, !cookieHeader.isEmpty {
-            headers["Cookie"] = cookieHeader
+        // Host-based cookie match rather than cookies(for:), which additionally
+        // filters by path + scheme and can silently drop the cookie for /vod.
+        if let host = url.host {
+            let cookieHeader = (HTTPCookieStorage.shared.cookies ?? [])
+                .filter { cookie in
+                    let domain = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
+                    return host == domain || host.hasSuffix("." + domain)
+                }
+                .map { "\($0.name)=\($0.value)" }
+                .joined(separator: "; ")
+            if !cookieHeader.isEmpty { headers["Cookie"] = cookieHeader }
+        }
+        if let authorizationHeader, !authorizationHeader.isEmpty {
+            headers["Authorization"] = authorizationHeader
         }
         let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
         let item = AVPlayerItem(asset: asset)

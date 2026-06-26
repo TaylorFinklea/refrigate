@@ -110,7 +110,8 @@ final class CameraScrubberViewModel {
             // Build the player already knowing the target time so it lands there on
             // first play, instead of starting at the window's start + dropping the seek.
             player = RecordedPlayer(
-                vodURL: vodURL, windowStart: vodStart, windowEnd: vodEnd, initialSeek: target)
+                vodURL: vodURL, windowStart: vodStart, windowEnd: vodEnd, initialSeek: target,
+                authorizationHeader: client.authorizationHeader)
         } else {
             player?.seek(to: target)
         }
