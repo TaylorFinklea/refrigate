@@ -41,6 +41,11 @@ final class RecordedPlayer {
     private(set) var currentFraction: Double = 0
     private var timeObserver: Any?
 
+    /// The current playback position as a wall-clock time, derived from the
+    /// player's own window — so a loading/failed player reports the window START,
+    /// not whatever `footageWindow` the caller happens to hold.
+    var currentDate: Date { windowStart.addingTimeInterval(windowDuration * currentFraction) }
+
     init(vodURL: URL, windowStart: Date, windowEnd: Date, initialSeek: Date? = nil) {
         self.windowStart = windowStart
         self.windowDuration = max(1, windowEnd.timeIntervalSince(windowStart))
