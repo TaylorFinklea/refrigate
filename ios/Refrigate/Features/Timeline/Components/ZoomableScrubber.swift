@@ -73,11 +73,14 @@ struct ZoomableScrubber: View {
             center = clampCenter(playheadDate ?? dayRange.upperBound)
             didInit = true
         }
-        // Follow playback / an external seek when the user isn't dragging. A nil
-        // playhead means we returned to live → snap the playhead to the live edge.
+        // Only the user's drag (or returning to live) moves the playhead — NOT the
+        // player's reported position. A recorded player that's loading or failed
+        // reports fraction 0 (= midnight on a day-long VOD); letting that drive the
+        // center yanked the scrubber back to midnight after every seek. So we sync
+        // FROM the player only when it goes live (nil → snap to the live edge).
         .onChange(of: playheadDate) { _, new in
-            guard !isDragging else { return }
-            center = clampCenter(new ?? dayRange.upperBound)
+            guard !isDragging, new == nil else { return }
+            center = clampCenter(dayRange.upperBound)
         }
         // As the day advances (footage end moves), keep the window valid. If we
         // were sitting at the live edge, ride it forward.

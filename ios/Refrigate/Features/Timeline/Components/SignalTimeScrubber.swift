@@ -117,21 +117,20 @@ struct TimeScrubber: View {
 
     private func playhead(width: CGFloat) -> some View {
         let x = width * model.playheadFraction
-        return ZStack {
-            Rectangle()
-                .fill(.white)
-                .frame(width: 2, height: height + 14)
-                .offset(x: x - 1, y: -7)
-
-            Circle()
-                .fill(.white)
-                .frame(width: knobSize, height: knobSize)
-                .overlay {
-                    Circle().stroke(model.playheadColor, lineWidth: 4)
-                }
-                .shadow(color: .black.opacity(0.5), radius: 4)
-                .offset(x: x - knobSize / 2, y: (height - knobSize) / 2)
-        }
+        // A clean vertical line with a small triangle cap — no big circular knob.
+        // The whole strip is draggable, so the playhead is a position indicator,
+        // not a grab handle.
+        return Rectangle()
+            .fill(.white)
+            .frame(width: 2.5, height: height + 16)
+            .overlay(alignment: .top) {
+                Image(systemName: "arrowtriangle.down.fill")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.white)
+                    .offset(y: -8)
+            }
+            .shadow(color: .black.opacity(0.55), radius: 2.5)
+            .offset(x: x - 1.25, y: -8)
     }
 }
 
