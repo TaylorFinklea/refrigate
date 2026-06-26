@@ -58,6 +58,24 @@ final class RecordedPlayer {
         load(vodURL)
     }
 
+    /// Turn AVPlayer's vague top-level error into something actionable: the HLS
+    /// error log carries the REAL HTTP status code + the failing playlist/segment
+    /// URL, so we can tell exactly why /vod failed (401 vs 404 vs TLS vs a segment
+    /// vs the master playlist) instead of just "resource unavailable".
+    static func diagnose(_ item: AVPlayerItem) -> String {
+        let ns = item.error.map { $0 as NSError }
+        var detail = ns.map { "\($0.domain) \($0.code)" } ?? "playback failed"
+        if let event = item.errorLog()?.events.last {
+            if event.errorStatusCode > 0 {
+                let file = event.uri.flatMap { URL(string: $0)?.lastPathComponent } ?? "?"
+                detail = "HTTP \(event.errorStatusCode) · \(file) · \(detail)"
+            } else if let comment = event.errorComment, !comment.isEmpty {
+                detail = "\(comment) · \(detail)"
+            }
+        }
+        return detail
+    }
+
     private func load(_ url: URL) {
         // AVPlayer's HLS loader runs outside URLSession.shared, so it sends neither
         // our cookies nor our Authorization header automatically. Inject BOTH (the
@@ -100,7 +118,7 @@ final class RecordedPlayer {
                     self.state = .playing
                     self.player.play()
                 case .failed:
-                    self.state = .failed(item.error?.localizedDescription ?? "Recording playback failed")
+                    self.state = .failed(Self.diagnose(item))
                 default:
                     break
                 }
