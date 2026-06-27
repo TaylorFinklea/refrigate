@@ -76,6 +76,44 @@ final class RecordedPlayer {
         return detail
     }
 
+    /// On failure, re-fetch the SAME VOD URL via URLSession.shared (the path the
+    /// working API uses) so we see exactly what the server returns to an
+    /// authenticated request — 200 + m3u8 (an AVPlayer-specific issue) vs 401 vs an
+    /// HTML login redirect vs 404. Surfaced into the error message for diagnosis.
+    private func probeVOD(_ url: URL) {
+        let auth = authorizationHeader
+        Task { @MainActor [weak self] in
+            guard let self, !self.isShutDown else { return }
+            var request = URLRequest(url: url)
+            if let host = url.host {
+                let cookie = (HTTPCookieStorage.shared.cookies ?? [])
+                    .filter { cookie in
+                        let domain = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
+                        return host == domain || host.hasSuffix("." + domain)
+                    }
+                    .map { "\($0.name)=\($0.value)" }
+                    .joined(separator: "; ")
+                if !cookie.isEmpty { request.setValue(cookie, forHTTPHeaderField: "Cookie") }
+            }
+            if let auth { request.setValue(auth, forHTTPHeaderField: "Authorization") }
+            do {
+                let (data, response) = try await URLSession.shared.data(for: request)
+                guard !self.isShutDown else { return }
+                let http = response as? HTTPURLResponse
+                let status = http?.statusCode ?? -1
+                let ctype = http?.value(forHTTPHeaderField: "Content-Type") ?? "?"
+                let snippet = String(data: data.prefix(60), encoding: .utf8)?
+                    .replacingOccurrences(of: "\n", with: " ")
+                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? "binary"
+                self.state = .failed("probe HTTP \(status) · \(ctype) · \(snippet)")
+            } catch {
+                guard !self.isShutDown else { return }
+                let ns = error as NSError
+                self.state = .failed("probe failed · \(ns.domain) \(ns.code)")
+            }
+        }
+    }
+
     private func load(_ url: URL) {
         // AVPlayer's HLS loader runs outside URLSession.shared, so it sends neither
         // our cookies nor our Authorization header automatically. Inject BOTH (the
@@ -119,6 +157,7 @@ final class RecordedPlayer {
                     self.player.play()
                 case .failed:
                     self.state = .failed(Self.diagnose(item))
+                    self.probeVOD(url)
                 default:
                     break
                 }
