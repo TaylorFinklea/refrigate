@@ -101,11 +101,12 @@ final class RecordedPlayer {
                 guard !self.isShutDown else { return }
                 let http = response as? HTTPURLResponse
                 let status = http?.statusCode ?? -1
+                let server = http?.value(forHTTPHeaderField: "Server") ?? "?"
                 let ctype = http?.value(forHTTPHeaderField: "Content-Type") ?? "?"
-                let snippet = String(data: data.prefix(60), encoding: .utf8)?
+                let snippet = String(data: data.prefix(50), encoding: .utf8)?
                     .replacingOccurrences(of: "\n", with: " ")
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? "binary"
-                self.state = .failed("probe HTTP \(status) · \(ctype) · \(snippet)")
+                self.state = .failed("probe HTTP \(status) · srv:\(server) · \(ctype) · \(snippet)")
             } catch {
                 guard !self.isShutDown else { return }
                 let ns = error as NSError

@@ -29,6 +29,10 @@ final class CameraScrubberViewModel {
     private(set) var footageWindow: ClosedRange<Date>?
     /// Built lazily on the first seek; `nil` while the surface shows live.
     private(set) var player: RecordedPlayer?
+    /// The wall-clock range the current player's VOD covers — a bounded window
+    /// around the scrubbed time, NOT the whole footage extent (Frigate /vod 503s on
+    /// huge ranges). Rebuilt when the user scrubs outside it.
+    @ObservationIgnored private var vodRange: (start: Date, end: Date)?
 
     private let dayStart: Date
     private var loadTask: Task<Void, Never>?
@@ -96,25 +100,30 @@ final class CameraScrubberViewModel {
     /// first seek, then seek to `date`.
     func seek(to date: Date) {
         guard footageWindow != nil else { return }
-        // Build the VOD over the range that actually HAS footage — not the whole
-        // day. A range that begins before the first recording (e.g. the hours past
-        // a short retention window) makes Frigate's /vod fail "resource
-        // unavailable". The target is clamped into that range too, so scrubbing
-        // into a no-footage zone lands on the nearest footage instead of erroring.
-        let vodStart = footageSpans.first?.start ?? footageWindow!.lowerBound
-        let vodEnd = max(footageSpans.last?.end ?? footageWindow!.upperBound,
-                         vodStart.addingTimeInterval(1))
-        let target = min(max(date, vodStart), vodEnd)
-        if player == nil {
-            let vodURL = client.recordingVODURL(camera: camera.name, start: vodStart, end: vodEnd)
-            // Build the player already knowing the target time so it lands there on
-            // first play, instead of starting at the window's start + dropping the seek.
-            player = RecordedPlayer(
-                vodURL: vodURL, windowStart: vodStart, windowEnd: vodEnd, initialSeek: target,
-                authorizationHeader: client.authorizationHeader)
-        } else {
+        // Clamp the target into the range that actually HAS footage.
+        let footageStart = footageSpans.first?.start ?? footageWindow!.lowerBound
+        let footageEnd = max(footageSpans.last?.end ?? footageWindow!.upperBound,
+                             footageStart.addingTimeInterval(1))
+        let target = min(max(date, footageStart), footageEnd)
+        // Reuse the current player if the target is inside its VOD window.
+        if let range = vodRange, player != nil, target >= range.start, target <= range.end {
             player?.seek(to: target)
+            return
         }
+        // Build the VOD over a BOUNDED window around the target (≈2h), not the whole
+        // footage extent: Frigate's /vod returns 503 on a very large range (its own
+        // UI requests small windows). Rebuilds only when scrubbing outside the window.
+        let vodStart = max(footageStart, target.addingTimeInterval(-60 * 60))
+        let vodEnd = min(footageEnd, max(target.addingTimeInterval(60 * 60),
+                                         vodStart.addingTimeInterval(60)))
+        player?.stop()
+        let vodURL = client.recordingVODURL(camera: camera.name, start: vodStart, end: vodEnd)
+        // Build the player already knowing the target time so it lands there on
+        // first play, instead of starting at the window's start + dropping the seek.
+        player = RecordedPlayer(
+            vodURL: vodURL, windowStart: vodStart, windowEnd: vodEnd, initialSeek: target,
+            authorizationHeader: client.authorizationHeader)
+        vodRange = (vodStart, vodEnd)
     }
 
     /// The current playback position as a wall-clock time, for the scrubber's
@@ -127,6 +136,7 @@ final class CameraScrubberViewModel {
     func stopPlayback() {
         player?.stop()
         player = nil
+        vodRange = nil
     }
 
     func stop() {
