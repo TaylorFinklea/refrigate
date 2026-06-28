@@ -49,6 +49,10 @@ final class RecordedPlayer {
     /// not whatever `footageWindow` the caller happens to hold.
     var currentDate: Date { windowStart.addingTimeInterval(windowDuration * currentFraction) }
 
+    /// Mute/unmute recorded audio so the camera-detail mute toggle applies to
+    /// recordings too — not just the live stream.
+    func setMuted(_ muted: Bool) { player.isMuted = muted }
+
     init(vodURL: URL, windowStart: Date, windowEnd: Date, initialSeek: Date? = nil,
          authorizationHeader: String? = nil) {
         self.windowStart = windowStart

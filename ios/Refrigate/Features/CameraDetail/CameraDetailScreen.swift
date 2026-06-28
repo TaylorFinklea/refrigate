@@ -43,15 +43,15 @@ struct CameraDetailScreen: View {
         .navigationTitle(viewModel.camera.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if surfaceMode == .live {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        viewModel.toggleMute()
-                    } label: {
-                        Image(systemName: viewModel.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                    }
-                    .accessibilityLabel(viewModel.muted ? "Unmute audio" : "Mute audio")
+            // One mute control for the whole surface (live + recorded). Recorded
+            // ignored the mute before, so muted-live + scrub-to-recording leaked sound.
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    toggleMute()
+                } label: {
+                    Image(systemName: viewModel.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                 }
+                .accessibilityLabel(viewModel.muted ? "Unmute audio" : "Mute audio")
             }
         }
         .task { scrubberVM.load() }
@@ -119,8 +119,11 @@ struct CameraDetailScreen: View {
             ZStack {
                 if preview.isReady {
                     Color.black
-                    RecordedPlayerLayer(player: preview.player)
+                    // Fill the width — Frigate's preview.mp4 aspect can differ from
+                    // 16:9 and would otherwise pillarbox narrower than the live/recorded.
+                    RecordedPlayerLayer(player: preview.player, videoGravity: .resizeAspectFill)
                         .aspectRatio(16.0 / 9.0, contentMode: .fit)
+                        .clipped()
                 } else {
                     // Loading/failed: a translucent scrim over the live view (not
                     // full black) + the diagnostic status so we can see whether the
@@ -156,8 +159,8 @@ struct CameraDetailScreen: View {
     private func previewBadgeText(_ state: PreviewPlayer.State) -> String {
         switch state {
         case .loading: return "PREVIEW · loading"
-        case .ready(let dur): return "PREVIEW · \(String(format: "%.1f", dur))s"
-        case .failed: return "PREVIEW · failed"
+        case .ready: return "PREVIEW"
+        case .failed: return "PREVIEW · unavailable"
         }
     }
 
@@ -389,10 +392,18 @@ struct CameraDetailScreen: View {
 
     /// Scrub into the past → recorded playback. Stop the live stream first so the
     /// WebRTC decoder/peer connection is freed while recorded HLS plays.
+    /// One mute control for the whole surface. Live = the WebRTC coordinator;
+    /// recorded = the AVPlayer; preview is always silent.
+    private func toggleMute() {
+        viewModel.toggleMute()
+        scrubberVM.player?.setMuted(viewModel.muted)
+    }
+
     private func enterRecorded(_ date: Date) {
         viewModel.stop()
         configureAudio(forRecorded: true)
         scrubberVM.seek(to: date)
+        scrubberVM.player?.setMuted(viewModel.muted)
         surfaceMode = .recorded
     }
 
