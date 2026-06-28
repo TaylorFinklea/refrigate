@@ -30,6 +30,20 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 ## Road to v1 (7 phases — all required)
 
 ### Now — Phase 0 + 1
+- [x] **Recorded playback + scrubber arc [done 2026-06-27, builds 15–26, branch `cold-start-thumbnail-cache`]**
+  — recorded `/vod` playback WORKS on device (root cause was a Frigate 503 on huge ranges → bounded ~2h
+  window; + AVPlayer HLS Authorization-header auth; decisions.md [2026-06-27]). Model B fixed-center
+  drag-to-scrub scrubber (owner pick, hdeck `20260624-timeline-bar`). **Scrub preview** shipped (build 26)
+  — low-res motion preview while dragging (Frigate `preview.mp4`). Cold-start cache (experimental, flag OFF).
+  Off-main thumbnail decode; PushManager protocol-seam tests; notifier doc fixes.
+- [ ] **Test build 26 scrub-preview feel** (owner) — paused-seek frames; caveats: `preview.mp4` first-load
+  latency, current in-progress hour, wall-clock↔preview time mapping. Then iterate (auto-play-on-hold?).
+- [ ] **Frigate-style EXPANDABLE VERTICAL timeline [queued, owner request]** — drag the bottom bar UP to
+  expand into a full vertical scrubbing timeline (fixed playhead line, minute ticks, zoom) like Frigate's.
+  Mock the interaction (hdeck) first, then build. Gated behind: scrub preview validated.
+- [ ] **Branch hygiene** — cherry-pick general fixes (off-main decode c4e4752, Model B scrubber,
+  recorded-playback fixes, scrub preview) onto base `in-app-credentials-editor`; user `git push origin main`
+  (notifier → HA default branch). thumbnail-rewind 13ce35d + notifier docs 8211383 already on base.
 - [x] **Phase 5 upload — TestFlight [done 2026-06-16]** — **0.3.0 / build 3** uploaded to App Store
   Connect (includes Signal redesign + iPad fixes f775a87). Run `scripts/ios-testflight.sh` for future
   releases (bumps build, tests, archives, uploads, commits).
