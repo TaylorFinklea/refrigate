@@ -34,6 +34,11 @@ final class CameraScrubberViewModel {
     /// huge ranges). Rebuilt when the user scrubs outside it.
     @ObservationIgnored private var vodRange: (start: Date, end: Date)?
 
+    /// Low-res motion preview shown WHILE dragging the scrubber (Frigate
+    /// preview.mp4). nil when not previewing.
+    private(set) var previewPlayer: PreviewPlayer?
+    @ObservationIgnored private var previewRange: (start: Date, end: Date)?
+
     private let dayStart: Date
     private var loadTask: Task<Void, Never>?
 
@@ -131,6 +136,37 @@ final class CameraScrubberViewModel {
     /// window, not `footageWindow`, so it can't drift to midnight.
     var playheadDate: Date? { player?.currentDate }
 
+    /// Drive the during-drag motion preview to `date`. Builds a low-res preview
+    /// player over a bounded window on first use (rebuilds when scrubbing outside
+    /// it), then seeks it to the wall-clock fraction. Cheap to call per drag tick.
+    func previewSeek(to date: Date) {
+        guard footageWindow != nil else { return }
+        let footageStart = footageSpans.first?.start ?? footageWindow!.lowerBound
+        let footageEnd = max(footageSpans.last?.end ?? footageWindow!.upperBound,
+                             footageStart.addingTimeInterval(1))
+        let target = min(max(date, footageStart), footageEnd)
+        if let range = previewRange, let player = previewPlayer,
+           target >= range.start, target <= range.end {
+            player.seek(toFraction: target.timeIntervalSince(range.start) / range.end.timeIntervalSince(range.start))
+            return
+        }
+        let start = max(footageStart, target.addingTimeInterval(-60 * 60))
+        let end = min(footageEnd, max(target.addingTimeInterval(60 * 60), start.addingTimeInterval(60)))
+        previewPlayer?.stop()
+        let url = client.previewVODURL(camera: camera.name, start: start, end: end)
+        let preview = PreviewPlayer(url: url, authorizationHeader: client.authorizationHeader)
+        preview.seek(toFraction: target.timeIntervalSince(start) / end.timeIntervalSince(start))
+        previewPlayer = preview
+        previewRange = (start, end)
+    }
+
+    /// Tear the preview down (drag handed off to full playback, or left recorded).
+    func endPreview() {
+        previewPlayer?.stop()
+        previewPlayer = nil
+        previewRange = nil
+    }
+
     /// Leave recorded playback — tear the HLS player down so the next entry
     /// starts fresh.
     func stopPlayback() {
@@ -142,5 +178,6 @@ final class CameraScrubberViewModel {
     func stop() {
         loadTask?.cancel()
         stopPlayback()
+        endPreview()
     }
 }

@@ -17,6 +17,8 @@ struct CameraDetailScreen: View {
     @State private var isLiveFullScreen = false
     @State private var surfaceMode: Surface = .live
     @State private var lastThumbUpdate: Date?
+    /// Showing the during-drag low-res motion preview over the main surface.
+    @State private var previewActive = false
 
     private enum Surface { case live, recorded }
 
@@ -34,6 +36,7 @@ struct CameraDetailScreen: View {
         VStack(spacing: 0) {
             mainSurface
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay { previewOverlay }
             bottomBar
         }
         .background(Color.black)
@@ -65,6 +68,18 @@ struct CameraDetailScreen: View {
         // Tear the live stream down when backgrounded so the peer connection,
         // decoder, and audio session don't leak; re-establish on return. Only
         // relevant while showing live — recorded AVPlayer pauses on its own.
+        // Hand off from the scrub preview to the full recording: keep the preview
+        // overlay up until the recorded player is actually playing (or fails), so
+        // there's no black gap on release.
+        .onChange(of: scrubberVM.player?.state) { _, state in
+            switch state {
+            case .playing, .failed:
+                previewActive = false
+                scrubberVM.endPreview()
+            default:
+                break
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             guard surfaceMode == .live else { return }
             switch phase {
@@ -91,6 +106,30 @@ struct CameraDetailScreen: View {
             liveView
         case .recorded:
             recordedView
+        }
+    }
+
+    /// The low-res motion preview shown over the main surface while dragging the
+    /// scrubber. Only rendered once the preview has a decodable frame, so it never
+    /// flashes black; non-interactive so it doesn't eat the scrubber's drag.
+    @ViewBuilder
+    private var previewOverlay: some View {
+        if previewActive, let preview = scrubberVM.previewPlayer, preview.isReady {
+            ZStack {
+                Color.black
+                RecordedPlayerLayer(player: preview.player)
+                    .aspectRatio(16.0 / 9.0, contentMode: .fit)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .allowsHitTesting(false)
+            .overlay(alignment: .topLeading) {
+                Text("PREVIEW")
+                    .font(.signal(10, .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Color.black.opacity(0.5), in: Capsule())
+                    .padding(Spacing.refM)
+            }
         }
     }
 
@@ -281,7 +320,14 @@ struct CameraDetailScreen: View {
                     events: scrubberVM.footageEvents,
                     dayRange: window,
                     defaultSpan: defaultWindow,
-                    onScrub: { date, isFinal in if isFinal { enterRecorded(date) } },
+                    onScrub: { date, isFinal in
+                        if isFinal {
+                            enterRecorded(date)
+                        } else {
+                            previewActive = true
+                            scrubberVM.previewSeek(to: date)
+                        }
+                    },
                     onLive: returnToLive,
                     playheadDate: surfaceMode == .recorded ? scrubberVM.playheadDate : nil
                 )

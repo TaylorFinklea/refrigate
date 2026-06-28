@@ -130,6 +130,19 @@ struct FrigateClient: Sendable {
         return resolveFrigateURL(path, against: http.baseURL)!
     }
 
+    /// Low-res MOTION-PREVIEW MP4 of an arbitrary range
+    /// (`/api/<camera>/start/<unix>/end/<unix>/preview.mp4`) — Frigate's small,
+    /// keyframe-dense scrub-preview media (pre-generated hourly previews for
+    /// finalized hours + cached frames for the current hour). Drives the quick
+    /// motion preview shown while dragging the scrubber.
+    func previewVODURL(camera: String, start: Date, end: Date) -> URL {
+        let path = apiPath([
+            "api", camera, "start", "\(Int(start.timeIntervalSince1970))",
+            "end", "\(Int(end.timeIntervalSince1970))", "preview.mp4",
+        ])
+        return resolveFrigateURL(path, against: http.baseURL)!
+    }
+
     private func apiPath(_ components: [String]) -> String {
         "/" + components.map(escapePathComponent).joined(separator: "/")
     }
