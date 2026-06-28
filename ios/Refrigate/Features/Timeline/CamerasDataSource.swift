@@ -13,6 +13,8 @@ final class CamerasDataSource {
 
     var statuses: [CameraStatus] = []
     var frigateCameras: [Camera] = []
+    /// Frigate camera groups (from `/api/config`) — drives the grid's group filter.
+    var groups: [CameraGroup] = []
     var state: LoadState = .loading
     /// True when a refresh failed while cached statuses are still on screen — the
     /// grid is showing last-known (possibly stale) data. Drives a banner + lets the
@@ -45,11 +47,14 @@ final class CamerasDataSource {
             state = .loaded
         }
         do {
-            let cameras = try await interceptor.execute { try await $0.cameras() }
+            // One /api/config fetch yields both the camera list AND the groups.
+            let config = try await interceptor.execute { try await $0.config() }
+            let cameras = config.cameras
             let events = try await interceptor.execute { try await $0.events(
                 cameras: [], labels: [], before: nil, after: nil, limit: 50) }
             let mapped = events.map(TimelineViewModel.timelineEvent(from:))
             frigateCameras = cameras
+            groups = config.groups
             statuses = TimelineViewModel.cameraStatuses(cameras: cameras, events: mapped)
             state = .loaded
             refreshFailed = false

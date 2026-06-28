@@ -4,6 +4,7 @@ import SwiftUI
 /// camera (live + its own timeline).
 struct SignalCamerasScreen: View {
     let cameras: [CameraStatus]
+    var groups: [CameraGroup] = []
     var onSelect: (CameraStatus) -> Void = { _ in }
     var thumbnails: ThumbnailService? = nil
     var snapshotURL: (CameraStatus) -> URL? = { _ in nil }
@@ -14,10 +15,16 @@ struct SignalCamerasScreen: View {
     @AppStorage("cameraGridColumns") private var gridColumns: Int = 2
     /// Persisted camera order: comma-joined raw camera IDs, e.g. "front_door,driveway".
     @AppStorage("cameraOrder") private var cameraOrder: String = ""
+    /// Selected camera-group name ("" = All). A stale name (group removed, or a
+    /// different server) falls back to All via `activeGroup`.
+    @AppStorage("camerasSelectedGroup") private var selectedGroup: String = ""
 
     @State private var showReorder = false
 
-    private var liveCount: Int { cameras.filter(\.isLive).count }
+    /// The group currently filtering the grid (nil = All / stale selection).
+    private var activeGroup: CameraGroup? { groups.first { $0.name == selectedGroup } }
+
+    private var liveCount: Int { visibleCameras.filter(\.isLive).count }
 
     /// Cameras sorted by the persisted order. Cameras absent from the saved order
     /// are appended in their original incoming order (handles newly-added cameras).
@@ -34,6 +41,13 @@ struct SignalCamerasScreen: View {
         }
     }
 
+    /// Cameras shown after the selected group filter (All → every camera).
+    private var visibleCameras: [CameraStatus] {
+        guard let group = activeGroup else { return orderedCameras }
+        let allowed = Set(group.cameras)
+        return orderedCameras.filter { allowed.contains($0.id) }
+    }
+
     /// iPhone uses the user-selected column count; iPad/regular uses adaptive layout.
     private var columns: [GridItem] {
         if horizontalSizeClass == .regular {
@@ -45,9 +59,10 @@ struct SignalCamerasScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if !groups.isEmpty { groupFilterBar }
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(orderedCameras) { camera in
+                    ForEach(visibleCameras) { camera in
                         Button { onSelect(camera) } label: {
                             SignalCameraTile(camera: camera,
                                              snapshotURL: snapshotURL(camera),
@@ -73,7 +88,7 @@ struct SignalCamerasScreen: View {
                     .font(.signal(30, .bold))
                     .tracking(-0.6)
                     .foregroundStyle(Color.signalFg)
-                Text("\(cameras.count) cameras · \(liveCount) live")
+                Text("\(visibleCameras.count) cameras · \(liveCount) live")
                     .font(.signal(13))
                     .foregroundStyle(Color.signalMuted)
             }
@@ -119,6 +134,35 @@ struct SignalCamerasScreen: View {
     private var toolbarButtonBackground: some View {
         RoundedRectangle(cornerRadius: 10)
             .fill(Color.signalCard)
+    }
+
+    /// Horizontal chips to filter the grid by Frigate camera group — "All" plus
+    /// each configured group. Only shown when the server defines groups.
+    private var groupFilterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                groupChip("All", selected: activeGroup == nil) { selectedGroup = "" }
+                ForEach(groups) { group in
+                    groupChip(group.name, selected: activeGroup?.id == group.id) {
+                        selectedGroup = group.name
+                    }
+                }
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 12)
+        }
+    }
+
+    private func groupChip(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label)
+                .font(.signal(13, .semibold))
+                .foregroundStyle(selected ? Color.black.opacity(0.9) : Color.signalFg.opacity(0.85))
+                .padding(.horizontal, 14).padding(.vertical, 7)
+                .background(selected ? Color.signalAccent : Color.signalCard, in: Capsule())
+                .overlay(selected ? nil : Capsule().strokeBorder(Color.signalHairline, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 }
 

@@ -54,6 +54,7 @@ struct SignalCamerasContainer: View {
         let base = ZStack {
             SignalCamerasScreen(
                 cameras: dataSource.statuses,
+                groups: dataSource.groups,
                 onSelect: select,
                 thumbnails: dataSource.thumbnails,
                 snapshotURL: { dataSource.snapshotURL(for: $0) }
