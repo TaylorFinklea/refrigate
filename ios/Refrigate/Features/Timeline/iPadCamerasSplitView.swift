@@ -12,6 +12,18 @@ struct iPadCamerasSplitView: View {
     @Binding var deepLinkCameraName: String?
 
     @State private var selectedCamera: Camera?
+    /// Group filter — shares the iPhone grid's persisted selection key.
+    @AppStorage("camerasSelectedGroup") private var selectedGroup: String = ""
+
+    /// The group currently filtering the sidebar (nil = All / stale selection).
+    private var activeGroup: CameraGroup? { dataSource.groups.first { $0.name == selectedGroup } }
+
+    /// Sidebar cameras after the selected group filter (All → every camera).
+    private var visibleStatuses: [CameraStatus] {
+        guard let group = activeGroup else { return dataSource.statuses }
+        let allowed = Set(group.cameras)
+        return dataSource.statuses.filter { allowed.contains($0.id) }
+    }
 
     init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService,
          deepLinkCameraName: Binding<String?>, cacheKey: String = "") {
@@ -23,12 +35,30 @@ struct iPadCamerasSplitView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(dataSource.statuses, selection: $selectedCamera) { status in
+            List(visibleStatuses, selection: $selectedCamera) { status in
                 cameraRow(status)
                     .tag(dataSource.select(status))
             }
             .listStyle(.sidebar)
             .navigationTitle("Cameras")
+            .toolbar {
+                // Group filter — only when the server defines camera groups.
+                if !dataSource.groups.isEmpty {
+                    ToolbarItem(placement: .primaryAction) {
+                        Menu {
+                            Picker("Group", selection: $selectedGroup) {
+                                Text("All").tag("")
+                                ForEach(dataSource.groups) { group in
+                                    Text(group.name).tag(group.name)
+                                }
+                            }
+                        } label: {
+                            Label(activeGroup?.name ?? "All",
+                                  systemImage: "line.3.horizontal.decrease.circle")
+                        }
+                    }
+                }
+            }
             .overlay {
                 switch dataSource.state {
                 case .loading where dataSource.statuses.isEmpty:
