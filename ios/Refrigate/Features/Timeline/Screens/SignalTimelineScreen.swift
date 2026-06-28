@@ -182,7 +182,7 @@ struct SignalTimelineScreen: View {
                 if capabilities.hasRecordings, let window = footageWindow {
                     ZoomableScrubber(spans: footageSpans, events: footageEvents,
                                      dayRange: window, defaultSpan: defaultWindow,
-                                     onScrub: { date, _, isFinal in if isFinal { onSeekTime(date) } })
+                                     onScrub: { date, isFinal in if isFinal { onSeekTime(date) } })
                 } else {
                     VStack(spacing: 9) {
                         HStack {

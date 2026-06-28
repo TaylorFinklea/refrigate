@@ -18,7 +18,7 @@ struct ZoomableScrubber: View {
     /// center playhead — and once more on release (`isFinal == true`). Callers
     /// commit playback on the final value; the intermediate values are for live
     /// feedback (a preview/seek) if the caller wants it.
-    var onScrub: (Date, _ span: TimeInterval, _ isFinal: Bool) -> Void = { _, _, _ in }
+    var onScrub: (Date, Bool) -> Void = { _, _ in }
     /// Now/preset chips → jump to the live edge (return to live).
     var onLive: () -> Void = {}
     /// Current playback position (recorded). `nil` → live; the playhead centers
@@ -162,11 +162,11 @@ struct ZoomableScrubber: View {
                 // Drag right → reveal earlier footage → the playhead time moves earlier.
                 let dt = -(Double(value.translation.width) / Double(width)) * span
                 center = clampCenter(anchor.addingTimeInterval(dt))
-                onScrub(center, span, false)
+                onScrub(center, false)
             }
             .onEnded { _ in
                 defer { dragAnchorCenter = nil; isDragging = false }
-                onScrub(center, span, true)
+                onScrub(center, true)
             }
     }
 

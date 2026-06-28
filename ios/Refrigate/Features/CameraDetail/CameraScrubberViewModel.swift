@@ -38,9 +38,6 @@ final class CameraScrubberViewModel {
     /// preview.mp4). nil when not previewing.
     private(set) var previewPlayer: PreviewPlayer?
     @ObservationIgnored private var previewRange: (start: Date, end: Date)?
-    /// The scrubber zoom span the current preview was built for — so changing zoom
-    /// rebuilds the preview at the matching resolution.
-    @ObservationIgnored private var previewBuiltSpan: TimeInterval = 0
 
     private let dayStart: Date
     private var loadTask: Task<Void, Never>?
@@ -139,39 +136,28 @@ final class CameraScrubberViewModel {
     /// window, not `footageWindow`, so it can't drift to midnight.
     var playheadDate: Date? { player?.currentDate }
 
-    /// Drive the during-drag motion preview to `date`. The preview window tracks
-    /// the scrubber's zoom `span` — zoomed in → a shorter, finer (less time-
-    /// compressed) preview; zoomed out → a broader one — so the preview reflects
-    /// what the scrubber is showing. Builds a low-res preview player on first use,
-    /// rebuilds when scrubbing outside the window OR when the zoom changes, then
-    /// seeks it to the wall-clock fraction. Cheap to call per drag tick.
-    func previewSeek(to date: Date, span: TimeInterval) {
+    /// Drive the during-drag motion preview to `date`. Builds a low-res preview
+    /// player over a bounded window on first use (rebuilds when scrubbing outside
+    /// it), then seeks it to the wall-clock fraction. Cheap to call per drag tick.
+    func previewSeek(to date: Date) {
         guard footageWindow != nil else { return }
         let footageStart = footageSpans.first?.start ?? footageWindow!.lowerBound
         let footageEnd = max(footageSpans.last?.end ?? footageWindow!.upperBound,
                              footageStart.addingTimeInterval(1))
         let target = min(max(date, footageStart), footageEnd)
-        // Reuse the current preview only if the target is still inside it AND the
-        // zoom hasn't meaningfully changed — otherwise rebuild at the new resolution.
         if let range = previewRange, let player = previewPlayer,
-           target >= range.start, target <= range.end,
-           abs(span - previewBuiltSpan) < max(previewBuiltSpan * 0.3, 60) {
+           target >= range.start, target <= range.end {
             player.seek(toFraction: target.timeIntervalSince(range.start) / range.end.timeIntervalSince(range.start))
             return
         }
-        // Window ≈ 1.5× the visible span (headroom to drag without rebuilding),
-        // capped at ±90min so Frigate's preview.mp4 stays fast to generate (it 503s
-        // / lags on huge ranges, same as /vod).
-        let half = min(max(span * 0.75, 5 * 60), 90 * 60)
-        let start = max(footageStart, target.addingTimeInterval(-half))
-        let end = min(footageEnd, max(target.addingTimeInterval(half), start.addingTimeInterval(60)))
+        let start = max(footageStart, target.addingTimeInterval(-60 * 60))
+        let end = min(footageEnd, max(target.addingTimeInterval(60 * 60), start.addingTimeInterval(60)))
         previewPlayer?.stop()
         let url = client.previewVODURL(camera: camera.name, start: start, end: end)
         let preview = PreviewPlayer(url: url, authorizationHeader: client.authorizationHeader)
         preview.seek(toFraction: target.timeIntervalSince(start) / end.timeIntervalSince(start))
         previewPlayer = preview
         previewRange = (start, end)
-        previewBuiltSpan = span
     }
 
     /// Tear the preview down (drag handed off to full playback, or left recorded).
@@ -179,7 +165,6 @@ final class CameraScrubberViewModel {
         previewPlayer?.stop()
         previewPlayer = nil
         previewRange = nil
-        previewBuiltSpan = 0
     }
 
     /// Leave recorded playback — tear the HLS player down so the next entry

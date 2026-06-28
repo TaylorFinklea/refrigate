@@ -351,12 +351,12 @@ struct CameraDetailScreen: View {
                     events: scrubberVM.footageEvents,
                     dayRange: window,
                     defaultSpan: defaultWindow,
-                    onScrub: { date, span, isFinal in
+                    onScrub: { date, isFinal in
                         if isFinal {
                             enterRecorded(date)
                         } else {
                             previewActive = true
-                            scrubberVM.previewSeek(to: date, span: span)
+                            scrubberVM.previewSeek(to: date)
                         }
                     },
                     onLive: returnToLive,
