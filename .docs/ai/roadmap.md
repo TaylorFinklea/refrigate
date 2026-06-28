@@ -39,13 +39,12 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 - [x] **Scrub preview polished [builds 26–30]** — works on device; full-width fill (build 28); mute now
   applies to recorded playback too (build 28); reverted build-29 timeline-window scaling (wrong "zoom" +
   slowed preview.mp4 / 2h→3h, reverted 67cbb54). **Shared pinch-zoom across live/recorded/preview** (build 30).
-- [ ] **Zoom-to-fill refinement [owner, in progress]** — pinch-zoom carries across surfaces but owner wants
-  it to FILL the screen when zoomed (currently letterboxed 16:9 in a tall surface). Awaiting owner's pick on
-  fill behavior (zoom-to-fill vs fill-always vs layout). Build 30 is the current state.
-- [ ] **Camera groups filter [queued, owner request 2026-06-28]** — filter the Cameras grid by Frigate
-  camera group. Frigate exposes groups in `/api/config` (`camera_groups`: name → list of cameras + icon/order).
-  Add a group picker/segmented filter on the Cameras tab (All + each group); persist the last-selected group.
-  Files: `SignalCamerasContainer` / cameras grid + `FrigateClient` config decode. Verify: build + grid filters.
+- [x] **Zoom-to-fill [done builds 30–32]** — pinch-zoom carries across live/recorded/preview (build 30);
+  owner picked "fill when zoomed" (build 31), then softened: ZoomableContainer now scales `.fit` content to a
+  geometry-derived `coverScale` (smooth, no fit→fill snap) + double-tap eases to exactly fill ↔ full frame (build 32).
+- [x] **Camera groups filter [done build 33]** — decode `camera_groups` from /api/config → `CameraGroup`;
+  `SignalCamerasScreen` shows an "All + groups" chip bar (only when groups exist), filters the grid, persists
+  the selection (AppStorage, stale→All). +2 decode tests. iPad split view (`iPadCamerasSplitView`) NOT yet wired.
 - [ ] **Frigate-style EXPANDABLE VERTICAL timeline [queued, owner request]** — drag the bottom bar UP to
   expand into a full vertical scrubbing timeline (fixed playhead line, minute ticks, zoom) like Frigate's.
   Mock the interaction (hdeck) first, then build. Gated behind: scrub preview validated.
