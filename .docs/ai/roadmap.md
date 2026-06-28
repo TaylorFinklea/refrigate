@@ -42,9 +42,9 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
 - [x] **Zoom-to-fill [done builds 30–32]** — pinch-zoom carries across live/recorded/preview (build 30);
   owner picked "fill when zoomed" (build 31), then softened: ZoomableContainer now scales `.fit` content to a
   geometry-derived `coverScale` (smooth, no fit→fill snap) + double-tap eases to exactly fill ↔ full frame (build 32).
-- [x] **Camera groups filter [done build 33]** — decode `camera_groups` from /api/config → `CameraGroup`;
-  `SignalCamerasScreen` shows an "All + groups" chip bar (only when groups exist), filters the grid, persists
-  the selection (AppStorage, stale→All). +2 decode tests. iPad split view (`iPadCamerasSplitView`) NOT yet wired.
+- [x] **Camera groups filter [done builds 33–34]** — decode `camera_groups` from /api/config → `CameraGroup`;
+  iPhone `SignalCamerasScreen` chip bar (build 33) + iPad `iPadCamerasSplitView` toolbar menu (build 34), both
+  filtering by group and sharing the persisted selection (AppStorage `camerasSelectedGroup`, stale→All). +2 decode tests.
 - [ ] **Frigate-style EXPANDABLE VERTICAL timeline [queued, owner request]** — drag the bottom bar UP to
   expand into a full vertical scrubbing timeline (fixed playhead line, minute ticks, zoom) like Frigate's.
   Mock the interaction (hdeck) first, then build. Gated behind: scrub preview validated.

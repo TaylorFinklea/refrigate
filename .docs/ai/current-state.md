@@ -5,7 +5,7 @@
 
 ## Branch
 
-`cold-start-thumbnail-cache` (off `in-app-credentials-editor`). **TestFlight build 33** (0.3.0).
+`cold-start-thumbnail-cache` (off `in-app-credentials-editor`). **TestFlight build 34** (0.3.0).
 Nothing pushed. `main` fast-forwarded LOCALLY to `in-app-credentials-editor` (current notifier, for HA)
 — awaiting user `git push origin main`.
 
@@ -17,13 +17,13 @@ Nothing pushed. `main` fast-forwarded LOCALLY to `in-app-credentials-editor` (cu
   (build-29 zoom-window scaling reverted as wrong + slow). decisions.md [2026-06-24/27].
 - **Image zoom** carries across live/recorded/preview + **smooth zoom-to-fill** (geometry `coverScale`,
   double-tap eases to fill) [builds 30–32].
-- **Camera groups** — filter the Cameras grid by Frigate `camera_groups`; chip bar, persisted [build 33].
+- **Camera groups** — filter cameras by Frigate `camera_groups`; iPhone chip bar (build 33) + iPad toolbar
+  menu (build 34), shared persisted selection.
 - **Cold-start cache** (experimental, flag default OFF).
 
 ## Pending / open
 
-- [ ] User: test build 32 zoom-to-fill feel + build 33 camera-groups filter on device.
-- [ ] Camera groups on iPad split view (`iPadCamerasSplitView`) — not yet wired (iPhone grid only).
+- [ ] User: test build 32 zoom-to-fill feel + build 33/34 camera-groups filter (iPhone + iPad) on device.
 - [ ] Queued feature: Frigate-style EXPANDABLE VERTICAL timeline (drag bottom bar up). Mock first.
 - [ ] Cherry-pick general fixes onto base `in-app-credentials-editor` (recorded playback, scrubber, zoom,
       camera groups, off-main decode c4e4752). thumbnail-rewind 13ce35d + notifier docs 8211383 already on base.
