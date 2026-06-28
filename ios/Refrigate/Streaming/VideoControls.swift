@@ -5,11 +5,14 @@ import SwiftUI
 /// region. Pan is enabled only while zoomed in; double-tap toggles 2× / fit.
 struct ZoomableContainer<Content: View>: View {
     var maxScale: CGFloat = 5
+    // Zoom + pan are EXTERNAL bindings so one transform can be shared across the
+    // camera-detail surfaces (live / recorded / preview) — pinch into a spot and
+    // scrubbing keeps you zoomed there.
+    @Binding var scale: CGFloat
+    @Binding var offset: CGSize
     @ViewBuilder var content: () -> Content
 
-    @State private var scale: CGFloat = 1
     @GestureState private var gestureScale: CGFloat = 1
-    @State private var offset: CGSize = .zero
     @GestureState private var gestureOffset: CGSize = .zero
 
     var body: some View {

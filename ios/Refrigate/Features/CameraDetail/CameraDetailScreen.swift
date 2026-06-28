@@ -19,6 +19,10 @@ struct CameraDetailScreen: View {
     @State private var lastThumbUpdate: Date?
     /// Showing the during-drag low-res motion preview over the main surface.
     @State private var previewActive = false
+    /// One pinch-zoom transform shared across the live, recorded, and preview
+    /// surfaces — magnify into a spot and scrubbing keeps you zoomed there.
+    @State private var imageScale: CGFloat = 1
+    @State private var imageOffset: CGSize = .zero
 
     private enum Surface { case live, recorded }
 
@@ -123,6 +127,11 @@ struct CameraDetailScreen: View {
                     // 16:9 and would otherwise pillarbox narrower than the live/recorded.
                     RecordedPlayerLayer(player: preview.player, videoGravity: .resizeAspectFill)
                         .aspectRatio(16.0 / 9.0, contentMode: .fit)
+                        // Mirror the shared pinch-zoom so the preview stays magnified
+                        // into the same spot you're viewing (the overlay is
+                        // non-interactive, so it reflects but doesn't drive the zoom).
+                        .scaleEffect(imageScale)
+                        .offset(imageOffset)
                         .clipped()
                 } else {
                     // Loading/failed: a translucent scrim over the live view (not
@@ -190,7 +199,7 @@ struct CameraDetailScreen: View {
             // up — the player's UIView is a single instance that can't be hosted
             // in both at once.
             if !isLiveFullScreen {
-                ZoomableContainer {
+                ZoomableContainer(scale: $imageScale, offset: $imageOffset) {
                     VideoSurface(viewProvider: { viewModel.playerView })
                         .aspectRatio(16.0/9.0, contentMode: .fit)
                 }
@@ -259,8 +268,10 @@ struct CameraDetailScreen: View {
         ZStack {
             Color.black
             if let player = scrubberVM.player {
-                RecordedPlayerLayer(player: player.player)
-                    .aspectRatio(16.0/9.0, contentMode: .fit)
+                ZoomableContainer(scale: $imageScale, offset: $imageOffset) {
+                    RecordedPlayerLayer(player: player.player)
+                        .aspectRatio(16.0/9.0, contentMode: .fit)
+                }
             }
             if case .failed(let message)? = scrubberVM.player?.state {
                 VStack(spacing: Spacing.refM) {
@@ -450,10 +461,14 @@ private struct LiveFullScreenView: View {
     let onToggleMute: () -> Void
     let onClose: () -> Void
 
+    // Fullscreen has its own pinch-zoom — independent of the inline surface's.
+    @State private var scale: CGFloat = 1
+    @State private var offset: CGSize = .zero
+
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            ZoomableContainer {
+            ZoomableContainer(scale: $scale, offset: $offset) {
                 VideoSurface(viewProvider: viewProvider)
                     .aspectRatio(16.0/9.0, contentMode: .fit)
             }
