@@ -126,10 +126,11 @@ struct CameraDetailScreen: View {
                     // Fill the width — Frigate's preview.mp4 aspect can differ from
                     // 16:9 and would otherwise pillarbox narrower than the live/recorded.
                     RecordedPlayerLayer(player: preview.player, videoGravity: .resizeAspectFill)
-                        .aspectRatio(16.0 / 9.0, contentMode: .fit)
-                        // Mirror the shared pinch-zoom so the preview stays magnified
-                        // into the same spot you're viewing (the overlay is
-                        // non-interactive, so it reflects but doesn't drive the zoom).
+                        // Mirror the shared pinch-zoom — including fill-when-zoomed —
+                        // so the preview stays magnified into the same spot you're
+                        // viewing (the overlay is non-interactive, so it reflects but
+                        // doesn't drive the zoom).
+                        .aspectRatio(16.0 / 9.0, contentMode: imageScale > 1.001 ? .fill : .fit)
                         .scaleEffect(imageScale)
                         .offset(imageOffset)
                         .clipped()
@@ -199,9 +200,9 @@ struct CameraDetailScreen: View {
             // up — the player's UIView is a single instance that can't be hosted
             // in both at once.
             if !isLiveFullScreen {
-                ZoomableContainer(scale: $imageScale, offset: $imageOffset) {
+                ZoomableContainer(aspectRatio: 16.0 / 9.0, fillWhenZoomed: true,
+                                  scale: $imageScale, offset: $imageOffset) {
                     VideoSurface(viewProvider: { viewModel.playerView })
-                        .aspectRatio(16.0/9.0, contentMode: .fit)
                 }
             }
             if case .connecting = viewModel.streamState {
@@ -268,9 +269,9 @@ struct CameraDetailScreen: View {
         ZStack {
             Color.black
             if let player = scrubberVM.player {
-                ZoomableContainer(scale: $imageScale, offset: $imageOffset) {
+                ZoomableContainer(aspectRatio: 16.0 / 9.0, fillWhenZoomed: true,
+                                  scale: $imageScale, offset: $imageOffset) {
                     RecordedPlayerLayer(player: player.player)
-                        .aspectRatio(16.0/9.0, contentMode: .fit)
                 }
             }
             if case .failed(let message)? = scrubberVM.player?.state {

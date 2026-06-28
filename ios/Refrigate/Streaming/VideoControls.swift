@@ -5,6 +5,11 @@ import SwiftUI
 /// region. Pan is enabled only while zoomed in; double-tap toggles 2× / fit.
 struct ZoomableContainer<Content: View>: View {
     var maxScale: CGFloat = 5
+    // When set, the content is given this aspect ratio. With `fillWhenZoomed`, the
+    // surface shows the full frame at rest (.fit, letterboxed) and crops to FILL the
+    // view the moment you zoom in (.fill) — no black bars while zoomed.
+    var aspectRatio: CGFloat? = nil
+    var fillWhenZoomed: Bool = false
     // Zoom + pan are EXTERNAL bindings so one transform can be shared across the
     // camera-detail surfaces (live / recorded / preview) — pinch into a spot and
     // scrubbing keeps you zoomed there.
@@ -17,7 +22,15 @@ struct ZoomableContainer<Content: View>: View {
 
     var body: some View {
         let liveScale = min(max(scale * gestureScale, 1), maxScale)
-        content()
+        // Past 1× → fill the view (crop the 16:9's edges); at rest → fit (full frame).
+        let mode: ContentMode = (fillWhenZoomed && liveScale > 1.001) ? .fill : .fit
+        Group {
+            if let aspectRatio {
+                content().aspectRatio(aspectRatio, contentMode: mode)
+            } else {
+                content()
+            }
+        }
             .scaleEffect(liveScale)
             .offset(x: offset.width + gestureOffset.width, y: offset.height + gestureOffset.height)
             .gesture(

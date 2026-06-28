@@ -36,8 +36,16 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   drag-to-scrub scrubber (owner pick, hdeck `20260624-timeline-bar`). **Scrub preview** shipped (build 26)
   — low-res motion preview while dragging (Frigate `preview.mp4`). Cold-start cache (experimental, flag OFF).
   Off-main thumbnail decode; PushManager protocol-seam tests; notifier doc fixes.
-- [ ] **Test build 26 scrub-preview feel** (owner) — paused-seek frames; caveats: `preview.mp4` first-load
-  latency, current in-progress hour, wall-clock↔preview time mapping. Then iterate (auto-play-on-hold?).
+- [x] **Scrub preview polished [builds 26–30]** — works on device; full-width fill (build 28); mute now
+  applies to recorded playback too (build 28); reverted build-29 timeline-window scaling (wrong "zoom" +
+  slowed preview.mp4 / 2h→3h, reverted 67cbb54). **Shared pinch-zoom across live/recorded/preview** (build 30).
+- [ ] **Zoom-to-fill refinement [owner, in progress]** — pinch-zoom carries across surfaces but owner wants
+  it to FILL the screen when zoomed (currently letterboxed 16:9 in a tall surface). Awaiting owner's pick on
+  fill behavior (zoom-to-fill vs fill-always vs layout). Build 30 is the current state.
+- [ ] **Camera groups filter [queued, owner request 2026-06-28]** — filter the Cameras grid by Frigate
+  camera group. Frigate exposes groups in `/api/config` (`camera_groups`: name → list of cameras + icon/order).
+  Add a group picker/segmented filter on the Cameras tab (All + each group); persist the last-selected group.
+  Files: `SignalCamerasContainer` / cameras grid + `FrigateClient` config decode. Verify: build + grid filters.
 - [ ] **Frigate-style EXPANDABLE VERTICAL timeline [queued, owner request]** — drag the bottom bar UP to
   expand into a full vertical scrubbing timeline (fixed playhead line, minute ticks, zoom) like Frigate's.
   Mock the interaction (hdeck) first, then build. Gated behind: scrub preview validated.
