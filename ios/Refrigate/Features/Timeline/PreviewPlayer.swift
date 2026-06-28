@@ -14,10 +14,18 @@ import Foundation
 @MainActor
 @Observable
 final class PreviewPlayer {
+    enum State: Equatable {
+        case loading
+        /// Decodable; carries the clip's own (compressed) duration in seconds.
+        case ready(Double)
+        case failed(String)
+    }
+
     let player = AVPlayer()
-    /// True once the first frame is decodable — the caller only shows the preview
-    /// overlay when this is true, so a loading/failed preview never paints black.
-    private(set) var isReady = false
+    private(set) var state: State = .loading
+    /// The overlay shows the preview only when this is true, so a loading/failed
+    /// preview never paints black.
+    var isReady: Bool { if case .ready = state { return true }; return false }
 
     private var isShutDown = false
     private var statusObservation: NSKeyValueObservation?
@@ -45,12 +53,17 @@ final class PreviewPlayer {
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             Task { @MainActor in
                 guard let self, !self.isShutDown else { return }
-                if item.status == .readyToPlay {
-                    self.isReady = true
+                switch item.status {
+                case .readyToPlay:
+                    self.state = .ready(item.duration.isNumeric ? item.duration.seconds : 0)
                     if let fraction = self.pendingFraction {
                         self.pendingFraction = nil
                         self.seek(toFraction: fraction)
                     }
+                case .failed:
+                    self.state = .failed(Self.diagnose(item))
+                default:
+                    break
                 }
             }
         }
@@ -69,7 +82,7 @@ final class PreviewPlayer {
             return
         }
         let time = CMTime(seconds: clamped * item.duration.seconds, preferredTimescale: 600)
-        let tolerance = CMTime(seconds: 0.3, preferredTimescale: 600)
+        let tolerance = CMTime(seconds: 0.05, preferredTimescale: 600)
         player.seek(to: time, toleranceBefore: tolerance, toleranceAfter: tolerance)
     }
 
@@ -78,5 +91,18 @@ final class PreviewPlayer {
         statusObservation?.invalidate()
         statusObservation = nil
         player.replaceCurrentItem(with: nil)
+    }
+
+    /// AVPlayer's top-level error is vague; the HLS/HTTP error log carries the real
+    /// status + failing URL. Mirrors RecordedPlayer.diagnose so a failed preview is
+    /// debuggable on device (HTTP 503 vs 404 vs auth) rather than just "failed".
+    static func diagnose(_ item: AVPlayerItem) -> String {
+        let ns = item.error.map { $0 as NSError }
+        var detail = ns.map { "\($0.domain) \($0.code)" } ?? "failed"
+        if let event = item.errorLog()?.events.last, event.errorStatusCode > 0 {
+            let file = event.uri.flatMap { URL(string: $0)?.lastPathComponent } ?? "?"
+            detail = "HTTP \(event.errorStatusCode) · \(file) · \(detail)"
+        }
+        return detail
     }
 }

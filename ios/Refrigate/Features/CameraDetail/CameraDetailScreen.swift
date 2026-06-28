@@ -74,8 +74,9 @@ struct CameraDetailScreen: View {
         .onChange(of: scrubberVM.player?.state) { _, state in
             switch state {
             case .playing, .failed:
+                // Hide the overlay but keep the preview player WARM so the next
+                // drag is instant instead of re-generating the preview MP4.
                 previewActive = false
-                scrubberVM.endPreview()
             default:
                 break
             }
@@ -114,22 +115,49 @@ struct CameraDetailScreen: View {
     /// flashes black; non-interactive so it doesn't eat the scrubber's drag.
     @ViewBuilder
     private var previewOverlay: some View {
-        if previewActive, let preview = scrubberVM.previewPlayer, preview.isReady {
+        if previewActive, let preview = scrubberVM.previewPlayer {
             ZStack {
-                Color.black
-                RecordedPlayerLayer(player: preview.player)
-                    .aspectRatio(16.0 / 9.0, contentMode: .fit)
+                if preview.isReady {
+                    Color.black
+                    RecordedPlayerLayer(player: preview.player)
+                        .aspectRatio(16.0 / 9.0, contentMode: .fit)
+                } else {
+                    // Loading/failed: a translucent scrim over the live view (not
+                    // full black) + the diagnostic status so we can see whether the
+                    // preview even loads, and why it doesn't.
+                    Color.black.opacity(0.35)
+                    switch preview.state {
+                    case .loading:
+                        ProgressView().tint(.white)
+                    case .failed(let reason):
+                        Text("Preview unavailable · \(reason)")
+                            .font(.signal(11))
+                            .foregroundStyle(.white.opacity(0.9))
+                            .multilineTextAlignment(.center)
+                            .padding(Spacing.refL)
+                    case .ready:
+                        EmptyView()
+                    }
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .allowsHitTesting(false)
             .overlay(alignment: .topLeading) {
-                Text("PREVIEW")
+                Text(previewBadgeText(preview.state))
                     .font(.signal(10, .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(Color.black.opacity(0.5), in: Capsule())
                     .padding(Spacing.refM)
             }
+        }
+    }
+
+    private func previewBadgeText(_ state: PreviewPlayer.State) -> String {
+        switch state {
+        case .loading: return "PREVIEW · loading"
+        case .ready(let dur): return "PREVIEW · \(String(format: "%.1f", dur))s"
+        case .failed: return "PREVIEW · failed"
         }
     }
 
@@ -372,6 +400,8 @@ struct CameraDetailScreen: View {
         // Idempotent: the now-anchored chips call this even when already live.
         guard surfaceMode == .recorded else { return }
         scrubberVM.stopPlayback()
+        scrubberVM.endPreview()
+        previewActive = false
         configureAudio(forRecorded: false)
         surfaceMode = .live
         viewModel.start()
