@@ -126,11 +126,10 @@ struct CameraDetailScreen: View {
                     // Fill the width — Frigate's preview.mp4 aspect can differ from
                     // 16:9 and would otherwise pillarbox narrower than the live/recorded.
                     RecordedPlayerLayer(player: preview.player, videoGravity: .resizeAspectFill)
-                        // Mirror the shared pinch-zoom — including fill-when-zoomed —
-                        // so the preview stays magnified into the same spot you're
-                        // viewing (the overlay is non-interactive, so it reflects but
-                        // doesn't drive the zoom).
-                        .aspectRatio(16.0 / 9.0, contentMode: imageScale > 1.001 ? .fill : .fit)
+                        // Mirror the shared pinch-zoom (scale + pan) so the preview
+                        // stays magnified into the same spot you're viewing — the
+                        // overlay is non-interactive, so it reflects but doesn't drive.
+                        .aspectRatio(16.0 / 9.0, contentMode: .fit)
                         .scaleEffect(imageScale)
                         .offset(imageOffset)
                         .clipped()
