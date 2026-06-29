@@ -22,6 +22,13 @@ struct ReviewItem: Identifiable, Equatable, Sendable {
     /// IDs of the underlying detection events (for thumbnails / drill-in).
     let detectionIDs: [String]
     let hasBeenReviewed: Bool
+
+    /// Copy with a flipped reviewed flag — for optimistic UI before the reload.
+    func withReviewed(_ reviewed: Bool) -> ReviewItem {
+        ReviewItem(id: id, camera: camera, severity: severity, start: start, end: end,
+                   objects: objects, zones: zones, audio: audio,
+                   detectionIDs: detectionIDs, hasBeenReviewed: reviewed)
+    }
 }
 
 extension ReviewItem: Decodable {

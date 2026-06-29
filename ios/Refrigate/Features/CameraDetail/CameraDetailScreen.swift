@@ -10,6 +10,9 @@ struct CameraDetailScreen: View {
     let thumbnails: ThumbnailService
     let client: FrigateClient
     let interceptor: ReloginInterceptor
+    /// When set (e.g. opened from the Review feed), the surface opens directly in
+    /// recorded playback at this moment instead of live.
+    let initialRecordedDate: Date?
 
     @AppStorage("timelineDefaultWindowSeconds") private var defaultWindow: Double = 7200
     @Environment(\.scenePhase) private var scenePhase
@@ -30,15 +33,18 @@ struct CameraDetailScreen: View {
     private enum Surface { case live, recorded }
     /// Identifiable wrapper so a chosen export range can drive `.fullScreenCover(item:)`.
     private struct ExportClip: Identifiable { let id = UUID(); let url: URL }
+    /// One-shot guard so the initial recorded jump only happens on first appear.
+    @State private var didApplyInitialRecorded = false
 
     init(viewModel: CameraDetailViewModel, thumbnails: ThumbnailService, client: FrigateClient,
-         interceptor: ReloginInterceptor) {
+         interceptor: ReloginInterceptor, initialRecordedDate: Date? = nil) {
         _viewModel = State(initialValue: viewModel)
         _scrubberVM = State(initialValue: CameraScrubberViewModel(
             camera: viewModel.camera, client: client, interceptor: interceptor))
         self.thumbnails = thumbnails
         self.client = client
         self.interceptor = interceptor
+        self.initialRecordedDate = initialRecordedDate
     }
 
     var body: some View {
@@ -64,9 +70,15 @@ struct CameraDetailScreen: View {
             }
         }
         .task { scrubberVM.load() }
-        // Live by default — tapping a camera means "show me this camera, now."
+        // Live by default — tapping a camera means "show me this camera, now." But
+        // when opened from the Review feed, jump straight to that recorded moment.
         .onAppear {
-            if surfaceMode == .live { viewModel.start() }
+            if let initialRecordedDate, !didApplyInitialRecorded {
+                didApplyInitialRecorded = true
+                enterRecorded(initialRecordedDate)
+            } else if surfaceMode == .live {
+                viewModel.start()
+            }
         }
         .onDisappear {
             // Don't leave the audio session on .playback for the next screen.

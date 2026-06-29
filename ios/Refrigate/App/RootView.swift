@@ -1,7 +1,7 @@
 import SwiftUI
 
 private enum AppTab: Hashable {
-    case timeline, cameras, settings
+    case timeline, cameras, review, settings
 }
 
 @MainActor
@@ -192,6 +192,14 @@ private struct ConnectedRoot: View {
             }
             .tabItem { Label("Cameras", systemImage: "square.grid.2x2") }
             .tag(AppTab.cameras)
+
+            SignalReviewContainer(
+                interceptor: connected.interceptor,
+                client: connected.client,
+                thumbnails: connected.thumbnails
+            )
+            .tabItem { Label("Review", systemImage: "exclamationmark.bubble") }
+            .tag(AppTab.review)
 
             NavigationStack {
                 SignalSettingsScreen(
