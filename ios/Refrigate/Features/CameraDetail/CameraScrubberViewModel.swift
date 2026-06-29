@@ -104,10 +104,13 @@ final class CameraScrubberViewModel {
     /// Enter recorded playback at a wall-clock time: build the HLS player on the
     /// first seek, then seek to `date`.
     func seek(to date: Date) {
-        guard footageWindow != nil else { return }
-        // Clamp the target into the range that actually HAS footage.
-        let footageStart = footageSpans.first?.start ?? footageWindow!.lowerBound
-        let footageEnd = max(footageSpans.last?.end ?? footageWindow!.upperBound,
+        // Footage spans may not be loaded yet — e.g. opened straight into recorded
+        // playback from the Review feed before load() returns. Fall back to a window
+        // around the requested time; Frigate's /vod returns whatever footage exists
+        // there, so playback works without waiting for the day's recordings to merge.
+        let footageStart = footageSpans.first?.start ?? footageWindow?.lowerBound
+            ?? date.addingTimeInterval(-12 * 60 * 60)
+        let footageEnd = max(footageSpans.last?.end ?? footageWindow?.upperBound ?? Date(),
                              footageStart.addingTimeInterval(1))
         let target = min(max(date, footageStart), footageEnd)
         // Reuse the current player if the target is inside its VOD window.
