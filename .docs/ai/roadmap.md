@@ -255,11 +255,13 @@ these (2026-06-28); starting with the multi-camera wall.
     tile; iPad split-view wall (currently iPhone/compact grid only); stop wall streams when a detail is pushed.
   - Verify: build + 161 tests green; on-device feel (live needs the server).
 
-- [ ] **Review feed (alerts vs detections)** — `tier_floor: lead` · `complexity: L` · Frigate 0.14+
-  - Scope: mirror modern Frigate's main screen — `/api/review` grouped by severity (alert/detection), mark-reviewed.
-  - Files: `FrigateClient.review(...)` + model + decode tests; a Review screen (may augment/replace the Timeline tab); degrade to `/api/events` pre-0.14.
-  - Acceptance: review items load, filter by severity, open to footage, mark reviewed.
-  - Verify: build + decode tests + on-device.
+- [x] **Review feed — v1 done [build 37]** — `tier_floor: lead` · `complexity: L` · Frigate 0.14+
+  - New "Review" tab (owner-picked IA). `ReviewItem` + `FrigateClient.review`/`markReviewed`/`reviewThumbnailURL`
+    (verified vs Frigate source); `SignalReviewContainer` + `SignalReviewScreen` — day-grouped, ALERT/DETECT
+    badges, detection thumbnail, labels, unreviewed dot, pull-to-refresh, long-press mark-reviewed (optimistic).
+    Tap → `CameraDetailScreen(initialRecordedDate:)` opens recorded at the moment. +3 decode tests.
+  - **Follow-ups:** severity/unreviewed filter; iPad layout; preview.gif thumbnails; graceful pre-0.14 → `/api/events`.
+  - Verify: build + 163 tests; on-device (needs Frigate 0.14+).
 
 - [ ] **Picture-in-Picture + landscape** — `tier_floor: senior` · `complexity: M`
   - Scope: PiP for recorded playback (AVPlayer PiP) + fuller landscape; live PiP if feasible.
