@@ -235,16 +235,70 @@ and the TestFlight/App-Store release gate (REQUIRED — distribution target = Ap
   representative camera's footage (per-camera Scrubber is accurate); cookie is init-only (no
   mid-playback JWT refresh); "Latest" = recorded tail at load, not true-live. -->
 
-## Post-v1 (deferred by the 2026-06-13 scope cut)
-- [ ] Multi-camera live wall (N concurrent WebRTC streams)
-- [ ] Two-way audio (talkback) + PTZ control
-- [ ] Face / license-plate recognition surfacing in the event feed
-- [ ] Frigate Review API (alert|detection severity) instead of raw `/api/events`
-- [ ] Natural-language / semantic search, GenAI descriptions, widgets, multi-server
-- [ ] Off-LAN live WebRTC (TURN/ICE story) if ever needed
-- [ ] Notification actions, per-camera filtering, critical alerts (old Phase 2.1)
-- [ ] Native config screens — motion masks, zones (old Phase 5)
-- [ ] `/api/export` arbitrary-time-range export ("give footage to police" workflow)
+## Post-v1 — NVR Parity Feature Roadmap (product plan 2026-06-28)
+
+Gap analysis vs **Frigate UI · Scrypted NVR · Unifi Protect**. Refrigate is a FRIGATE
+client, so the menu is bounded by Frigate's API — HomeKit Secure Video, native
+multi-user sharing, and cloud accounts are OUT (wrong backend). Tiered by value ×
+feasibility. **Version-gated items note the minimum Frigate version — confirm against
+the live `/api/config` `version` before scoping.** Owner approved planning all of
+these (2026-06-28); starting with the multi-camera wall.
+
+### Tier 1 — build next (high value, feasible, on-brand)
+
+- [ ] **Multi-camera live wall** — `tier_floor: lead` · `complexity: L` · **STARTING NOW**
+  - Scope: one screen showing multiple cameras live at once (the #1 gap vs all three NVRs; today's grid is snapshots only).
+  - Approach: decided per owner — birdseye single-stream vs per-tile live WebRTC (capped, visible-only) vs fast-snapshot grid. See current-state for the pick.
+  - Files: new wall view under `Features/`; reuse `WebRTCPlayer`/`StreamCoordinator` + `CamerasDataSource`; an entry point (tab or button on Cameras).
+  - Acceptance: see N cameras live simultaneously; tap a tile → existing `CameraDetailScreen`; graceful degrade to snapshot/offline tile.
+  - Verify: build + 161 tests + on-device (live needs the server).
+
+- [ ] **Review feed (alerts vs detections)** — `tier_floor: lead` · `complexity: L` · Frigate 0.14+
+  - Scope: mirror modern Frigate's main screen — `/api/review` grouped by severity (alert/detection), mark-reviewed.
+  - Files: `FrigateClient.review(...)` + model + decode tests; a Review screen (may augment/replace the Timeline tab); degrade to `/api/events` pre-0.14.
+  - Acceptance: review items load, filter by severity, open to footage, mark reviewed.
+  - Verify: build + decode tests + on-device.
+
+- [ ] **Picture-in-Picture + landscape** — `tier_floor: senior` · `complexity: M`
+  - Scope: PiP for recorded playback (AVPlayer PiP) + fuller landscape; live PiP if feasible.
+  - Files: `RecordedPlayer`/`RecordedPlayerLayer` (`AVPictureInPictureController`), `CameraDetailScreen`.
+  - Acceptance: recorded playback continues in PiP when leaving the screen/backgrounding; landscape fills.
+  - Verify: build + on-device.
+
+- [ ] **Two-way talk / doorbell** — `tier_floor: lead` · `complexity: L`
+  - Scope: send mic audio to a speaker-capable camera/doorbell via go2rtc WebRTC; doorbell-ring handling.
+  - Files: `WebRTCPlayer`/`StreamCoordinator` (add send-audio track + mic capture + permission), CameraDetail talk button.
+  - Acceptance: hold-to-talk sends audio to a speaker camera; mic permission handled; no-op on cameras without a speaker.
+  - Verify: on-device (needs a speaker-capable camera).
+
+- [ ] **Custom-range export** — `tier_floor: senior` · `complexity: M`
+  - Scope: export an arbitrary scrubber time range to mp4 via Frigate `/api/export` (the "give footage to police" flow).
+  - Files: `FrigateClient` export endpoint, scrubber range-selection UI + share sheet.
+  - Acceptance: pick start/end on the scrubber → request export → share/save the mp4.
+  - Verify: build + on-device.
+
+### Tier 2 — strong, more effort or version-gated
+
+- [ ] **Semantic / smart search** — `complexity: M` · Frigate 0.14+. Search events by description/embedding.
+- [ ] **Face recognition + license-plate surfacing** — `complexity: M` · Frigate 0.15+. Show/filter recognized faces & plates in the feed.
+- [ ] **PTZ controls** — `complexity: M`. Pan/tilt/zoom + presets for ONVIF/PTZ cameras (via go2rtc/Frigate).
+- [ ] **Detection-zone overlay** — `complexity: M`. Draw Frigate's configured zones over live/recorded (read-only viz from config).
+- [ ] **System / health view** — `complexity: M`. Detector fps, storage, GPU, per-camera fps from the Frigate stats API.
+- [ ] **iOS widgets + Live Activities** — `complexity: L`. Snapshot widgets; doorbell-ring / recent-detection Live Activity.
+- [ ] **Notification actions + per-camera filtering + critical alerts** — `complexity: M`. (Folded in from the old Phase 2.1 backlog.)
+
+### Tier 3 — ecosystem polish / stretch
+
+- [ ] Apple Watch app (recent events + snapshots) — `complexity: L`.
+- [ ] Siri / App Intents ("show the front door") — `complexity: M`.
+- [ ] Audio-event surfacing (Frigate audio detection) — `complexity: S`.
+- [ ] StandBy snapshot mode — `complexity: S`.
+- [ ] Camera controls via MQTT (recording mode, detect on/off, floodlight/siren) — `complexity: M` · needs MQTT/config write.
+- [ ] Off-LAN live (TURN/ICE story) — `complexity: L` · only if remote live becomes a need.
+
+### Out of scope (wrong backend, not Frigate)
+HomeKit Secure Video · native multi-user sharing / guest access · cloud accounts.
+Native config *editing* (masks/zones/camera groups) — Frigate is the source of truth; we mirror, not edit (owner decision 2026-06-28).
 
 ## Milestones
 
