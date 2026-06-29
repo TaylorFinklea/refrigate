@@ -88,6 +88,36 @@ struct FrigateClient: Sendable {
         try await http.delete("/api/events/\(id)")
     }
 
+    /// Frigate Review feed (`GET /api/review`, 0.14+). Alerts + detections over a
+    /// time window. `reviewed: false` → only unreviewed; nil → all.
+    func review(cameras: [String] = [], severity: ReviewItem.Severity? = nil,
+                reviewed: Bool? = nil, before: Date? = nil, after: Date? = nil,
+                limit: Int = 100) async throws -> [ReviewItem] {
+        var items: [URLQueryItem] = [URLQueryItem(name: "limit", value: "\(limit)")]
+        if !cameras.isEmpty { items.append(.init(name: "cameras", value: cameras.joined(separator: ","))) }
+        if let severity { items.append(.init(name: "severity", value: severity.rawValue)) }
+        if let reviewed { items.append(.init(name: "reviewed", value: reviewed ? "1" : "0")) }
+        if let before { items.append(.init(name: "before", value: "\(Int(before.timeIntervalSince1970))")) }
+        if let after { items.append(.init(name: "after", value: "\(Int(after.timeIntervalSince1970))")) }
+        var components = URLComponents()
+        components.path = "/api/review"
+        components.queryItems = items
+        return try await http.get(components.string ?? "/api/review")
+    }
+
+    /// Mark review items reviewed/unreviewed (`POST /api/reviews/viewed`).
+    func markReviewed(ids: [String], reviewed: Bool = true) async throws {
+        struct Body: Encodable { let ids: [String]; let reviewed: Bool }
+        try await http.post("/api/reviews/viewed", body: Body(ids: ids, reviewed: reviewed))
+    }
+
+    /// A representative thumbnail for a review item: the first underlying detection
+    /// event's snapshot, falling back to the camera's latest frame.
+    func reviewThumbnailURL(_ item: ReviewItem) -> URL {
+        if let first = item.detectionIDs.first { return eventSnapshotURL(id: first) }
+        return snapshotURL(camera: item.camera)
+    }
+
     /// URL of an event's snapshot still.
     func eventSnapshotURL(id: String) -> URL {
         resolveFrigateURL("/api/events/\(id)/snapshot.jpg", against: http.baseURL)!

@@ -61,6 +61,41 @@ import Foundation
         let config = try JSONDecoder().decode(FrigateConfig.self, from: Data(json.utf8))
         #expect(config.groups.isEmpty)
     }
+
+    @Test func decodesReviewItem() throws {
+        let json = """
+        [
+          {
+            "id": "1719500000.1-abc",
+            "camera": "front_door",
+            "start_time": 1719500000.0,
+            "end_time": 1719500120.0,
+            "severity": "alert",
+            "thumb_path": "/media/frigate/clips/review/x.webp",
+            "has_been_reviewed": false,
+            "data": {"objects": ["person"], "zones": ["porch"], "audio": [], "detections": ["1719500000.123-evt"]}
+          }
+        ]
+        """
+        let items = try JSONDecoder().decode([ReviewItem].self, from: Data(json.utf8))
+        let r = try #require(items.first)
+        #expect(r.severity == .alert)
+        #expect(r.camera == "front_door")
+        #expect(r.objects == ["person"])
+        #expect(r.zones == ["porch"])
+        #expect(r.detectionIDs == ["1719500000.123-evt"])
+        #expect(r.hasBeenReviewed == false)
+        #expect(r.end != nil)
+    }
+
+    @Test func reviewItemToleratesMissingEndAndData() throws {
+        // In-progress segment: no end_time, no data, unknown severity.
+        let json = #"[{"id": "x", "camera": "yard", "start_time": 1719500000.0, "severity": "weird", "thumb_path": "p"}]"#
+        let r = try #require(try JSONDecoder().decode([ReviewItem].self, from: Data(json.utf8)).first)
+        #expect(r.end == nil)
+        #expect(r.objects.isEmpty)
+        #expect(r.severity == .detection) // unknown → detection
+    }
 }
 
 private final class BundleToken {}
