@@ -246,12 +246,14 @@ these (2026-06-28); starting with the multi-camera wall.
 
 ### Tier 1 — build next (high value, feasible, on-brand)
 
-- [ ] **Multi-camera live wall** — `tier_floor: lead` · `complexity: L` · **STARTING NOW**
-  - Scope: one screen showing multiple cameras live at once (the #1 gap vs all three NVRs; today's grid is snapshots only).
-  - Approach: decided per owner — birdseye single-stream vs per-tile live WebRTC (capped, visible-only) vs fast-snapshot grid. See current-state for the pick.
-  - Files: new wall view under `Features/`; reuse `WebRTCPlayer`/`StreamCoordinator` + `CamerasDataSource`; an entry point (tab or button on Cameras).
-  - Acceptance: see N cameras live simultaneously; tap a tile → existing `CameraDetailScreen`; graceful degrade to snapshot/offline tile.
-  - Verify: build + 161 tests + on-device (live needs the server).
+- [x] **Multi-camera live wall — v1 done [build 35]** — `tier_floor: lead` · `complexity: L`
+  - Per-tile live WebRTC (owner-picked over birdseye), as a **"Live" toggle on the Cameras grid** (not a new
+    screen): `LiveWallTile` reuses `WebRTCPlayer`/`StreamCoordinator`; each tile owns its OWN VM (no shared
+    player UIView); live only while on-screen (LazyVGrid + start/stop-on-appear) → concurrent decoders bounded
+    to visible. Snapshot behind during negotiate; tap → `CameraDetailScreen`; mode persisted; honors group filter.
+  - **Follow-ups:** explicit concurrency cap if many high-res tiles strain a device; birdseye as an "everything"
+    tile; iPad split-view wall (currently iPhone/compact grid only); stop wall streams when a detail is pushed.
+  - Verify: build + 161 tests green; on-device feel (live needs the server).
 
 - [ ] **Review feed (alerts vs detections)** — `tier_floor: lead` · `complexity: L` · Frigate 0.14+
   - Scope: mirror modern Frigate's main screen — `/api/review` grouped by severity (alert/detection), mark-reviewed.

@@ -5,7 +5,7 @@
 
 ## Branch
 
-`cold-start-thumbnail-cache` (off `in-app-credentials-editor`). **TestFlight build 34** (0.3.0).
+`cold-start-thumbnail-cache` (off `in-app-credentials-editor`). **TestFlight build 35** (0.3.0).
 Nothing pushed. `main` fast-forwarded LOCALLY to `in-app-credentials-editor` (current notifier, for HA)
 — awaiting user `git push origin main`.
 
