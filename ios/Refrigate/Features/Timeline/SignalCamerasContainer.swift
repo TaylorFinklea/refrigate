@@ -57,7 +57,8 @@ struct SignalCamerasContainer: View {
                 groups: dataSource.groups,
                 onSelect: select,
                 thumbnails: dataSource.thumbnails,
-                snapshotURL: { dataSource.snapshotURL(for: $0) }
+                snapshotURL: { dataSource.snapshotURL(for: $0) },
+                makeLiveViewModel: { dataSource.liveWallViewModel(for: $0) }
             )
             overlay
         }

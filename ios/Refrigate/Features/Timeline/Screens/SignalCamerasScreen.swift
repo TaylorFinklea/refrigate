@@ -8,6 +8,9 @@ struct SignalCamerasScreen: View {
     var onSelect: (CameraStatus) -> Void = { _ in }
     var thumbnails: ThumbnailService? = nil
     var snapshotURL: (CameraStatus) -> URL? = { _ in nil }
+    /// When provided, the grid offers a "Live" toggle that swaps snapshot tiles for
+    /// live WebRTC tiles (each built via this factory). nil → no live wall option.
+    var makeLiveViewModel: ((CameraStatus) -> CameraDetailViewModel)? = nil
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -18,6 +21,8 @@ struct SignalCamerasScreen: View {
     /// Selected camera-group name ("" = All). A stale name (group removed, or a
     /// different server) falls back to All via `activeGroup`.
     @AppStorage("camerasSelectedGroup") private var selectedGroup: String = ""
+    /// Live wall mode — tiles show live WebRTC instead of snapshots. Persisted.
+    @AppStorage("camerasLiveWall") private var liveMode: Bool = false
 
     @State private var showReorder = false
 
@@ -63,12 +68,19 @@ struct SignalCamerasScreen: View {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(visibleCameras) { camera in
-                        Button { onSelect(camera) } label: {
-                            SignalCameraTile(camera: camera,
-                                             snapshotURL: snapshotURL(camera),
-                                             thumbnails: thumbnails)
+                        if liveMode, let makeLiveViewModel {
+                            LiveWallTile(status: camera,
+                                         makeViewModel: makeLiveViewModel,
+                                         snapshotURL: snapshotURL(camera),
+                                         thumbnails: thumbnails) { onSelect(camera) }
+                        } else {
+                            Button { onSelect(camera) } label: {
+                                SignalCameraTile(camera: camera,
+                                                 snapshotURL: snapshotURL(camera),
+                                                 thumbnails: thumbnails)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 22)
@@ -94,6 +106,18 @@ struct SignalCamerasScreen: View {
             }
             Spacer()
             HStack(spacing: 8) {
+                // Live wall: swap snapshot tiles for live WebRTC tiles.
+                if makeLiveViewModel != nil {
+                    Button { liveMode.toggle() } label: {
+                        Image(systemName: liveMode ? "video.fill" : "video")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(liveMode ? Color.signalAccent : Color.signalMuted)
+                            .frame(width: 34, height: 34)
+                            .background(toolbarButtonBackground)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(liveMode ? "Show snapshots" : "Show live wall")
+                }
                 // Grid density: cycles 1→2→3→1 on compact width; decorative on iPad.
                 Button {
                     if horizontalSizeClass != .regular {

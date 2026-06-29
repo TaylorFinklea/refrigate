@@ -82,14 +82,26 @@ final class CamerasDataSource {
 
     func detailViewModel(for camera: Camera) -> CameraDetailViewModel {
         if let existing = detailViewModels[camera.name] { return existing }
-        let webrtc = WebRTCPlayer(signalingURL: client.webrtcURL(camera: camera.name))
-        let coordinator = StreamCoordinator(webrtc: webrtc, fallbackAfter: .seconds(6))
-        let viewModel = CameraDetailViewModel(camera: camera, coordinator: coordinator)
+        let viewModel = Self.makeLiveViewModel(for: camera, client: client)
         detailViewModels[camera.name] = viewModel
         return viewModel
     }
 
+    /// Build a fresh live view model (WebRTC + coordinator). Shared by the detail
+    /// cache above and the live wall — the wall needs its OWN instances (not the
+    /// cached detail ones), since a player's UIView can't be hosted in two places.
+    static func makeLiveViewModel(for camera: Camera, client: FrigateClient) -> CameraDetailViewModel {
+        let webrtc = WebRTCPlayer(signalingURL: client.webrtcURL(camera: camera.name))
+        let coordinator = StreamCoordinator(webrtc: webrtc, fallbackAfter: .seconds(6))
+        return CameraDetailViewModel(camera: camera, coordinator: coordinator)
+    }
+
     func snapshotURL(for camera: CameraStatus) -> URL {
         client.snapshotURL(camera: camera.id)
+    }
+
+    /// A live wall tile's own view model for `status` (separate from the detail cache).
+    func liveWallViewModel(for status: CameraStatus) -> CameraDetailViewModel {
+        Self.makeLiveViewModel(for: select(status), client: client)
     }
 }
