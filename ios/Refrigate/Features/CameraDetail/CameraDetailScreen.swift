@@ -23,8 +23,13 @@ struct CameraDetailScreen: View {
     /// surfaces — magnify into a spot and scrubbing keeps you zoomed there.
     @State private var imageScale: CGFloat = 1
     @State private var imageOffset: CGSize = .zero
+    /// Save-clip (custom-range export) flow on the recorded surface.
+    @State private var showExportOptions = false
+    @State private var exportClip: ExportClip?
 
     private enum Surface { case live, recorded }
+    /// Identifiable wrapper so a chosen export range can drive `.fullScreenCover(item:)`.
+    private struct ExportClip: Identifiable { let id = UUID(); let url: URL }
 
     init(viewModel: CameraDetailViewModel, thumbnails: ThumbnailService, client: FrigateClient,
          interceptor: ReloginInterceptor) {
@@ -293,8 +298,48 @@ struct CameraDetailScreen: View {
         .background(Color.black)
         .clipped()
         .overlay(alignment: .topLeading) { recStamp }
+        .overlay(alignment: .topTrailing) { exportButton }
         .overlay(alignment: .bottomLeading) { playPauseButton }
         .overlay(alignment: .bottomTrailing) { livePill }
+        .confirmationDialog("Save a clip centered on this moment",
+                            isPresented: $showExportOptions, titleVisibility: .visible) {
+            ForEach(exportDurations, id: \.seconds) { option in
+                Button(option.label) { exportClip = ExportClip(url: exportClipURL(duration: option.seconds)) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .fullScreenCover(item: $exportClip) { clip in
+            SignalClipPlayerView(clipURL: clip.url, onClose: { exportClip = nil })
+        }
+    }
+
+    /// Save/share a recording clip of a fixed duration centered on the playhead.
+    /// Reuses SignalClipPlayerView, which downloads + plays it and offers Share.
+    @ViewBuilder
+    private var exportButton: some View {
+        if scrubberVM.player != nil {
+            Button { showExportOptions = true } label: {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.refHeadline)
+                    .foregroundStyle(.white)
+                    .padding(Spacing.refS)
+                    .refGlassCircle(tint: .black.opacity(0.46), interactive: true)
+            }
+            .accessibilityLabel("Save clip")
+            .padding(Spacing.refM)
+        }
+    }
+
+    private var exportDurations: [(label: String, seconds: TimeInterval)] {
+        [("30 seconds", 30), ("1 minute", 60), ("5 minutes", 300), ("15 minutes", 900)]
+    }
+
+    private func exportClipURL(duration: TimeInterval) -> URL {
+        let center = scrubberVM.playheadDate ?? Date()
+        let half = duration / 2
+        return client.recordingClipURL(camera: viewModel.camera.name,
+                                       start: center.addingTimeInterval(-half),
+                                       end: center.addingTimeInterval(half))
     }
 
     @ViewBuilder
