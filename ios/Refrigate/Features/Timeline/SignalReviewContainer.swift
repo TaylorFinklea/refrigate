@@ -18,6 +18,10 @@ struct SignalReviewContainer: View {
 
     struct ReviewRoute: Hashable { let camera: String; let date: Date }
 
+    /// Open recorded playback a few seconds BEFORE the review start, so you see the
+    /// lead-up to the event rather than landing mid-action.
+    private let leadIn: TimeInterval = 5
+
     init(interceptor: ReloginInterceptor, client: FrigateClient, thumbnails: ThumbnailService) {
         self.interceptor = interceptor
         self.client = client
@@ -33,7 +37,7 @@ struct SignalReviewContainer: View {
                 state: state,
                 thumbnails: thumbnails,
                 thumbnailURL: { client.reviewThumbnailURL($0) },
-                onSelect: { path.append(ReviewRoute(camera: $0.camera, date: $0.start)) },
+                onSelect: { path.append(ReviewRoute(camera: $0.camera, date: $0.start.addingTimeInterval(-leadIn))) },
                 onMarkReviewed: { item in Task { await toggleReviewed(item) } },
                 onRefresh: { await load() }
             )
