@@ -51,7 +51,10 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
     private var stateContinuation: AsyncStream<StreamState>.Continuation
     private(set) var states: AsyncStream<StreamState>
 
-    init(signalingURL: URL) {
+    /// `videoContentMode` controls how the frame fills the view: `.scaleAspectFit`
+    /// (full frame, default — the detail/live surface) or `.scaleAspectFill` (fill +
+    /// crop edges — the live wall tiles).
+    init(signalingURL: URL, videoContentMode: UIView.ContentMode = .scaleAspectFit) {
         self.signalingURL = signalingURL
 
         // RTCInitializeSSL/RTCCleanupSSL are process-wide. Coupling them to
@@ -65,7 +68,7 @@ final class WebRTCPlayer: NSObject, StreamPlayer {
         self.factory = RTCPeerConnectionFactory(encoderFactory: encoder, decoderFactory: decoder)
 
         let mtl = RTCMTLVideoView()
-        mtl.videoContentMode = .scaleAspectFit
+        mtl.videoContentMode = videoContentMode
         // Transparent so a snapshot rendered behind the Metal view shows
         // through until the first decoded frame arrives. Without this the
         // Metal view paints solid black between init and first-frame
