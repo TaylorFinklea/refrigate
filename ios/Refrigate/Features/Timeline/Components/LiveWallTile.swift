@@ -30,12 +30,15 @@ struct LiveWallTile: View {
         Button(action: onSelect) {
             ZStack {
                 Color.black
-                // Snapshot sits behind the live video so the tile shows the latest
-                // still while WebRTC negotiates (or on the simulator / if it fails),
-                // instead of a black void. The Metal view covers it once frames land.
-                SignalSnapshot(url: snapshotURL, thumbnails: thumbnails, maxHeight: 480)
+                // Snapshot ONLY as the pre-roll/fallback (it scale-fills, so it can
+                // crop a non-16:9 camera). Once the live video is playing we hide it,
+                // so the full-frame (aspect-fit) WebRTC view sits on clean black bars
+                // instead of the cropped still peeking around it (the "cut off" look).
+                if viewModel.streamState != .playing {
+                    SignalSnapshot(url: snapshotURL, thumbnails: thumbnails, maxHeight: 480)
+                }
                 VideoSurface(viewProvider: { viewModel.playerView })
-                    .aspectRatio(16.0 / 9.0, contentMode: .fill)
+                    .aspectRatio(16.0 / 9.0, contentMode: .fit)
                 if case .connecting = viewModel.streamState {
                     ProgressView().tint(.white)
                 }
