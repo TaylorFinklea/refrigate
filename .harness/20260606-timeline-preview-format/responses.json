@@ -1,0 +1,12 @@
+{
+  "run": "20260606-timeline-preview-format",
+  "project": "refrigate",
+  "updated": "2026-06-06T01:44:38Z",
+  "responses": {
+    "timeline-preview-format": {
+      "block": "timeline-preview-format",
+      "value": "C - Adaptive probe and remember",
+      "at": "2026-06-06T01:44:38Z"
+    }
+  }
+}

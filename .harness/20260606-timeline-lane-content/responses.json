@@ -1,0 +1,12 @@
+{
+  "run": "20260606-timeline-lane-content",
+  "project": "refrigate",
+  "updated": "2026-06-06T01:42:03Z",
+  "responses": {
+    "timeline-lane-content": {
+      "block": "timeline-lane-content",
+      "value": "B - Events + motion (recommended)",
+      "at": "2026-06-06T01:42:03Z"
+    }
+  }
+}

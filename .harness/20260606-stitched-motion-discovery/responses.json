@@ -1,0 +1,12 @@
+{
+  "run": "20260606-stitched-motion-discovery",
+  "project": "refrigate",
+  "updated": "2026-06-06T01:19:09Z",
+  "responses": {
+    "first-preview-scope": {
+      "block": "first-preview-scope",
+      "value": "B - Timeline scrubbing first",
+      "at": "2026-06-06T01:19:09Z"
+    }
+  }
+}

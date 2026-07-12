@@ -1,0 +1,12 @@
+{
+  "run": "20260606-timeline-preview-behavior",
+  "project": "refrigate",
+  "updated": "2026-06-06T01:28:13Z",
+  "responses": {
+    "timeline-preview-behavior": {
+      "block": "timeline-preview-behavior",
+      "value": "A - Transition preview old→new (recommended)",
+      "at": "2026-06-06T01:28:13Z"
+    }
+  }
+}

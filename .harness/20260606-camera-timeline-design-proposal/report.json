@@ -1,0 +1,91 @@
+{
+  "schema": "harness-deck/report@1",
+  "id": "20260606-camera-timeline-design-proposal",
+  "project": "refrigate",
+  "harness": "codex",
+  "title": "Camera Detail Timeline design proposal",
+  "scope": "iOS timeline",
+  "kind": "idea",
+  "status": "answered",
+  "created": "2026-06-06T01:58:12Z",
+  "verdict": "Recommended first implementation: Camera Detail gets a remembered Live/Timeline mode, defaulting to Timeline, with a today-based events+motion lane and adaptive stitched transition previews.",
+  "meta": [
+    { "key": "entry point", "value": "Camera Detail Timeline" },
+    { "key": "mode behavior", "value": "Remember last mode, default Timeline" },
+    { "key": "scrub behavior", "value": "Old-to-new transition preview" },
+    { "key": "lane content", "value": "Events + motion now; recording-aware later" },
+    { "key": "preview format", "value": "Adaptive probe and remember" },
+    { "key": "range cap", "value": "Exact jump, capped near destination" },
+    { "key": "time scope", "value": "Today, anchored near now" }
+  ],
+  "blocks": [
+    {
+      "type": "prose",
+      "title": "Selected product direction",
+      "markdown": "Camera Detail becomes the first timeline surface. It opens in the user's last selected mode, defaulting to **Timeline**. The Timeline mode shows the selected camera's current local day, anchored near now, with an **events + motion** lane. When the user jumps or scrubs from one point to another, Refrigate plays a stitched transition preview for the old-to-new range, capped near the destination for large jumps.\n\nThis intentionally prioritizes the daily workflow you described: quickly seeing what changed without opening full recordings. A recording-aware lane is explicitly deferred as a follow-on layer."
+    },
+    {
+      "type": "compare",
+      "title": "Implementation approach",
+      "a": {
+        "tag": "recommended",
+        "title": "Preview-first Camera Detail Timeline",
+        "items": [
+          { "kind": "pro", "text": "Ships the daily review loop first: camera -> timeline -> bounce through stitched previews." },
+          { "kind": "pro", "text": "Reuses current Camera Detail, Events cache, FrigateClient, and existing media-player experience." },
+          { "kind": "pro", "text": "Keeps recording-aware timeline and event-detail animated hero as later layers instead of blocking the first release." },
+          { "kind": "con", "text": "Timeline is per-camera only at first; no top-level multi-camera timeline yet." }
+        ]
+      },
+      "b": {
+        "tag": "larger",
+        "title": "Full NVR Timeline System",
+        "items": [
+          { "kind": "pro", "text": "Closer to a complete Scrypted/Unifi-style review surface in one design." },
+          { "kind": "pro", "text": "Can model recording availability, event markers, and previews together from the start." },
+          { "kind": "con", "text": "Slower to first usable win and touches more navigation/data surfaces." },
+          { "kind": "con", "text": "Requires recording metadata and playback decisions before the stitched preview workflow is proven." }
+        ]
+      }
+    },
+    {
+      "type": "prose",
+      "title": "Screen design",
+      "markdown": "Camera Detail should get a compact **Live / Timeline** segmented control near the top of the screen. The selection persists with `@AppStorage` so the app remembers the last mode across camera opens and app launches. The initial default is Timeline.\n\nIn Timeline mode, the hero area is the stitched preview player. Below it is a horizontal, day-based timeline lane with motion availability blocks and event markers/labels. The playhead starts near now. Tapping or dragging to a new point cancels any in-flight preview load and requests the capped old-to-new transition preview."
+    },
+    {
+      "type": "prose",
+      "title": "Data and API design",
+      "markdown": "Add URL builders to `FrigateClient` for documented Frigate preview APIs:\n\n- `/:camera_name/start/:start_ts/end/:end_ts/preview.gif`\n- `/:camera_name/start/:start_ts/end/:end_ts/preview.mp4`\n- `/preview/:camera_name/start/:start_ts/end/:end_ts` for preview metadata when useful\n- `/events/:event_id/preview.gif` later for event-detail animated hero\n\nUse existing cached `CachedEvent` rows for event markers. For motion/preview availability, start with the preview metadata endpoint if it returns useful overlapping preview clips; otherwise the first lane can derive coarse availability from events and then refine once real-server behavior is observed."
+    },
+    {
+      "type": "prose",
+      "title": "Preview playback design",
+      "markdown": "Create a `TimelinePreviewLoader` / player boundary rather than embedding network logic in the view. It receives camera, start, end, and preferred format policy. The first time it runs for a server/device path, it probes preview MP4 and GIF, remembers the working choice, and uses that choice for subsequent previews. Failed loads fall back to the other format and then to a friendly empty state.\n\nFor range math: exact old-to-new previews are used while the jump is within the cap. If the jump exceeds the cap, the request window becomes the capped destination-side segment, because the user is landing at the new time. The first cap should be configurable in one place; use 60 seconds unless implementation testing shows Frigate returns previews too slowly."
+    },
+    {
+      "type": "table",
+      "title": "Acceptance criteria",
+      "columns": ["Area", "Acceptance"],
+      "rows": [
+        ["Navigation", "Opening a camera lands in Timeline mode by default; changing Live/Timeline persists for later camera opens."],
+        ["Timeline lane", "Timeline shows today for that camera, anchored near now, with event markers and motion/preview blocks where data exists."],
+        ["Preview interaction", "Moving the playhead requests a capped old-to-new stitched preview and cancels stale requests."],
+        ["Format behavior", "Preview playback probes MP4/GIF and remembers the working format; failed primary attempts fall back before showing failure."],
+        ["Fallbacks", "No-preview, server-error, and in-flight states have friendly UI and do not block switching back to Live."],
+        ["Later scope", "Recording-aware lane and event-detail animated preview are not required for the first implementation, but the boundaries leave room for them."]
+      ]
+    },
+    {
+      "type": "callout",
+      "level": "info",
+      "tag": "sources",
+      "markdown": "Frigate docs checked during discovery: range Preview GIF, range Preview MP4, Event Preview GIF, and preview metadata time-range endpoint. Links: https://docs.frigate.video/integrations/api/preview-gif-camera-name-start-start-ts-end-end-ts-preview-gif-get/ , https://docs.frigate.video/integrations/api/preview-mp-4-camera-name-start-start-ts-end-end-ts-preview-mp-4-get/ , https://docs.frigate.video/integrations/api/event-preview-events-event-id-preview-gif-get/ , https://docs.frigate.video/integrations/api/preview-ts-preview-camera-name-start-start-ts-end-end-ts-get/"
+    },
+    {
+      "type": "approval",
+      "id": "camera-timeline-design-approval",
+      "prompt": "Approve this Camera Detail Timeline design so I can write the repo design spec, or request changes before I formalize it."
+    }
+  ]
+}

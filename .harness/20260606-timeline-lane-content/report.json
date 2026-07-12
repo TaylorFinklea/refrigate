@@ -1,0 +1,57 @@
+{
+  "schema": "harness-deck/report@1",
+  "id": "20260606-timeline-lane-content",
+  "project": "refrigate",
+  "harness": "codex",
+  "title": "Timeline lane content",
+  "scope": "iOS camera detail",
+  "kind": "idea",
+  "status": "answered",
+  "created": "2026-06-06T01:29:30Z",
+  "verdict": "Choose what information the first timeline lane should show while preview scrubbing.",
+  "blocks": [
+    {
+      "type": "prose",
+      "title": "Decision context",
+      "markdown": "You chose **transition preview old→new**. When you jump from one point to another, the preview should show the stitched motion between those two points.\n\nThe next decision is what the timeline lane shows below the preview player. This affects the first data model: we can build a lightweight event/motion lane first, or include recording-availability context from the start."
+    },
+    {
+      "type": "html",
+      "title": "Lane sketches",
+      "html": "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:#f5f7fb;background:#0c1017;border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px\"><div style=\"border:1px solid #506b45;border-radius:12px;background:#151d14;overflow:hidden\"><div style=\"height:128px;position:relative;background:#10160f\"><div style=\"position:absolute;top:10px;left:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Motion blocks</div><div style=\"position:absolute;left:16px;right:16px;bottom:30px;height:6px;background:#394436;border-radius:999px\"><span style=\"position:absolute;left:8%;width:7%;height:6px;background:#a7d676;border-radius:999px\"></span><span style=\"position:absolute;left:28%;width:16%;height:6px;background:#a7d676;border-radius:999px\"></span><span style=\"position:absolute;left:63%;width:11%;height:6px;background:#a7d676;border-radius:999px\"></span></div></div><div style=\"padding:11px\"><b>A. Motion-only</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Show sparse motion/preview availability blocks. Cleanest fast-review lane.</p></div></div><div style=\"border:1px solid #3f567a;border-radius:12px;background:#141b25;overflow:hidden\"><div style=\"height:128px;position:relative;background:#101722\"><div style=\"position:absolute;top:10px;left:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Events + motion</div><div style=\"position:absolute;left:16px;right:16px;bottom:32px;height:6px;background:#384254;border-radius:999px\"><span style=\"position:absolute;left:8%;width:7%;height:6px;background:#7cb7ff;border-radius:999px\"></span><span style=\"position:absolute;left:28%;width:16%;height:6px;background:#a7d676;border-radius:999px\"></span><span style=\"position:absolute;left:63%;width:11%;height:6px;background:#a7d676;border-radius:999px\"></span><span style=\"position:absolute;left:31%;top:-18px;border-radius:999px;background:#7cb7ff;color:#07111e;font-size:10px;padding:2px 6px\">person</span><span style=\"position:absolute;left:64%;top:-18px;border-radius:999px;background:#e0b15d;color:#1b1104;font-size:10px;padding:2px 6px\">car</span></div></div><div style=\"padding:11px\"><b>B. Events + motion</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Motion lane with event labels/markers when Frigate has detections.</p></div></div><div style=\"border:1px solid #735642;border-radius:12px;background:#211914;overflow:hidden\"><div style=\"height:128px;position:relative;background:#18110d\"><div style=\"position:absolute;top:10px;left:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Recording + motion</div><div style=\"position:absolute;left:16px;right:16px;bottom:38px;height:14px;background:#3e3329;border-radius:4px\"><span style=\"position:absolute;left:0;width:100%;height:14px;background:#4b402f;border-radius:4px\"></span><span style=\"position:absolute;left:28%;width:16%;height:14px;background:#a7d676;border-radius:4px\"></span><span style=\"position:absolute;left:63%;width:11%;height:14px;background:#e0b15d;border-radius:4px\"></span></div><div style=\"position:absolute;left:16px;right:16px;bottom:24px;height:3px;background:#6d6048;border-radius:999px\"></div></div><div style=\"padding:11px\"><b>C. Recording-aware</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Show recording coverage plus motion/event overlays.</p></div></div></div>"
+    },
+    {
+      "type": "table",
+      "title": "Tradeoffs",
+      "columns": ["Option", "What it optimizes", "Cost"],
+      "rows": [
+        ["A - Motion-only", "Fast, uncluttered review. Closest to 'what changed?' with minimum UI/data complexity.", "Does not show object labels or full recording coverage."],
+        ["B - Events + motion", "Best daily-driver balance: see motion density and know which blocks are people/cars/events.", "Needs event data synchronized for the camera/day and a visual strategy for overlapping events."],
+        ["C - Recording-aware", "Most complete NVR timeline. Sets up future recording playback.", "Largest first slice; needs recording segment APIs/data and more layout work before preview scrubbing ships."]
+      ]
+    },
+    {
+      "type": "callout",
+      "level": "info",
+      "tag": "recommendation",
+      "markdown": "I recommend **B - Events + motion**. It still keeps the first version centered on fast motion preview, but event markers make the lane much more useful than anonymous motion blocks. Full recording coverage can come later when recording playback becomes part of the roadmap."
+    },
+    {
+      "type": "callout",
+      "level": "info",
+      "tag": "answered",
+      "markdown": "Selected: **B - Events + motion**. User also wants **C - Recording-aware lane** added later."
+    },
+    {
+      "type": "ask",
+      "id": "timeline-lane-content",
+      "prompt": "What should the first timeline lane show?",
+      "mode": "choice",
+      "options": [
+        "B - Events + motion (recommended)",
+        "A - Motion-only blocks",
+        "C - Recording-aware lane"
+      ]
+    }
+  ]
+}

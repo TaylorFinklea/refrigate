@@ -1,0 +1,56 @@
+{
+  "schema": "harness-deck/report@1",
+  "id": "20260606-timeline-time-scope",
+  "project": "refrigate",
+  "harness": "codex",
+  "title": "Camera timeline time scope",
+  "scope": "iOS camera detail",
+  "kind": "idea",
+  "status": "answered",
+  "created": "2026-06-06T01:52:30Z",
+  "verdict": "Choose what time range Camera Detail Timeline opens to and navigates by.",
+  "meta": [
+    { "key": "selected range behavior", "value": "Exact old→new jump, capped near destination." },
+    { "key": "selected format", "value": "Adaptive probe and remember." },
+    { "key": "selected lane", "value": "Events + motion now; recording-aware later." }
+  ],
+  "blocks": [
+    {
+      "type": "prose",
+      "title": "Decision context",
+      "markdown": "You chose exact old→new transition previews, capped near the destination. The last major UX decision is what time span the camera timeline shows when it opens.\n\nThis controls what event/motion metadata the app loads, how dense the lane feels, and how much the user has to navigate before they can start bouncing around."
+    },
+    {
+      "type": "html",
+      "title": "Time scope sketches",
+      "html": "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:#f5f7fb;background:#0c1017;border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px\"><div style=\"border:1px solid #48638c;border-radius:12px;background:#141b25;overflow:hidden\"><div style=\"height:126px;background:#101722;position:relative\"><div style=\"position:absolute;left:12px;top:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Today</div><div style=\"position:absolute;left:14px;right:14px;top:46px;display:flex;justify-content:space-between;font-size:10px;color:#9daac0\"><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>now</span></div><div style=\"position:absolute;left:16px;right:16px;top:68px;height:6px;background:#384254;border-radius:999px\"><span style=\"position:absolute;left:12%;width:7%;height:6px;background:#7cb7ff;border-radius:999px\"></span><span style=\"position:absolute;left:52%;width:13%;height:6px;background:#a7d676;border-radius:999px\"></span><span style=\"position:absolute;left:86%;width:8%;height:6px;background:#e0b15d;border-radius:999px\"></span></div></div><div style=\"padding:11px\"><b>A. Today, anchored to now</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Open current local day with playhead near now; day controls move backward/forward.</p></div></div><div style=\"border:1px solid #5b6945;border-radius:12px;background:#171d14;overflow:hidden\"><div style=\"height:126px;background:#10160f;position:relative\"><div style=\"position:absolute;left:12px;top:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Rolling 24h</div><div style=\"position:absolute;left:14px;right:14px;top:46px;display:flex;justify-content:space-between;font-size:10px;color:#aeb8c8\"><span>-24h</span><span>-18h</span><span>-12h</span><span>-6h</span><span>now</span></div><div style=\"position:absolute;left:16px;right:16px;top:68px;height:6px;background:#3e4938;border-radius:999px\"><span style=\"position:absolute;left:19%;width:14%;height:6px;background:#a7d676;border-radius:999px\"></span><span style=\"position:absolute;left:65%;width:11%;height:6px;background:#e0b15d;border-radius:999px\"></span></div></div><div style=\"padding:11px\"><b>B. Rolling last 24h</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Always open the last 24 hours ending now; older history is a backward page.</p></div></div><div style=\"border:1px solid #735642;border-radius:12px;background:#211914;overflow:hidden\"><div style=\"height:126px;background:#18110d;position:relative\"><div style=\"position:absolute;left:12px;top:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Last active span</div><div style=\"position:absolute;left:16px;right:16px;top:68px;height:6px;background:#4d3c31;border-radius:999px\"><span style=\"position:absolute;left:34%;width:8%;height:6px;background:#e0b15d;border-radius:999px\"></span><span style=\"position:absolute;left:59%;width:15%;height:6px;background:#a7d676;border-radius:999px\"></span><span style=\"position:absolute;left:62%;top:-7px;width:18px;height:18px;border-radius:50%;background:#fff\"></span></div></div><div style=\"padding:11px\"><b>C. Remember last camera time</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Each camera opens where you left that camera’s timeline.</p></div></div></div>"
+    },
+    {
+      "type": "table",
+      "title": "Tradeoffs",
+      "columns": ["Option", "Pros", "Cons"],
+      "rows": [
+        ["A - Today, anchored to now", "Matches calendar mental model; easy day picker; good for reviewing today’s motion.", "At midnight the day starts sparse; late-night review may need yesterday switch."],
+        ["B - Rolling last 24h", "Always dense enough and centered on recent activity; fewer date edge cases.", "Less like a normal NVR day timeline; date labels can be harder to scan."],
+        ["C - Remember last camera time", "Best for repeated investigation; each camera resumes exactly where you were.", "Can feel stale if you just want the latest activity; still needs a sensible first-run default."]
+      ]
+    },
+    {
+      "type": "callout",
+      "level": "info",
+      "tag": "recommendation",
+      "markdown": "I recommend **A - Today, anchored to now**, plus remember the last playhead while the app session is active. It keeps the first version simple and calendar-readable, and we can add per-camera resume later if you miss it."
+    },
+    {
+      "type": "ask",
+      "id": "timeline-time-scope",
+      "prompt": "What time scope should Camera Detail Timeline open to?",
+      "mode": "choice",
+      "options": [
+        "A - Today, anchored near now (recommended)",
+        "B - Rolling last 24 hours",
+        "C - Remember last camera time"
+      ]
+    }
+  ]
+}

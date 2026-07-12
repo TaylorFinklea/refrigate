@@ -1,0 +1,52 @@
+{
+  "schema": "harness-deck/report@1",
+  "id": "20260606-camera-detail-timeline-mode",
+  "project": "refrigate",
+  "harness": "codex",
+  "title": "Camera detail timeline mode",
+  "scope": "iOS camera detail",
+  "kind": "idea",
+  "status": "answered",
+  "created": "2026-06-06T01:23:30Z",
+  "verdict": "Choose how Camera Detail switches between Live and Timeline.",
+  "blocks": [
+    {
+      "type": "prose",
+      "title": "Decision context",
+      "markdown": "You chose **Camera detail timeline** as the first timeline surface. That means Camera Detail becomes a two-mode screen: the existing Live view and a new Timeline review view.\n\nThe key decision is what users see first when they tap a camera, and whether the app remembers their preference. This affects how fast your daily review workflow feels and how much we disrupt the existing live-camera behavior."
+    },
+    {
+      "type": "html",
+      "title": "Mode behavior sketches",
+      "html": "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:#f5f7fb;background:#0d1118;border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px\"><div style=\"border:1px solid #365075;border-radius:12px;background:#141b27;overflow:hidden\"><div style=\"height:130px;background:linear-gradient(135deg,#17263a,#0d1118);position:relative\"><div style=\"position:absolute;top:10px;left:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Live opens first</div><div style=\"position:absolute;top:42px;left:22px;right:22px;height:46px;border-radius:8px;background:#283b55\"></div><div style=\"position:absolute;bottom:14px;left:40px;right:40px;height:22px;border-radius:999px;border:1px solid #516478;display:flex;font-size:11px;overflow:hidden\"><span style=\"flex:1;background:#7cb7ff;color:#06101d;text-align:center;padding-top:4px\">Live</span><span style=\"flex:1;text-align:center;padding-top:4px;color:#bcc8d8\">Timeline</span></div></div><div style=\"padding:11px\"><b>A. Live first</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Preserve current camera-tap behavior; timeline is one tap away.</p></div></div><div style=\"border:1px solid #4e6b42;border-radius:12px;background:#151f18;overflow:hidden\"><div style=\"height:130px;background:linear-gradient(135deg,#172719,#0d1118);position:relative\"><div style=\"position:absolute;top:10px;left:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Timeline opens first</div><div style=\"position:absolute;left:18px;right:18px;top:44px;height:5px;border-radius:999px;background:#3d4a3f\"><span style=\"position:absolute;left:15%;width:16%;height:5px;border-radius:999px;background:#a7d676\"></span><span style=\"position:absolute;left:56%;width:12%;height:5px;border-radius:999px;background:#e0b15d\"></span></div><div style=\"position:absolute;bottom:14px;left:40px;right:40px;height:22px;border-radius:999px;border:1px solid #516478;display:flex;font-size:11px;overflow:hidden\"><span style=\"flex:1;text-align:center;padding-top:4px;color:#bcc8d8\">Live</span><span style=\"flex:1;background:#a7d676;color:#07150b;text-align:center;padding-top:4px\">Timeline</span></div></div><div style=\"padding:11px\"><b>B. Timeline first</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Optimize for review; Live is still available but secondary.</p></div></div><div style=\"border:1px solid #7a6844;border-radius:12px;background:#211c13;overflow:hidden\"><div style=\"height:130px;background:linear-gradient(135deg,#2a2212,#0d1118);position:relative\"><div style=\"position:absolute;top:10px;left:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Remember last mode</div><div style=\"position:absolute;left:18px;right:18px;top:42px;height:46px;border-radius:8px;background:#2f2818\"></div><div style=\"position:absolute;bottom:14px;left:40px;right:40px;height:22px;border-radius:999px;border:1px solid #716348;display:flex;font-size:11px;overflow:hidden\"><span style=\"flex:1;text-align:center;padding-top:4px;color:#d7c8ad\">Live</span><span style=\"flex:1;background:#e0b15d;color:#1b1104;text-align:center;padding-top:4px\">Timeline</span></div></div><div style=\"padding:11px\"><b>C. Remember mode</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Use a Live/Timeline toggle and reopen to whichever mode you used last.</p></div></div></div>"
+    },
+    {
+      "type": "table",
+      "title": "Tradeoffs",
+      "columns": ["Option", "Pros", "Cons"],
+      "rows": [
+        ["A - Live first", "Least disruptive; existing Camera Detail remains familiar.", "Your preferred stitched-preview workflow is hidden behind an extra tap every time."],
+        ["B - Timeline first", "Fastest for your stated daily review behavior.", "Users who tap a camera expecting live video must switch modes."],
+        ["C - Remember mode", "Adapts to your actual use; first run can still default to Timeline or Live.", "Slightly more state, and first-run default still needs a decision."]
+      ]
+    },
+    {
+      "type": "callout",
+      "level": "info",
+      "tag": "recommendation",
+      "markdown": "I recommend **C - Remember mode**, with the first-run default set to **Timeline** for your install. It preserves Live as a peer mode, but after you start using the timeline workflow the app keeps opening there. This is also easy to make per-device via `@AppStorage`."
+    },
+    {
+      "type": "ask",
+      "id": "camera-detail-mode",
+      "prompt": "When opening a camera, which Live/Timeline behavior should we design for?",
+      "mode": "choice",
+      "options": [
+        "C - Remember last mode, default Timeline (recommended)",
+        "B - Always open Timeline first",
+        "A - Always open Live first",
+        "C - Remember last mode, default Live"
+      ]
+    }
+  ]
+}

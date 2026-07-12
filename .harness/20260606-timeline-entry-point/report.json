@@ -1,0 +1,51 @@
+{
+  "schema": "harness-deck/report@1",
+  "id": "20260606-timeline-entry-point",
+  "project": "refrigate",
+  "harness": "codex",
+  "title": "Timeline preview entry point",
+  "scope": "iOS timeline",
+  "kind": "idea",
+  "status": "answered",
+  "created": "2026-06-06T01:20:00Z",
+  "verdict": "Choose where the first timeline preview surface should live.",
+  "blocks": [
+    {
+      "type": "prose",
+      "title": "Decision context",
+      "markdown": "You chose **Timeline scrubbing first**. The next product decision is where that timeline lives in the app, because it changes the first screen we build and how much of the current Events flow we touch.\n\nThe core behavior is the same in all options: pick or land on a camera, move through time, and show a fast stitched preview for the selected camera/time window instead of opening full recordings."
+    },
+    {
+      "type": "html",
+      "title": "Entry point sketches",
+      "html": "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:#f5f7fb;background:#0c1017;border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px\"><div style=\"border:1px solid #334055;border-radius:12px;background:#151b25;overflow:hidden\"><div style=\"height:120px;background:#101722;position:relative\"><div style=\"position:absolute;top:10px;left:10px;font-size:12px;background:#0009;border-radius:999px;padding:4px 9px\">Cameras → Timeline</div><div style=\"position:absolute;left:12px;right:12px;bottom:18px;height:5px;background:#394255;border-radius:999px\"><span style=\"position:absolute;left:20%;width:18%;height:5px;background:#7cb7ff;border-radius:999px\"></span><span style=\"position:absolute;left:55%;width:12%;height:5px;background:#e0b15d;border-radius:999px\"></span></div></div><div style=\"padding:11px\"><b>A. Camera detail timeline</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Open a camera, switch from Live to Timeline, scrub that camera.</p></div></div><div style=\"border:1px solid #44603e;border-radius:12px;background:#151f18;overflow:hidden\"><div style=\"height:120px;background:#101a13;position:relative\"><div style=\"position:absolute;top:10px;left:10px;font-size:12px;background:#0009;border-radius:999px;padding:4px 9px\">New Timeline tab</div><div style=\"position:absolute;left:14px;right:14px;top:42px;height:48px;border-radius:8px;background:#263627\"></div><div style=\"position:absolute;left:14px;right:14px;bottom:16px;height:5px;background:#3f4d41;border-radius:999px\"><span style=\"position:absolute;left:35%;width:20%;height:5px;background:#a7d676;border-radius:999px\"></span></div></div><div style=\"padding:11px\"><b>B. Dedicated Timeline tab</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Bottom/sidebar tab for camera picker + date/time scrubber.</p></div></div><div style=\"border:1px solid #4f425e;border-radius:12px;background:#1a1622;overflow:hidden\"><div style=\"height:120px;background:#15101d;position:relative\"><div style=\"position:absolute;top:10px;left:10px;font-size:12px;background:#0009;border-radius:999px;padding:4px 9px\">Events → nearby timeline</div><div style=\"position:absolute;left:12px;right:12px;bottom:16px;height:44px;border-radius:8px;background:#2a2036\"></div><div style=\"position:absolute;left:42%;top:28px;width:22px;height:64px;border:2px solid #d7b3ff;border-radius:6px\"></div></div><div style=\"padding:11px\"><b>C. Event-adjacent timeline</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Open event, timeline is centered around that event's camera/time.</p></div></div></div>"
+    },
+    {
+      "type": "table",
+      "title": "Tradeoffs",
+      "columns": ["Option", "Good for", "Cost"],
+      "rows": [
+        ["A - Camera detail timeline", "Natural from Cameras, keeps per-camera context, does not add another tab yet.", "Live view and timeline share Camera Detail, so we need a clear segmented control."],
+        ["B - Dedicated Timeline tab", "Most Scrypted/Unifi-like as a primary daily workflow; easiest to grow into multi-camera/day browsing.", "Adds a new top-level tab and needs camera/date state from day one."],
+        ["C - Event-adjacent timeline", "Fastest path from current Events flow and useful for checking before/after an alert.", "Less useful as the main 'bounce around the day' workflow you described."]
+      ]
+    },
+    {
+      "type": "callout",
+      "level": "info",
+      "tag": "recommendation",
+      "markdown": "I recommend **B - Dedicated Timeline tab** if this is genuinely one of your most-used workflows. It treats timeline review as a first-class product surface instead of hiding it behind Cameras or Events, and it gives us room for camera picker, date navigation, speed-preview, and later full recording playback."
+    },
+    {
+      "type": "ask",
+      "id": "timeline-entry-point",
+      "prompt": "Where should the first timeline preview surface live?",
+      "mode": "choice",
+      "options": [
+        "B - Dedicated Timeline tab (recommended)",
+        "A - Camera detail timeline",
+        "C - Event-adjacent timeline"
+      ]
+    }
+  ]
+}

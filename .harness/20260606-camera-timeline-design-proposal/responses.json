@@ -1,0 +1,12 @@
+{
+  "run": "20260606-camera-timeline-design-proposal",
+  "project": "refrigate",
+  "updated": "2026-06-06T02:37:27Z",
+  "responses": {
+    "camera-timeline-design-approval": {
+      "block": "camera-timeline-design-approval",
+      "value": "approved",
+      "at": "2026-06-06T02:37:27Z"
+    }
+  }
+}

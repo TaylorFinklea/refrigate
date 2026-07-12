@@ -1,0 +1,51 @@
+{
+  "schema": "harness-deck/report@1",
+  "id": "20260606-timeline-preview-behavior",
+  "project": "refrigate",
+  "harness": "codex",
+  "title": "Timeline preview scrub behavior",
+  "scope": "iOS camera detail",
+  "kind": "idea",
+  "status": "answered",
+  "created": "2026-06-06T01:26:30Z",
+  "verdict": "Choose what preview plays when the user jumps or scrubs the timeline.",
+  "blocks": [
+    {
+      "type": "prose",
+      "title": "Decision context",
+      "markdown": "You chose Camera Detail as the first timeline surface, with the screen remembering Live vs Timeline and defaulting to Timeline. The next decision is the core interaction: when you move the timeline playhead, what animated preview should immediately play?\n\nFrigate gives us range preview endpoints (`/:camera/start/:start/end/:end/preview.gif` and `.mp4`), so the app can request either a small window around the destination or a larger range between two points. This choice affects perceived speed, network cost, cache strategy, and how much state the timeline owns."
+    },
+    {
+      "type": "html",
+      "title": "Interaction sketches",
+      "html": "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:#f5f7fb;background:#0c1017;border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px\"><div style=\"border:1px solid #5b6945;border-radius:12px;background:#171d14;overflow:hidden\"><div style=\"height:130px;position:relative;background:#10160f\"><div style=\"position:absolute;top:10px;left:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Between old → new</div><div style=\"position:absolute;left:18px;right:18px;top:58px;height:5px;background:#3e4938;border-radius:999px\"><span style=\"position:absolute;left:18%;width:44%;height:5px;background:#a7d676;border-radius:999px\"></span><span style=\"position:absolute;left:18%;top:-6px;width:17px;height:17px;border-radius:50%;background:#eff7e8\"></span><span style=\"position:absolute;left:62%;top:-6px;width:17px;height:17px;border-radius:50%;background:#e0b15d\"></span></div></div><div style=\"padding:11px\"><b>A. Transition preview</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Tap 2:10 from 1:50 and play a stitched speed preview across 1:50–2:10, then land.</p></div></div><div style=\"border:1px solid #3f5377;border-radius:12px;background:#141a25;overflow:hidden\"><div style=\"height:130px;position:relative;background:#101722\"><div style=\"position:absolute;top:10px;left:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Around destination</div><div style=\"position:absolute;left:18px;right:18px;top:58px;height:5px;background:#384254;border-radius:999px\"><span style=\"position:absolute;left:55%;width:10%;height:5px;background:#7cb7ff;border-radius:999px\"></span><span style=\"position:absolute;left:59%;top:-6px;width:17px;height:17px;border-radius:50%;background:#eff7ff\"></span></div></div><div style=\"padding:11px\"><b>B. Destination preview</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Tap 2:10 and play a fixed preview window around 2:10, regardless of the old playhead.</p></div></div><div style=\"border:1px solid #735642;border-radius:12px;background:#211914;overflow:hidden\"><div style=\"height:130px;position:relative;background:#18110d\"><div style=\"position:absolute;top:10px;left:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Drag selects range</div><div style=\"position:absolute;left:18px;right:18px;top:58px;height:5px;background:#4d3c31;border-radius:999px\"><span style=\"position:absolute;left:30%;width:32%;height:5px;background:#e0b15d;border-radius:999px\"></span><span style=\"position:absolute;left:30%;top:-8px;width:2px;height:21px;background:#fff\"></span><span style=\"position:absolute;left:62%;top:-8px;width:2px;height:21px;background:#fff\"></span></div></div><div style=\"padding:11px\"><b>C. Explicit range</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">User selects a start/end span and plays that range as a stitched preview.</p></div></div></div>"
+    },
+    {
+      "type": "table",
+      "title": "Tradeoffs",
+      "columns": ["Option", "Feels like", "Engineering shape"],
+      "rows": [
+        ["A - Transition preview", "Closest to your description: bouncing around the timeline shows what changed between where you were and where you went.", "Needs previous playhead state, min/max duration caps, cancellation, and cache keys for ranges."],
+        ["B - Destination preview", "Fast and predictable: every playhead move shows the motion around the selected time.", "Simpler range math and caching; less Scrypted-like for big jumps."],
+        ["C - Explicit range", "Power-user review/export style.", "More controls before the feature feels useful; probably not the first daily-driver interaction."]
+      ]
+    },
+    {
+      "type": "callout",
+      "level": "info",
+      "tag": "recommendation",
+      "markdown": "I recommend **A - Transition preview** as the product target, with a guardrail: cap the generated range, for example 30–60 seconds, so a huge jump does not request a massive preview. If the jump is larger than the cap, preview the last segment before the destination or show a compressed sampled range, depending on what Frigate returns quickly enough."
+    },
+    {
+      "type": "ask",
+      "id": "timeline-preview-behavior",
+      "prompt": "When you jump or scrub the timeline, what preview should play first?",
+      "mode": "choice",
+      "options": [
+        "A - Transition preview old→new (recommended)",
+        "B - Destination-centered preview",
+        "C - Explicit selected range preview"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "schema": "harness-deck/report@1",
+  "id": "20260613-v1-readiness-plan",
+  "project": "refrigate",
+  "harness": "claude-code",
+  "agent": "claude-opus-4-8",
+  "title": "Road to v1.0 — readiness review + 7-phase plan",
+  "scope": "v1 release",
+  "kind": "roadmap",
+  "status": "done",
+  "created": "2026-06-13T19:49:59Z",
+  "verdict": "core loop unverified on real hardware — verify-then-build, 7 phases to v1",
+  "meta": [
+    { "key": "review", "value": "13 agents · 7 code reviews + 3 competitive dossiers + synth/critique/final" },
+    { "key": "tokens", "value": "~1.18M" },
+    { "key": "workflow", "value": "wf_827b7380-f6d" },
+    { "key": "spec", "value": ".docs/ai/phases/v1-readiness-spec.md" }
+  ],
+  "blocks": [
+    {
+      "type": "prose",
+      "title": "Verdict",
+      "markdown": "Refrigate is a **well-built codebase** — clean Observation/MVVM, layered + testable networking, serious actor concurrency, ~100 iOS tests + 8 Go packages passing `-race` — that is **not yet a trustworthy daily-driver v1**, because **nothing in the push or live-streaming path has been verified on real hardware against the owner's authenticated server**.\n\nIt's a polished **~v0.8 of the events/notifications half** and a **~v0.4 of the live/recordings half**. The path to v1 is *verify-and-harden what exists first*, then close the highest-value gaps, then ship recordings scrub + the App Store gate.\n\n> Benchmarked against **Scrypted NVR** and **UniFi Protect**: v1's bar is reliability + polish on the core loop, not breadth."
+    },
+    {
+      "type": "metrics",
+      "title": "Dimension health (verified in source) + gap counts",
+      "metrics": [
+        { "label": "Must-have gaps", "value": "18" },
+        { "label": "Should-have", "value": "15" },
+        { "label": "Could-have", "value": "14" },
+        { "label": "Won't (v1)", "value": "7" }
+      ],
+      "bars": [
+        { "label": "iOS architecture & code quality", "pct": 80, "color": "green" },
+        { "label": "Go notifier service", "pct": 80, "color": "green" },
+        { "label": "iOS feature completeness", "pct": 60, "color": "yellow" },
+        { "label": "Security & release readiness", "pct": 60, "color": "yellow" },
+        { "label": "Test coverage & quality", "pct": 60, "color": "yellow" },
+        { "label": "UX, navigation & polish", "pct": 60, "color": "yellow" },
+        { "label": "Live-view & streaming reliability", "pct": 40, "color": "red" }
+      ]
+    },
+    {
+      "type": "risks",
+      "title": "Confirmed defects (verified at file:line — fix before verifying on top of them)",
+      "risks": [
+        { "severity": "crit", "label": "Core live + push loop never run on real hardware/APNs/MQTT", "pct": 95 },
+        { "severity": "crit", "label": "MQTT randomized ClientID + CleanSession=true can silently drop alerts on reconnect (subscriber.go:23)", "pct": 90 },
+        { "severity": "high", "label": "Event score decodes wrong field — shows 0%; passing test is a false negative (FrigateEvent.swift:49)", "pct": 75 },
+        { "severity": "high", "label": "Filter labels hardcoded to 6 — silently hides other tracked detections (RootView.swift:187)", "pct": 75 },
+        { "severity": "high", "label": "ICE-failure detection is an empty stub; .playing fires on track-attach not first frame (WebRTCPlayer.swift:264,322)", "pct": 78 },
+        { "severity": "high", "label": "Audio session configured but setActive never called — remote audio won't route (AppAudioSessionConfigurator.swift:19)", "pct": 70 },
+        { "severity": "high", "label": "Snapshot cache in-memory 10-min TTL — restart/late-open push → text-only (cache.go, main.go:52)", "pct": 70 },
+        { "severity": "high", "label": "http:// default + no ATS dict → hard first-run failure to a public host (ConnectionViewModel.swift:97)", "pct": 68 },
+        { "severity": "med", "label": "6s live negotiation timeout is dead code in Camera Detail (StreamCoordinator.swift:43)", "pct": 50 },
+        { "severity": "med", "label": "Empty-detections alert: no thumbnail AND no eventId → tap deep-links to nothing (dispatcher.go:75,155)", "pct": 50 },
+        { "severity": "med", "label": "Sign-out leaves JWT cookie in HTTPCookieStorage; deregister is fire-and-forget (RootView.swift:128)", "pct": 48 },
+        { "severity": "med", "label": "Dependency graph (incl. ThumbnailService actor cache) rebuilt every RootView body pass (RootView.swift:45)", "pct": 45 },
+        { "severity": "low", "label": "Info.plist 1.0/1 literals override project.yml 0.1.0", "pct": 25 }
+      ],
+      "callouts": [
+        { "level": "warn", "tag": "verify", "markdown": "A naive happy-path smoke (clean alert, detections present, opened immediately) **passes while the real failures hide** — delayed-open, motion-only/empty-detections, and off-LAN-ATS surface out of phase. Phase 0's smoke must deliberately exercise those." }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Gap matrix — must-haves (S = Scrypted · U = UniFi · API = Frigate supports)",
+      "columns": ["Feature", "Today", "S", "U", "API", "Phase"],
+      "rows": [
+        ["Single-camera live view", "partial (never decoded on HW)", "✓", "✓", "yes", "0/1"],
+        ["Live failure detection / recovery", "missing (ICE stub)", "✓", "✓", "yes", "1"],
+        ["Live negotiation timeout", "missing (dead code)", "✓", "✓", "yes", "1"],
+        ["Live audio (activate session)", "partial (no setActive)", "✓", "✓", "yes", "1"],
+        ["Event review feed", "done", "✓", "✓", "yes", "—"],
+        ["Event score correctness", "missing (bug)", "✓", "✓", "yes", "0"],
+        ["Smart-detection filtering", "partial (hardcoded six)", "✓", "✓", "yes", "0"],
+        ["Continuous recordings + scrub", "partial (preview only)", "✓", "✓", "yes", "6"],
+        ["Camera Timeline verified (auth)", "partial (demo-only)", "✓", "✓", "yes", "0"],
+        ["Rich push + thumbnail + deep-link", "partial (unverified)", "✓", "✓", "yes", "0/3"],
+        ["Notification delivery reliability", "partial (can drop)", "✓", "✓", "yes", "3"],
+        ["Fullscreen / landscape / zoom", "missing", "✓", "✓", "yes", "2"],
+        ["https default + ATS + cert guidance", "missing", "✓", "✓", "yes", "0"],
+        ["Sign-out cookie + deregister", "missing", "✓", "✓", "yes", "4"],
+        ["Version single-source + CI", "missing", "—", "—", "—", "4"],
+        ["Privacy manifest + export-compliance", "missing", "—", "—", "—", "5"]
+      ]
+    },
+    {
+      "type": "recommendations",
+      "title": "The 7 phases (all required for v1 — owner chose recordings + App Store in scope)",
+      "items": [
+        { "id": "p0", "owner": "Phase 0 · M", "markdown": "**Ground-truth verification.** Fold in prereq fixes first (score decode, filter labels, https+ATS), then smoke the push pipeline *exercising real failure modes* (delayed-open, motion-only, sandbox+production), on-device WebRTC decoded-frame + audio-on-unmute (LAN), and the authenticated Camera Timeline. Log every failure as a located task." },
+        { "id": "p1", "owner": "Phase 1 · L", "markdown": "**Live-view reliability hardening.** ICE-state → `.failed`; gate `.playing` on real first frame; fallback-independent negotiation deadline; activate audio on first unmute; scenePhase teardown; bounded auto-reconnect. STUN-only + document LAN-only. *Device-manual-verify each — no simulator net.*" },
+        { "id": "p2", "owner": "Phase 2 · L", "markdown": "**Events correctness + management + ergonomics.** Live-updating feed; fullscreen/landscape/zoom for live + clip; delete-false-positive; durable clip share; default detail to Live." },
+        { "id": "p3", "owner": "Phase 3 · L", "markdown": "**Notification reliability + delivery semantics.** Stable ClientID + `CleanSession(false)` + QoS1 (or documented at-most-once) **with a reconnect-window delivery test**; bound snapshot latency + de-serialize fan-out; persist snapshots to SQLite; handle empty detections; thread-id grouping. PushManager/APNs/MQTT tests land *with* the code." },
+        { "id": "p4", "owner": "Phase 4 · M", "markdown": "**UX consistency + release-independent fixes.** Clear cookies + gate deregister on sign-out; Cameras→NavigationSplitView; global tint; version single-source; GitHub Actions (make test + notifier-test + go vet)." },
+        { "id": "p5", "owner": "Phase 5 · M", "markdown": "**TestFlight/App-Store ceremony (REQUIRED).** PrivacyInfo.xcprivacy; ITSAppUsesNonExemptEncryption=false; Keychain `.whenUnlockedThisDeviceOnly`; clean upload validation." },
+        { "id": "p6", "owner": "Phase 6 · XL", "markdown": "**Continuous-recordings timeline (REQUIRED).** `/vod` HLS + range clip.mp4 client methods; recordings player so scrub seeks real footage; optional has-footage shading; verify smooth scrubbing on device under auth. *The single biggest gap vs Scrypted/UniFi.*" }
+      ]
+    },
+    {
+      "type": "callout",
+      "level": "info",
+      "tag": "owner decisions (2026-06-13)",
+      "markdown": "**Recordings scrub** = required in v1 (parity) · **Distribution** = TestFlight/App Store (Phase 5 hard gate) · **Off-LAN live** = LAN-only for v1 (off-LAN events/snapshots/timeline still work; no TURN) · **Breadth** (multi-cam wall / two-way audio / PTZ / face-LPR / search) = post-v1.\n\nAccepted behavioral defaults: at-least-once delivery · empty-detection alert deep-links to camera · snapshots persist to SQLite · feed auto-update via foreground poll · read/unread + notification grouping in v1 · `/snapshot` stays nonce-only (documented risk)."
+    }
+  ]
+}

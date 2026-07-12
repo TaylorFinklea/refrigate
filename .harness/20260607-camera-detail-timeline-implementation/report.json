@@ -1,0 +1,15 @@
+{
+  "schema": "harness-deck/report@1",
+  "id": "20260607-camera-detail-timeline-implementation",
+  "project": "refrigate",
+  "harness": "codex",
+  "title": "Camera Detail Timeline implementation",
+  "status": "done",
+  "created": "2026-06-07T18:40:00Z",
+  "blocks": [
+    {
+      "type": "prose",
+      "markdown": "Implemented the first Camera Detail Timeline slice. Camera Detail now defaults to a persisted Timeline mode, keeps Live as a segmented mode, and only starts WebRTC when Live is selected. Timeline mode loads the current local day near now, shows preview metadata blocks with cached-event fallback blocks, renders event label/sub-label chips, and plays capped stitched transition previews when the scrubber or an event chip changes the playhead.\n\nPreview media now goes through authenticated FrigateClient requests for `/api/preview/<camera>/start/<start>/end/<end>` metadata and `/api/<camera>/start/<start>/end/<end>/preview.mp4|gif` media. The preview loader tries the remembered MP4/GIF format first, falls back to the other format, and only stores a preference after successful playback preparation or GIF decode.\n\nVerification: red timeline/client tests first failed on missing types; final pipefail xcodebuild test passed with 95 tests. Commit: `0083d29 feat(ios): add camera detail timeline previews`.\n\nSmoke pass on 2026-06-07: `https://frig.finklea.ninja` is reachable but returns HTTP 401 without credentials, so authenticated real-server smoke remains pending. Public demo server `https://demo.frigate.video` verified metadata arrays for `beach` and `orlando`; 60s preview media returned HTTP 200 for Orlando MP4 (408782 bytes, 1.115709s), Orlando GIF (1529514 bytes, 0.973618s), and Beach MP4 (140942 bytes, 0.955318s). AVFoundation loaded the MP4 (`8.360s`, 1 track) and ImageIO decoded the GIF (`70` frames). Simulator smoke launched the app with an injected demo no-auth profile and verified the Cameras list loads Beach and Orlando thumbnails.\n\nPending before calling the feature ready: authenticated user-server/device smoke for Camera Detail Timeline UI playback and perceived 60-second cap latency."
+    }
+  ]
+}

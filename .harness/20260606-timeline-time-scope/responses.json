@@ -1,0 +1,12 @@
+{
+  "run": "20260606-timeline-time-scope",
+  "project": "refrigate",
+  "updated": "2026-06-06T01:57:11Z",
+  "responses": {
+    "timeline-time-scope": {
+      "block": "timeline-time-scope",
+      "value": "A - Today, anchored near now (recommended)",
+      "at": "2026-06-06T01:57:11Z"
+    }
+  }
+}

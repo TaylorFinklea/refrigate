@@ -1,0 +1,12 @@
+{
+  "run": "20260606-timeline-entry-point",
+  "project": "refrigate",
+  "updated": "2026-06-06T01:22:31Z",
+  "responses": {
+    "timeline-entry-point": {
+      "block": "timeline-entry-point",
+      "value": "A - Camera detail timeline",
+      "at": "2026-06-06T01:22:31Z"
+    }
+  }
+}

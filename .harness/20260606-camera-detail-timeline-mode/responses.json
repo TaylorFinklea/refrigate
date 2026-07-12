@@ -1,0 +1,12 @@
+{
+  "run": "20260606-camera-detail-timeline-mode",
+  "project": "refrigate",
+  "updated": "2026-06-06T01:25:35Z",
+  "responses": {
+    "camera-detail-mode": {
+      "block": "camera-detail-mode",
+      "value": "C - Remember last mode, default Timeline (recommended)",
+      "at": "2026-06-06T01:25:35Z"
+    }
+  }
+}

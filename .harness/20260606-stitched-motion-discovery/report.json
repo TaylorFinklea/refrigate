@@ -1,0 +1,56 @@
+{
+  "schema": "harness-deck/report@1",
+  "id": "20260606-stitched-motion-discovery",
+  "project": "refrigate",
+  "harness": "codex",
+  "title": "Stitched motion preview discovery",
+  "scope": "iOS events",
+  "kind": "idea",
+  "status": "answered",
+  "created": "2026-06-06T01:17:34Z",
+  "verdict": "First decision: choose whether the first spec targets event-detail previews, timeline scrubbing, or both together.",
+  "meta": [
+    { "key": "repo", "value": "/Users/tfinklea/git/refrigate" },
+    { "key": "current app state", "value": "Event detail uses snapshot.jpg plus manual clip.mp4 playback; no timeline view yet." },
+    { "key": "Frigate endpoints found", "value": "/events/:id/preview.gif and /:camera/start/:start/end/:end/preview.gif|mp4" }
+  ],
+  "blocks": [
+    {
+      "type": "prose",
+      "title": "What I think you mean",
+      "markdown": "You want the app to prioritize fast visual review over full recording playback. On an event detail page, the hero media should animate through the stitched motion preview by default instead of sitting on a still snapshot. Later, in a timeline view, jumping or scrubbing should show a compressed motion preview for the selected camera/time span so you can see what changed without opening a full recording.\n\nThis maps cleanly to Frigate's documented preview endpoints: event-specific `GET /api/events/:event_id/preview.gif`, and range previews like `GET /api/:camera_name/start/:start_ts/end/:end_ts/preview.gif` or `.mp4`. The current Refrigate app already has `EventDetailScreen`; timeline would be a new surface."
+    },
+    {
+      "type": "html",
+      "title": "Target behavior sketch",
+      "html": "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:#f5f7fb;background:#0b0d12;border-radius:14px;padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:18px\"><div style=\"border:1px solid #2b3444;border-radius:12px;overflow:hidden;background:#141922\"><div style=\"height:170px;background:linear-gradient(135deg,#243246,#111820);position:relative\"><div style=\"position:absolute;left:12px;top:12px;background:#0009;border-radius:999px;padding:5px 10px;font-size:12px\">Event preview playing</div><div style=\"position:absolute;left:12px;right:12px;bottom:12px;height:36px;border-radius:9px;background:#0008;display:flex;gap:4px;padding:5px\"><span style=\"flex:1;background:#7cb7ff;border-radius:4px\"></span><span style=\"flex:1;background:#4d6f9d;border-radius:4px\"></span><span style=\"flex:1;background:#a7d676;border-radius:4px\"></span><span style=\"flex:1;background:#e0b15d;border-radius:4px\"></span><span style=\"flex:1;background:#6881b0;border-radius:4px\"></span></div></div><div style=\"padding:12px\"><div style=\"font-weight:650;margin-bottom:5px\">Event Detail</div><div style=\"font-size:13px;color:#abb6c8;line-height:1.4\">Default hero is the stitched preview. Snapshot and full clip remain fallback/actions.</div></div></div><div style=\"border:1px solid #2b3444;border-radius:12px;overflow:hidden;background:#141922\"><div style=\"height:170px;background:linear-gradient(135deg,#182d26,#111820);position:relative\"><div style=\"position:absolute;left:12px;top:12px;background:#0009;border-radius:999px;padding:5px 10px;font-size:12px\">Timeline jump preview</div><div style=\"position:absolute;left:14px;right:14px;bottom:22px;height:4px;background:#3d4657;border-radius:999px\"><span style=\"position:absolute;left:18%;width:10%;height:4px;background:#7cb7ff;border-radius:999px\"></span><span style=\"position:absolute;left:46%;width:5%;height:4px;background:#e0b15d;border-radius:999px\"></span><span style=\"position:absolute;left:72%;width:14%;height:4px;background:#a7d676;border-radius:999px\"></span><span style=\"position:absolute;left:55%;top:-7px;width:18px;height:18px;border-radius:50%;background:#f5f7fb\"></span></div></div><div style=\"padding:12px\"><div style=\"font-weight:650;margin-bottom:5px\">Timeline</div><div style=\"font-size:13px;color:#abb6c8;line-height:1.4\">Moving the playhead requests a short camera/range preview to reveal motion changes fast.</div></div></div></div>"
+    },
+    {
+      "type": "table",
+      "title": "Possible first slices",
+      "columns": ["Slice", "What ships", "Why", "Risk"],
+      "rows": [
+        ["A - Event page first", "Replace the event snapshot hero with auto-playing event preview, with snapshot/clip fallback controls.", "Smallest valuable slice. Current screen already has event id, snapshot URL, clip URL, loading/error states.", "GIF playback behavior in SwiftUI/iOS may need careful implementation or conversion to animated image frames."],
+        ["B - Timeline scrubbing first", "Create a camera timeline surface with jump/scrub preview using camera/time-range preview endpoints.", "Closest to the Scrypted/Unifi browsing loop you described.", "Larger UI/data-model project: camera/date selection, time scale, range queries, preview caching, and gesture model."],
+        ["C - Spec both together", "Design event preview and timeline preview as one unified media-review system, then implement in phases.", "Best architectural coherence if this is the defining app experience.", "Slower to first usable win; more product decisions before code."]
+      ]
+    },
+    {
+      "type": "callout",
+      "level": "info",
+      "tag": "recommendation",
+      "markdown": "My recommendation is **A first, then C as the design frame**: ship event-page stitched preview first because it is the most direct path to daily value and exercises the same preview-loading/fallback machinery that timeline scrubbing will need. While designing A, keep the preview loader generic enough to support camera/time-range previews next."
+    },
+    {
+      "type": "ask",
+      "id": "first-preview-scope",
+      "prompt": "Which scope should I design first?",
+      "mode": "choice",
+      "options": [
+        "A - Event page preview first (recommended)",
+        "B - Timeline scrubbing first",
+        "C - Spec both together before implementation"
+      ]
+    }
+  ]
+}

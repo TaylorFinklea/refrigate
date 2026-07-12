@@ -1,0 +1,56 @@
+{
+  "schema": "harness-deck/report@1",
+  "id": "20260606-timeline-preview-range",
+  "project": "refrigate",
+  "harness": "codex",
+  "title": "Timeline preview range window",
+  "scope": "iOS camera detail",
+  "kind": "idea",
+  "status": "answered",
+  "created": "2026-06-06T01:45:30Z",
+  "verdict": "Choose how much time a transition preview should cover when the user jumps around the timeline.",
+  "meta": [
+    { "key": "selected format", "value": "Adaptive probe and remember." },
+    { "key": "selected interaction", "value": "Transition preview old→new." },
+    { "key": "selected lane", "value": "Events + motion now; recording-aware later." }
+  ],
+  "blocks": [
+    {
+      "type": "prose",
+      "title": "Decision context",
+      "markdown": "You chose **Adaptive probe and remember** for preview playback. The app will try Frigate's preview media options and remember what works best for the server/device path.\n\nThe remaining interaction constraint is range size. A transition preview from 1:00 to 1:25 is straightforward. A jump from 1:00 to 4:00 could request a massive preview unless we cap or sample the range. This decision defines how the timeline stays fast."
+    },
+    {
+      "type": "html",
+      "title": "Range behavior sketches",
+      "html": "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:#f5f7fb;background:#0c1017;border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px\"><div style=\"border:1px solid #3f557a;border-radius:12px;background:#141b25;overflow:hidden\"><div style=\"height:126px;background:#101722;position:relative\"><div style=\"position:absolute;left:12px;top:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Fixed destination window</div><div style=\"position:absolute;left:16px;right:16px;top:62px;height:5px;background:#384254;border-radius:999px\"><span style=\"position:absolute;left:62%;width:12%;height:5px;background:#7cb7ff;border-radius:999px\"></span><span style=\"position:absolute;left:68%;top:-7px;width:18px;height:18px;border-radius:50%;background:#eff7ff\"></span></div></div><div style=\"padding:11px\"><b>A. Always fixed window</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Every jump previews N seconds around the destination.</p></div></div><div style=\"border:1px solid #5b6945;border-radius:12px;background:#171d14;overflow:hidden\"><div style=\"height:126px;background:#10160f;position:relative\"><div style=\"position:absolute;left:12px;top:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Exact until cap</div><div style=\"position:absolute;left:16px;right:16px;top:62px;height:5px;background:#3e4938;border-radius:999px\"><span style=\"position:absolute;left:22%;width:38%;height:5px;background:#a7d676;border-radius:999px\"></span><span style=\"position:absolute;left:22%;top:-6px;width:17px;height:17px;border-radius:50%;background:#eff7e8\"></span><span style=\"position:absolute;left:60%;top:-6px;width:17px;height:17px;border-radius:50%;background:#e0b15d\"></span></div></div><div style=\"padding:11px\"><b>B. Exact jump, capped</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Preview old→new when short; cap large jumps to a maximum range.</p></div></div><div style=\"border:1px solid #735642;border-radius:12px;background:#211914;overflow:hidden\"><div style=\"height:126px;background:#18110d;position:relative\"><div style=\"position:absolute;left:12px;top:10px;background:#0009;border-radius:999px;padding:4px 9px;font-size:12px\">Sample large jumps</div><div style=\"position:absolute;left:16px;right:16px;top:62px;height:5px;background:#4d3c31;border-radius:999px\"><span style=\"position:absolute;left:18%;width:7%;height:5px;background:#e0b15d;border-radius:999px\"></span><span style=\"position:absolute;left:42%;width:7%;height:5px;background:#e0b15d;border-radius:999px\"></span><span style=\"position:absolute;left:66%;width:7%;height:5px;background:#e0b15d;border-radius:999px\"></span></div></div><div style=\"padding:11px\"><b>C. Sampled large jumps</b><p style=\"font-size:12px;color:#aeb8c8;line-height:1.4;margin-bottom:0\">Short jumps exact; large jumps become several sampled preview windows.</p></div></div></div>"
+    },
+    {
+      "type": "table",
+      "title": "Tradeoffs",
+      "columns": ["Option", "Pros", "Cons"],
+      "rows": [
+        ["A - Always fixed window", "Very fast, predictable requests, simple cache keys.", "Does not actually show what changed between old and new for longer jumps."],
+        ["B - Exact jump, capped", "Matches the old→new concept for normal jumps and protects performance for huge jumps.", "For large jumps, the cap means we need to decide whether to preview the start-side or destination-side segment."],
+        ["C - Sampled large jumps", "Best conceptual answer for big jumps: shows representative changes across the jump.", "Requires multiple preview requests or a more complex composed player; higher first-version complexity."]
+      ]
+    },
+    {
+      "type": "callout",
+      "level": "info",
+      "tag": "recommendation",
+      "markdown": "I recommend **B - exact jump, capped**, with a first cap around **60 seconds**. For jumps larger than the cap, preview the **destination-side** segment first because the user is usually trying to land at the new time. Sampled large-jump previews can come later if this feels too lossy."
+    },
+    {
+      "type": "ask",
+      "id": "timeline-preview-range",
+      "prompt": "How should old→new transition previews handle range size?",
+      "mode": "choice",
+      "options": [
+        "B - Exact jump, capped near destination (recommended)",
+        "A - Always fixed window around destination",
+        "C - Sample large jumps across the whole jump"
+      ]
+    }
+  ]
+}
